@@ -1,0 +1,2 @@
+def bad : Path Nat (comp (fun (i : I) => Nat) 1
+  (side (at1 i) (fun (j : I) => Nat) (fun (j : I) => 1))) 1 := refl

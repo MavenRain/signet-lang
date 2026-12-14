@@ -1,0 +1,30 @@
+def M : Type 0 := Option Flag
+def F : Type 0 := Table Flag M
+def unitLeft : (u : Flag) -> (f : F) -> Path M
+  (bind (cases (appTable f flagNo) (appTable f flagYes)) (asTerm M (pure u)))
+  (appTable f u) := fun (v : Flag) => fun (g : F) => refl
+def unitRight : (p : M) -> Path M (bind (cases (pure flagNo) (pure flagYes)) p) p :=
+  fun (t : M) => refl
+def assoc : (p : M) -> (f : F) -> (g : F) -> Path M
+  (bind (cases (appTable g flagNo) (appTable g flagYes))
+    (asTerm M (bind (cases (appTable f flagNo) (appTable f flagYes)) p)))
+  (bind (cases
+    (bind (cases (appTable g flagNo) (appTable g flagYes)) (appTable f flagNo))
+    (bind (cases (appTable g flagNo) (appTable g flagYes)) (appTable f flagYes))) p) :=
+  fun (t : M) => fun (u : F) => fun (v : F) => refl
+def C : Type 0 := Cofree Flag (Index 1) 1
+def D : Type 0 := Duplicated C
+def dual : (t : C) -> Path (Prod (Prod C C) (Duplicated D))
+  (pair (pair (counit (duplicate t)) (mapCounit (duplicate t))) (duplicate (duplicate t)))
+  (pair (pair t t) (mapDuplicate (duplicate t))) := fun (v : C) => refl
+def Q : Type 0 := Quot (Index 3) (classes 0 1 0) (reps 0 1)
+def a : Q := mkQuot Q (ix 3 0)
+def b : Q := mkQuot Q (ix 3 2)
+def relation : Path Q a b := relPath Q (ix 3 0) (ix 3 2)
+def backwards : Path Q b a := path (fun (j : I) => at relation (rev j))
+def pathPair : Path (Path Q a a) (concat relation backwards) refl := refl
+def congruent : (f : Table Q Flag) -> Path Flag (appTable f a) (appTable f b) :=
+  fun (g : Table Q Flag) => path (fun (i : I) => appTable g (at relation i))
+def cyc : Equiv (Index 3) (Index 3) := equiv (perm 1 2 0) (perm 2 0 1)
+def compute : (u : Index 3) -> Path (Index 3)
+  (coe (fun (i : I) => at (ua cyc) i) u) (forward cyc u) := fun (v : Index 3) => refl

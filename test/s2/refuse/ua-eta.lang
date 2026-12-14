@@ -1,0 +1,4 @@
+def flip : Equiv Flag Flag := equiv (perm 1 0) (perm 1 0)
+def p : Path (Type 0) Flag Flag := ua flip
+def q : Path (Type 0) Flag Flag := refl
+def collapse : Path (Path (Type 0) Flag Flag) q p := uaEta p

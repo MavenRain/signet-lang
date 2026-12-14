@@ -1,0 +1,2 @@
+def p : Path Nat 0 0 := path (fun (i : I) => 0)
+def wrong : (i : I) -> Path Nat (at p i) 1 := fun (i : I) => refl

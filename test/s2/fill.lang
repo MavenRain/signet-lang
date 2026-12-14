@@ -1,0 +1,25 @@
+def degenerate : Path Nat (comp (fun (j : I) => Nat) 42 voidSystem) 42 := refl
+def filler : (i : I) -> Path Nat 7 7 :=
+  fun (i : I) => fill (fun (j : I) => Nat) 7
+    (system (side (at0 i) (fun (j : I) => Nat) (fun (j : I) => 7))
+            (side (at1 i) (fun (j : I) => Nat) (fun (j : I) => 7)))
+def cap : (i : I) -> Path Nat (at (filler i) i0) 7 := fun (i : I) => refl
+def tube : (i : I) -> On (at0 i) (Path Nat (at (filler i) i1) 7) := fun (i : I) => refl
+def natural : (r s : I) -> Path (Path Nat 7 7) (filler (meet r (rev s)))
+  (fill (fun (j : I) => Nat) 7 voidSystem) := fun (r s : I) => refl
+def lifted : Path (Path Nat 7 7) (filler i0) (filler i1) :=
+  fill (fun (i : I) => Path Nat 7 7) (filler i0) voidSystem
+def higher : Path (Path Nat 7 7)
+  (comp (fun (i : I) => Path Nat 7 7) (filler i0)
+    (side fullFace (fun (i : I) => Path Nat 7 7) (fun (i : I) => filler i)))
+  (filler i1) := refl
+def here : Nat := coe (fun (i : I) => Nat) 42
+def identity : Path Nat here 42 := refl
+def nextLine : Path Nat 42 42 := refl
+def twice : Path Nat 42 42 := concat nextLine nextLine
+def assoc : Path (Path Nat 42 42) (concat twice nextLine) (concat nextLine twice) := refl
+def coherence : (r : I) -> Path Nat (coe (fun (j : I) => Nat)
+  (coe (fun (i : I) => Nat) (at nextLine r))) (coe (fun (i : I) => Nat) 42) :=
+  fun (r : I) => refl
+def movePath : Path (Path Nat 42 42) (coe (fun (i : I) => Path Nat 42 42) nextLine)
+  nextLine := refl

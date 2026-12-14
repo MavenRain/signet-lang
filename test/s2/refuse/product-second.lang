@@ -1,0 +1,1 @@
+def bad : Path (Prod Flag Flag) (pair flagNo flagYes) (pair flagNo flagNo) := refl

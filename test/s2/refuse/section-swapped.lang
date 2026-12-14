@@ -1,0 +1,2 @@
+def s : Section Flag (fibers Flag (Index 2)) := mkSection (cases flagYes (ix 2 1))
+def bad : Section Flag (fibers (Index 2) Flag) := s

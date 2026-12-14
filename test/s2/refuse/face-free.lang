@@ -1,0 +1,2 @@
+def stillFree : (i j : I) -> OnDim (at0 i) (meet j (rev j)) i0 :=
+  fun (i j : I) => refl

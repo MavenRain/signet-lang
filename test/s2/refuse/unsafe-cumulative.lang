@@ -1,0 +1,1 @@
+def Bad : Type 1 := Nat

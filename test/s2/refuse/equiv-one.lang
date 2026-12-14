@@ -1,0 +1,1 @@
+def noInverse : Equiv Flag Flag := equiv (perm 1 0)

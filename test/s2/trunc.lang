@@ -1,0 +1,10 @@
+def p : Trunc Flag := hide Flag flagYes
+def q : Trunc Flag := hide Flag flagNo
+def local : Path (Trunc Flag) p q := squash p q
+def forgot : Path (Index 1) (elimTrunc (Index 1) (cases (ix 1 0) (ix 1 0)) p) (ix 1 0) := refl
+def nested : Path (Trunc (Index 2)) (elimTrunc (Trunc (Index 2))
+  (cases (hide (Index 2) (ix 2 0)) (hide (Index 2) (ix 2 1))) q)
+  (hide (Index 2) (ix 2 1)) := refl
+def moved : Path (Trunc Flag) (coe (fun (j : I) => Trunc Flag) p) q := refl
+def big : Trunc Nat := hide Nat 18446744073709551615
+def emptyHidden : Type 0 := Trunc (Index 0)

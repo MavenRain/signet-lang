@@ -1,0 +1,3 @@
+def start : WordState := wordState 10 3 0
+def bad : WordReply := checkedSub start 11
+def falseClaim : Path ReplyCode (replyCode bad) Ok := refl

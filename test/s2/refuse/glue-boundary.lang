@@ -1,0 +1,4 @@
+def flip : Equiv Flag Flag := equiv (perm 1 0) (perm 1 0)
+def mismatch : (i : I) -> Glue Flag (side (at0 i) Flag flip) :=
+  fun (i : I) => glue (Glue Flag (side (at0 i) Flag flip)) flagYes
+    (side (at0 i) Flag flagYes)

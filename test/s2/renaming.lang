@@ -1,0 +1,6 @@
+def swapNames : (i j : I) -> I := fun j i => meet j (rev i)
+def exchange : (i j : I) -> DimEq (swapNames i j) (meet i (rev j)) := fun j i => refl
+def keepFirst : (i j : I) -> I := fun j i => j
+def firstAxis : (i j : I) -> DimEq (keepFirst i j) i := fun j i => refl
+def free : (i j : I) -> Face := fun j i => bothFaces (at0 j) (at1 i)
+def widthLaw : (i j : I) -> FaceEq (free i j) (bothFaces (at0 i) (at1 j)) := fun j i => refl

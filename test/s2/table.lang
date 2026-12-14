@@ -1,0 +1,16 @@
+def Q : Type 0 := Quot (Index 4) (classes 0 1 1 0) (reps 3 1)
+def functions : Presentation := present (Table Q Flag) 4
+def F : Type 0 := Carrier functions
+def f : F := table (onPoints (cases flagYes flagNo flagNo flagYes))
+def x : Q := mkQuot Q (ix 4 0)
+def y : Q := mkQuot Q (ix 4 1)
+def z : Q := mkQuot Q (ix 4 3)
+def beta : Path (Prod Flag (Prod Flag Flag))
+  (pair (appTable f x) (pair (appTable f y) (appTable f z)))
+  (pair flagYes (pair flagNo flagYes)) := refl
+def eta : Path F f (table (cases (appTable f z) (appTable f y))) := refl
+def apply : Table F Flag := table (cases flagNo flagYes flagNo flagYes)
+def higher : Path Flag (appTable apply f) flagYes := refl
+def empty : Table (Index 0) (Index 0) := table cases
+def size : Path (Prod Nat Nat)
+  (pair (cardinal functions) (cardinal (present (Table (Index 0) Flag) 1))) (pair 4 1) := refl

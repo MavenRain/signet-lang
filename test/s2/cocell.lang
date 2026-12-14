@@ -1,0 +1,13 @@
+def atDepth : Presentation := present (Cofree Flag Flag 2) 42
+def tailC : Cofree Flag Flag 1 := coEmit flagYes flagNo (coLabel flagNo)
+def stream : Carrier atDepth := coEmit flagNo flagYes tailC
+def stopped : Carrier atDepth := coStop flagYes
+def observed : Path (Prod Flag (Prod Flag (Cofree Flag Flag 1)))
+  (pair (counit stream) (pair (emission stream) (subtree stream)))
+  (pair flagNo (pair flagYes tailC)) := refl
+def terminal : Path (Prod Flag Flag)
+  (pair (counit (subtree (subtree stream))) (stops stopped)) (pair flagNo flagYes) := refl
+def full : Path (BoundedList Flag 2) (prefix 2 stream) (list flagYes flagNo) := refl
+def short : Path (BoundedList Flag 1) (prefix 1 stream) (list flagYes) := refl
+def early : Path (BoundedList Flag 2) (prefix 2 stopped) nil := refl
+def zero : Path (BoundedList Flag 0) (prefix 0 (subtree (subtree stream))) nil := refl

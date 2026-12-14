@@ -1,0 +1,14 @@
+def bits : Type 0 := BoundedList Flag 3
+def xs : bits := list flagNo flagYes flagYes
+def empty : bits := nil
+def countOdd : Flag := foldIndex flagNo (cases flagYes flagNo) (ix 8 7)
+def zero : Flag := foldIndex flagNo (cases flagYes flagNo) (ix 8 0)
+def chain : Path (Prod Flag Flag) (pair countOdd zero) (pair flagYes flagNo) := refl
+def firstBit : Flag := foldList flagYes (cases flagNo flagNo flagYes flagYes) xs
+def fallback : Flag := foldList flagYes (cases flagNo flagNo flagYes flagYes) empty
+def ends : Path (Prod Flag Flag) (pair firstBit fallback) (pair flagNo flagYes) := refl
+def q : Type 0 := Quot (Index 3) (classes 0 1 0) (reps 0 1)
+def left : BoundedList q 1 := list (mkQuot q (ix 3 0))
+def right : BoundedList q 1 := list (mkQuot q (ix 3 2))
+def descends : Path Flag (foldList flagYes (cases flagNo flagNo flagYes flagYes) left)
+  (foldList flagYes (cases flagNo flagNo flagYes flagYes) right) := refl

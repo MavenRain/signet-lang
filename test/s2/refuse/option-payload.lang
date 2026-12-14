@@ -1,0 +1,2 @@
+def P : Presentation := present (Option Flag) 3
+def wrong : Carrier P := none flagNo

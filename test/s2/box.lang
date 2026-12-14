@@ -1,0 +1,6 @@
+def exact : Sigma (n : Nat) (Eq Nat n 42) := pack (natAdd 40 2) refl
+def value : Nat := witness exact
+def checked : Eq Nat value 42 := payload exact
+def capped : Sigma (f : Flag) (Eq Flag f flagNo) := pack flagNo refl
+def tag : Flag := witness capped
+def rightTag : Eq Flag tag flagNo := payload capped

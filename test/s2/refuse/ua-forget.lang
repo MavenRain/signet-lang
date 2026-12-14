@@ -1,0 +1,4 @@
+def flip : Equiv Flag Flag := equiv (perm 1 0) (perm 1 0)
+def twist : Path (Type 0) Flag Flag := ua flip
+def trivial : Path (Type 0) Flag Flag := refl
+def collapse : Path (Path (Type 0) Flag Flag) twist trivial := refl

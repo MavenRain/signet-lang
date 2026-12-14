@@ -1,0 +1,10 @@
+def corner : (i j : I) -> System (eitherFace (at0 i) (at1 j)) :=
+  fun (x y : I) => system (side (at0 x) I y) (side (at1 y) I i1)
+def dualCorner : (i j : I) -> System (eitherFace (at0 i) (at1 j)) :=
+  fun (i j : I) => system (side (at0 i) I (meet j (rev j))) (side (at1 j) I i0)
+def disjoint : (i : I) -> System (eitherFace (at0 i) (at1 i)) :=
+  fun (i : I) => system (side (at0 i) Nat 4) (side (at1 i) Nat 8)
+def noneHere : System emptyFace := voidSystem
+def inconsistent : (i : I) -> System fullFace :=
+  fun (i : I) => system (side (bothFaces (at0 i) (at1 i)) I i0)
+    (system (side fullFace Nat 3) (side (at0 i) Nat 3))

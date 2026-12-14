@@ -1,0 +1,2 @@
+def bad : (i : I) -> (x : Flag) -> Path Flag x x :=
+  fun (j : I) => fun (j : Flag) => refl

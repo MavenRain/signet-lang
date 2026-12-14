@@ -1,0 +1,22 @@
+def h : History := signerHistory 3 6
+def H : Type 0 := Hist h
+def a : H := hLetter h 0
+def b : H := hLetter h 1
+def c : H := hLetter h 2
+def p : Prod H H := pair c a
+def q : Prod H H := pair a b
+def compound : Prod H H := twistProduct p q
+def both : Path (Prod (Prod H H) (Prod H H))
+    (pair compound (swapSides compound))
+    (pair (pair (scanForward h (tokens 2 0)) (scanRight h (tokens 1 0)))
+      (twistProduct (swapSides q) (swapSides p))) := refl
+def byAction : (x : H) -> Path (Prod H H)
+    (pair (actOn compound x) (actOn p (actOn q x)))
+    (pair (hAction (first compound) (second compound) x) (actOn compound x)) :=
+  fun (y : H) => refl
+def everyState : (u : Index 16) -> Path (Index 16) (hState (actOn compound b) u)
+    (hState (scanRight h (tokens 2 0 1 1 0)) u) := fun (v : Index 16) => refl
+def maxH : History := signerHistory 6 64
+def M : Type 0 := Hist maxH
+def endPair : Prod M M := pair (hLetter maxH 0) (hLetter maxH 5)
+def twice : Path (Prod M M) (swapSides (swapSides endPair)) endPair := refl

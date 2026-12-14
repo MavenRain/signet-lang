@@ -1,0 +1,13 @@
+def Maybe : Type 0 := Carrier (present (Option Flag) 3)
+def Error : Type 0 := Carrier (present (Sum (Index 2) Flag) 4)
+def p : Maybe := pure flagYes
+def q : Maybe := bind (cases (some flagYes) none) p
+def optionUnit : Path (Prod Maybe Maybe)
+  (pair q (bind (cases (pure flagNo) (pure flagYes)) p)) (pair none p) := refl
+def optionMap : Path Maybe (map (cases flagYes flagNo) p) (some flagNo) := refl
+def error : Error := inl (ix 2 1)
+def ok : Error := pure flagNo
+def propagated : Path (Prod Error Error)
+  (pair (map (cases flagNo flagNo) error) (bind (cases ok ok) error))
+  (pair error error) := refl
+def sumLaw : Path Error (bind (cases error ok) ok) error := refl

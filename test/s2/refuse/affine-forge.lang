@@ -1,0 +1,1 @@
+def r : WordReply := tryOnce (wordState 0 7 0) (slot 0)

@@ -1,0 +1,2 @@
+def bad : Flag -> Nat := fun f =>
+  fold (fun x => natAdd x 1) 18446744073709551614 (flagIf f 1 2)

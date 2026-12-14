@@ -1,0 +1,2 @@
+def h : History := signerHistory 3 2
+def bad : Hist h := scanRight h (tokens 0 0 1)

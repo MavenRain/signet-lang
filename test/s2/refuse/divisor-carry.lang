@@ -1,0 +1,1 @@
+def wrong : Nat -> Nat := fun n => natAdd 2 (natMul 2 (natDiv n 2))

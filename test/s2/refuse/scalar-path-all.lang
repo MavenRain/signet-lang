@@ -1,0 +1,2 @@
+def unsafe : Nat -> Nat := fun n => natAdd n 1
+def example : Path Nat (unsafe 41) 42 := refl

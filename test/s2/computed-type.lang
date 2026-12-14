@@ -1,0 +1,9 @@
+def switch : Equiv Flag (Index 2) := equiv (perm 1 0) (perm 1 0)
+def p : Path (Type 0) Flag (Index 2) := ua switch
+def byComposition : comp (fun (i : I) => Type 0) Flag
+    (side fullFace (fun (i : I) => Type 0) (fun (i : I) => at p i)) := ix 2 1
+def byTransport : coe (fun (i : I) => Type 0) Flag := flagNo
+def byAnnotation : asTerm (Type 0) Flag := byTransport
+def compute : Path (Prod (Index 2) Flag) (pair byComposition byAnnotation)
+  (pair (forward switch flagNo) flagNo) := refl
+def line : Path (coe (fun (i : I) => Type 0) Flag) byTransport byAnnotation := refl

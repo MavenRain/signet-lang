@@ -1,0 +1,2 @@
+def xs : BoundedList Flag 2 := list flagNo flagYes
+def bad : Path Flag (foldList flagNo (cases flagNo flagNo flagYes flagYes) xs) flagYes := refl

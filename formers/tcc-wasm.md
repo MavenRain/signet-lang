@@ -1,7 +1,8 @@
 # TinyCC Wasm realization
 
 Read [signet-lang admission](#signet-lang-admission) before using a
-kit row. The first table records what the sample implements.
+kit row. The first table and its line numbers refer to the
+[frozen sample](../docs/VALIDATION.md#s1-local-checks).
 
 Paths below are relative to this host kit, or to the root of a generated
 language. The template's `formers/FORMERS.md` gives the host-neutral laws.
@@ -57,8 +58,9 @@ for each mutant.
 ## Signet-lang admission
 
 [Design line 20](../design/DESIGN.md#L20), Q10 and Q11 control admission.
-The status column above describes the seed. The table below is a test
-for S2. **No candidate has passed the kernel admission test.**
+The status column above describes the seed. The table below gives
+the test for each row. Treat the old file names and results as seed
+controls. See [the S2 checks](#s2-checks) for working examples.
 
 Use [the evidence rules](../docs/KERNEL.md#admission-evidence) for
 every row. T means the free sorted cell monad there. A cell takes
@@ -82,10 +84,38 @@ The last column gives a check or a counterexample to retain.
 | F10 | Kernel dependent binder. Derive a finite section from a many-sorted T table cell with one slot of sort B(i) per reachable i. | Product of d(i). Transport slots along related indices. Prove reindexing, coherence and pointwise beta and eta. | `examples/equality.lang` uses a type family. No executable table over the universe. |
 | F11 | Derive Sigma from the T sum of tagged fiber cells at each reachable i. | Sum of d(i). Observe index and transported payload. Prove projection laws, eta, coherence and substitution. | `probe/s1/sigma-general.lang` and `sigma-false.lang` distinguish eta from a changed payload. |
 | F12 | Kernel paths. Derive symmetry by reversal and concatenation by filling. | No user quotient by default. Require endpoint and path computation. | Seed `Eq` and `refl` work. `probe/s1/path.lang` fails. Reject a false boundary. |
-| F13 | Kernel transport and derived congruence. | Require source and target fibers, substitution and computation on reflexivity up to a computational path (reducing definitionally only where regularity is proved; see [computation obligations](../docs/KERNEL.md#computation-still-to-prove)). | `examples/equality.lang` tests the seed only. Reject incoherent transport. |
+| F13 | Kernel transport and derived congruence. | Require source and target fibers, substitution and computation on reflexivity up to a computational path. Reduce definitionally only where [regularity is proved](../docs/COMPUTATION.md#filling). | `examples/equality.lang` tests the seed only. Reject incoherent transport. |
 | F14 | Kernel universes and Glue. | No finite enumeration of a universe. Require level checks and univalence computation. | Seed levels 0 and 1 have no cumulativity. Refuse universe data in a target. |
 | F15 | Refuse arbitrary families. A bounded instance needs its own T signature, such as makeLot for each bounded index and price. | For that example use the sum of the price bounds by index. Observe the index before erasure and price in each fiber. Prove disjointness, transport and substitution. | `probe/s1/bad-index.lang` fails. See the [test domain](../probe/s1/guest-family.lang) and [dependent field refusal](../probe/s1/order-mismatch.lang). Lot is a kit example, outside the signature base. |
 
 For an operation on an existing quotient, derive the operation and its
 laws. Do not count it as a new type constructor. Check proof-carrying
 presentations even when the compiler can erase them.
+
+## S2 checks
+
+Use `build/langc check` with the files below. The [admission proof](../docs/ADMISSION.md)
+gives the ranks, decoders and equations. Fixed data and supplied
+signatures use the same [bounds](../docs/ADMISSION.md#limits-of-the-judgment).
+An accepted data sort supplies no target layout by itself. Observe
+it in a checked scalar or keep it static.
+
+| Row | Example | Admitted use and boundary |
+|---|---|---|
+| F1 | [Product](../test/s2/product.lang) | Both factors finite. A large pair of observations can occur in a joint law only. |
+| F2 | [Sum](../test/s2/sum.lang) | Two tags, one active payload and both cases checked. |
+| F3 | [Option](../test/s2/option.lang) | The absent case uses a singleton. |
+| F4 | [List](../test/s2/list.lang) | Length grade and full rank set must fit. |
+| F5 | [Monad](../test/s2/derived.lang), [graded bind](../test/s2/graded.lang) | Check the result sort and product of grades before bind. |
+| F6 | [Fold](../test/s2/fold.lang), [algebra](../test/s2/algebra.lang) | Finite chain, list or certified cell steps. No general tree entry. |
+| F7 | [Unfold](../test/s2/unfold.lang), [duplication](../test/s2/duplicate.lang) | Keep labels at decreasing depths. Check each new depth and image. |
+| F8 | [Filter](../test/s2/filter.lang) | Option and bounded list only. All related inputs must give the same decision. |
+| F9 | [Tables](../test/s2/table.lang), [laws](../test/s2/instantiate.lang) | Tabulate over all ranks. No residual entry closure. |
+| F10 | [Section](../test/s2/section.lang) | Check every fiber and any change of coordinates before lookup. |
+| F11 | [Dependent sum](../test/s2/sigma.lang) | Use `pack` after checking the payload at its index. Use `mkQuot` for a quotient point. |
+| F12 | [Paths](../test/s2/path.lang), [mixed binders](../test/s2/mixed.lang) | Kernel rules. The seed Path probe now passes. |
+| F13 | [Filling](../test/s2/fill.lang), [transport](../test/s2/uniform.lang) | Kernel rules. Compute transport by empty-tube composition. |
+| F14 | [Glue](../test/s2/glue.lang), [univalence](../test/s2/ua.lang) | Kernel rules for small sets in the ambient level. No universe entry. |
+| F15 | [Signature](../test/s2/signature.lang), [prices](../test/s2/algebra.lang) | Check the user signature and its image. Refuse a bare family or an index mismatch. |
+
+Run `make laws` for all positive checks and the [exact refusals](../test/s2/refuse/expect.txt).

@@ -1,0 +1,3 @@
+def firstIx : Index 2 := ix 2 0
+def boundaryIx : Path (Index 2) (ix 2 1) (ix 2 1) := refl
+def extract : Path Nat (indexNat firstIx) 0 := refl

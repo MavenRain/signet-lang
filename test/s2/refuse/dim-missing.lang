@@ -1,0 +1,2 @@
+def act : I -> I -> I := fun (i j : I) => i
+def missing : DimEq (act i0) i0 := refl

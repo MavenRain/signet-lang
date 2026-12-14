@@ -1,5 +1,76 @@
 # Validation
 
+## S2 gate
+
+Use `make check` in a fresh tree. On macOS the supplied guard can
+bound this run. Start at the repository root.
+
+```text
+python3 -P probe/guard.py --rss-mb 3600 --timeout 240 -- make -B check
+```
+
+Require an exit verdict and status zero. Check the printed counts.
+TinyCC builds the compiler and tests. Clang checks the C code with
+warnings as errors, including `-Wswitch-enum`.
+
+| Part | Check |
+|---|---|
+| `make laws` | Check each [accepted file](../test/s2/accept.txt) and each [refusal code](../test/s2/refuse/expect.txt). Force arena exhaustion at each growth of an accepted file. Check interval substitution and both history scans. |
+| `make evidence` | Check source and lowering bounds, identical copies, changed instructions, stale records, malformed requests, reply codes and the complete next state. |
+| `make replay` | Generate input tuples and expected results with the evaluator. Validate each module, run the same calls with Node and compare the whole output. Check value, status and result claims. |
+| `make cli` | Run the shipped S2 `build/langc` across `check`, `eval`, `request`, `ir`, `abi` and `build`, verifying stdout, Wasm execution, exit codes and refusals. |
+| `make dashes` | Verify no em-dash or en-dash appears anywhere in the repository outside `design/DESIGN.md` and `build/`. |
+| Kit comparison | Run the unchanged kit gate and review tests with the [test adapter](../test/kit.c). Run the domain regressions. |
+
+The S2 tests on arm64 Darwin used the [pinned tools](../PIN).
+There were 65 accepted files, 320 expected refusals and zero errors.
+The interval test checked the six masks and 216 substitution triples.
+The history test compared 17,488 readings of 1,093 words. It detected
+2,736 errors in the deliberately wrong reverse scan. The signer test
+checked 9,272,102 product and state combinations. The reply test
+checked 66,840 code and state results. Fifteen Wasm modules agreed on
+3,226 observations. These include scalar results of path application,
+transport, quotient elimination, finite folds and witness projection.
+For the 16-argument entry, vary one argument
+at a time and also test all four combinations of its two flags.
+The other modules use the product of the listed test arguments.
+These are regression checks. See the [kernel arguments](KERNEL.md)
+and the [safety argument](SAFETY.md) for the general cases.
+
+The kit adapter links only into `build/kit/build/langc`. It selects
+the old candidate lowering and trap behavior for comparisons.
+It is built from the current sources. Use the separate frozen S1
+export below to reproduce the original compiler. The public
+`build/langc` always runs source admission and checks evidence
+before it can emit a module.
+
+### Acceptance of earlier files
+
+Files in this table use the original text and the usual embedded
+domain. Check the whole file. An unused definition must also pass.
+The first diagnostic can prevent a later check in the same file.
+Names below omit `.lang`.
+
+| Directory | Inputs | S2 result and reason |
+|---|---|---|
+| examples | equality, sigma, universes | Accept the static equality, scalar witness and level judgments. |
+| examples | entries, functions | `SAFETY_RANGE`. Unrestricted addition can overflow. |
+| examples | algebra, laws | `SAFETY_WORK`. No finite list grade. |
+| examples | formers, inventory, monad | `SAFETY_FORM`. Kit products, families and container operations need an admitted presentation. |
+| test/ir | tree, closure | `SAFETY_TREE` and `SAFETY_CLOSURE` at check time. The old lowerer refused them later. |
+| test/ir | proof-trap | `SAFETY_RANGE`. The proof condition can overflow. |
+| test/ir | lazy, spine | `SAFETY_FORM` for the unchecked pair fold and `SAFETY_WORK` for an unrestricted list. |
+| probe/s1 | before, same, joined, updated, sigma-eta, sigma-general | Accept the unchanged static laws. |
+| probe/s1 | path, division | Both now pass. The checker has paths and can prove the divisor positive. Both names were unknown in S1. |
+| probe/s1 | host | `SAFETY_FORM`. The kit Lot has no admission. The file also uses saturating subtraction and an input-sized fold. |
+| probe/s1 | box-use, box-mismatch, order-mismatch | `NAME_UNKNOWN`. The separate S1 experiment replaced the domain. S2 keeps the normal domain. |
+| probe/s1 | after, sigma-false, bad-index, typed, guest-family, import, open, sigma-pattern | Keep the original equality, type, family, name and parser refusals. |
+
+The [checked sample](../test/s2/word.lang) gives 42 in the evaluator
+and Wasm. Building [the old sample](../examples/entries.lang) now
+reports `SAFETY_RANGE` at `addPrice` before writing the module.
+The input 19 and 23 cannot justify the same operation at every input.
+
 ## S0 gate and S1 baseline
 
 On 2026-12-13, `make check` exited with status 0 on AArch64 Darwin.
@@ -19,13 +90,12 @@ front end test tool. Clang checked both with warnings as errors.
 | Review regressions | Passed |
 | Domain regressions | Passed |
 
-The [sample](../README.md#try-the-sample) checked with `ok`.
+The [seed sample](../examples/entries.lang) checked with `ok`.
 The evaluator and the Wasm export both returned `42` for
 `addPrice 19 23`. For `addPrice 18446744073709551615 1` both
 reported `trap`. The evaluator also reported `EVAL_OVERFLOW`.
-Matching traps count as agreement in the kit. The planned
-[totality check](PLAN.md#r1-no-run-time-error) must
-rule out this failure before compilation.
+Matching traps count as agreement in the kit. S2 refuses this
+operation before compilation.
 
 The dash and trailing space exceptions apply only to the
 [design](../design/DESIGN.md). Its body from the first `=====`
@@ -36,6 +106,14 @@ The full design SHA-256 is
 `b5e1a14f49688e090034093f30f90c847953c9b3a978f7dcb5e90c20aded6b6d`.
 
 ## S1 local checks
+
+For comparison, export commit
+`33670fbba11693b52e59326ed06ca0ae0834dbe2` with `git archive`
+into a fresh directory. Use that tree for the [replay](../probe/RESULTS.md#replay),
+including the build, cases and guest domain. Keep the same 179
+expectations. On the S2 baseline run all 179 passed with 179 guard
+exit verdicts. The frozen evaluator and Wasm both retained 42 and
+the overflow trap. Use a separate directory for each new run.
 
 The S1 baseline used `make -B check` at the seed. All rows above
 matched. The outer guard gave exit 0 in 7.412 s with 50.3 MiB peak

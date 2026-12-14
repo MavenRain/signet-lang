@@ -1,0 +1,15 @@
+def ticket : Ticket := slot 0
+def other : Ticket := slot 1
+def old : Ticket := slot 2
+def unused : Ticket := slot 5
+def before : WordState := wordState 15 5 4
+def unavailable : WordReply := tryOnce before ticket
+def absent : WordReply := tryOnce before other
+def seen : WordReply := tryOnce before old
+def noReservation : Path (Prod ReplyCode (Prod Nat (Prod Nat Nat)))
+  (pair (replyCode unavailable)
+    (pair (afterValue unavailable) (pair (afterMembers unavailable) (afterMask unavailable))))
+  (pair KeyUnavailable (pair 15 (pair 5 4))) := refl
+def results : Path (Prod (Prod ReplyCode Nat) (Prod ReplyCode Nat))
+  (pair (pair (replyCode absent) (afterMask absent)) (pair (replyCode seen) (afterMask seen)))
+  (pair (pair NotMember 4) (pair Duplicate 4)) := refl

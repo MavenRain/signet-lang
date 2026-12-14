@@ -1,0 +1,1 @@
+def bad : Type 0 := Quot (Index 3) (classes 0 1) (reps 0 1)

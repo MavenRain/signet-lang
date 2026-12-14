@@ -1,0 +1,2 @@
+def same : (i : I) -> (x : Flag) -> Path Flag x x :=
+  fun (j : I) => fun (y : Flag) => path (fun (s : I) => x)

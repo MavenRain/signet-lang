@@ -1,0 +1,16 @@
+def F : Type 0 := Table Flag Flag
+def identity : F := fun (u : Flag) => u
+def negate : F := table (cases flagYes flagNo)
+def twice : F := fun (u : Flag) => appTable negate (appTable negate u)
+def same : Path F twice identity := refl
+def beta : (u : Flag) -> Path Flag (appTable identity u) u := fun (v : Flag) => refl
+def eta : (g : F) -> Path F (fun (u : Flag) => appTable g u) g := fun (h : F) => refl
+def postNegate : Table F F := fun (g : F) => fun (u : Flag) => appTable negate (appTable g u)
+def substitution : (g : F) -> (u : Flag) ->
+  Path Flag (appTable (appTable postNegate g) u) (appTable negate (appTable g u)) :=
+  fun (h : F) => fun (v : Flag) => refl
+def paths : (u : Flag) -> Path Flag u u := fun (v : Flag) => path (fun (j : I) => v)
+def quotient : Type 0 := Quot (Index 3) (classes 0 1 0) (reps 0 1)
+def inner : Table quotient quotient := fun (i : quotient) => i
+def descends : Path quotient (appTable inner (mkQuot quotient (ix 3 2)))
+  (appTable inner (mkQuot quotient (ix 3 0))) := refl

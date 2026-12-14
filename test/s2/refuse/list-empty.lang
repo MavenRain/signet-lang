@@ -1,0 +1,2 @@
+def xs : BoundedList Flag 0 := nil
+def bad : Flag := headOf xs

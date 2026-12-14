@@ -1,0 +1,2 @@
+def wrong : (j : I) -> Path Nat (comp (fun (i : I) => Nat) 2
+  (side (at0 j) (fun (i : I) => Flag) (fun (i : I) => flagNo))) 2 := fun (j : I) => refl

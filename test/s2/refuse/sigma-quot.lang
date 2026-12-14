@@ -1,0 +1,2 @@
+def Q : Type 0 := Quot (Index 2) (classes 0 0) (reps 0)
+def bad : Q := pack (ix 2 1) flagNo

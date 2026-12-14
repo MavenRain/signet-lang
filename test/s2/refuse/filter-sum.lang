@@ -1,0 +1,3 @@
+def S : Type 0 := Sum Flag Flag
+def x : S := inl flagNo
+def bad : S := filterBy (cases flagYes flagYes) x

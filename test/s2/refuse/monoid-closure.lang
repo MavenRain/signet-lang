@@ -1,0 +1,5 @@
+def h : History := finiteMonoid 2 0 (rows 0 1 1 0) (letters 1)
+  (observations (readout Flag (cases flagNo flagYes))) 2
+def k : History := finiteMonoid 2 0 (rows 0 1 1 0) (letters 1)
+  (observations (readout Flag (cases flagNo flagNo))) 2
+def bad : Hist h := hProduct (scanForward h tokens) (scanRight k tokens)

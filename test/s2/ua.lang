@@ -1,0 +1,27 @@
+def flip : Equiv Flag (Index 2) := equiv (perm 1 0) (perm 1 0)
+def uaFlip : Path (Type 0) Flag (Index 2) := ua flip
+def from : Path (Type 0) (at uaFlip i0) Flag := refl
+def to : Path (Type 0) (at uaFlip i1) (Index 2) := refl
+def law : Path (Index 2) (coe (fun (i : I) => at uaFlip i) flagYes)
+  (forward flip flagYes) := refl
+def byGlue : Path (Path (Type 0) Flag (Index 2)) uaFlip
+  (path (fun (i : I) => Glue (Index 2) (side (at0 i) Flag flip))) := refl
+def section : Path (Equiv Flag (Index 2)) (pathEquiv uaFlip) flip := refl
+def reverseFlip : Path (Type 0) (Index 2) Flag := path (fun (i : I) => at uaFlip (rev i))
+def inverse : Path Flag (forward (pathEquiv reverseFlip) (ix 2 1)) flagNo := refl
+def cycle : Equiv (Index 3) (Index 3) := equiv (perm 2 0 1) (perm 1 2 0)
+def rotation : Path (Type 0) (Index 3) (Index 3) := ua cycle
+def rotate : Nat := indexNat (coe (fun (i : I) => at rotation i) (ix 3 0))
+def observed : Path Nat rotate 2 := refl
+def twice : Path (Type 0) (Index 3) (Index 3) := concat rotation rotation
+def chain : Path (Index 3) (coe (fun (i : I) => at twice i) (ix 3 0))
+  (coe (fun (j : I) => at rotation j) (coe (fun (i : I) => at rotation i) (ix 3 0))) := refl
+def backHome : Path (Type 0) Flag Flag := concat uaFlip reverseFlip
+def idMap : Equiv Flag Flag := identityEquiv
+def square : Path (Path (Type 0) Flag Flag) (ua idMap) backHome := uaEta backHome
+def lowerEdge : Path (Path (Type 0) Flag Flag) (at square i0) (ua idMap) := refl
+def upperEdge : Path (Path (Type 0) Flag Flag) (at square i1) backHome := refl
+def cover : (r : I) -> Path (Type 0) Flag (Index 2) :=
+  fun (r : I) => fill (fun (i : I) => Type 0) Flag
+    (side fullFace (fun (i : I) => Type 0) (fun (i : I) => at uaFlip i))
+def whole : Path (Path (Type 0) Flag (Index 2)) (cover i0) uaFlip := refl

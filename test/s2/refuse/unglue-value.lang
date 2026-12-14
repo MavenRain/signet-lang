@@ -1,0 +1,2 @@
+def flip : Equiv Flag Flag := equiv (perm 1 0) (perm 1 0)
+def wrong : Path Flag (unglue (Glue Flag (side fullFace Flag flip)) flagNo) flagNo := refl

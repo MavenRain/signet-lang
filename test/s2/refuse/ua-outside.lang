@@ -1,0 +1,2 @@
+def ordinary : Path Nat 42 42 := refl
+def wrong : Equiv Nat Nat := pathEquiv ordinary

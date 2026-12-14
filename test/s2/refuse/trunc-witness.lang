@@ -1,0 +1,2 @@
+def secret : Trunc Flag := hide Flag flagYes
+def leak : Flag := elimTrunc Flag (cases flagNo flagYes) secret

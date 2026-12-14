@@ -1,0 +1,8 @@
+def opt : Presentation := present (Option Flag) 3
+def nothing : Carrier opt := none
+def something : Carrier opt := some flagNo
+def oneExtra : Path Nat (cardinal opt) 3 := refl
+def onNone : Path Flag (caseOption nothing flagNo (cases flagYes flagYes)) flagNo := refl
+def onSome : Path Flag (caseOption something flagNo (cases flagYes flagNo)) flagYes := refl
+def noPayload : Presentation := present (Option (Index 0)) 1
+def unitLaw : Path (Carrier noPayload) none none := refl

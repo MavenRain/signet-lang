@@ -1,0 +1,16 @@
+def answer : Nat := natAdd 19 23
+def correct : Eq Nat answer 42 := refl
+def full : Nat := natMul 3 6148914691236517205
+def exact : Eq Nat full 18446744073709551615 := refl
+def keep : Nat -> Nat := fun x => natAdd x 0
+def neutral : Nat -> Nat := fun x => natMul 1 (keep x)
+def copy : Nat -> Nat := fun x => natSub x 0
+def smaller : Nat -> Flag := fun x => natLe x 41
+def same : Nat -> Nat -> Flag := fun x y => natEq x y
+def always : Nat -> Nat := fun n => natMul n 0
+def sample : Nat := neutral (copy answer)
+def transportLaw : Eq Nat sample 42 := refl
+def choose : Flag -> Nat -> Nat -> Nat := fun f a b => flagIf f a b
+def bounded : Flag -> Nat := fun f => natAdd (flagIf f 40 3) 2
+def yes : Eq Nat (bounded flagYes) 42 := refl
+def no : Eq Nat (choose flagNo 100 7) 7 := refl

@@ -1,0 +1,24 @@
+def swap : Equiv Flag Flag := equiv (perm 1 0) (perm 1 0)
+def loop : Path (Type 0) Flag Flag := ua swap
+def turn : I -> Type 0 := fun x => Glue Flag (side (at0 x) Flag swap)
+def tube : (x : I) -> Path (Type 0) Flag (turn x) :=
+  fun r => fill (fun j => Type 0) Flag
+    (side (at0 r) (fun j => Type 0) (fun j => at loop j))
+def onSupport : Path (Path (Type 0) Flag Flag) (tube i0) loop := refl
+def offSupport : Path (Path (Type 0) Flag Flag) (tube i1) refl := refl
+def pull : (i j : I) -> Path (Path (Type 0) Flag (turn (meet (rev i) j)))
+  (tube (meet (rev i) j))
+  (fill (fun s => Type 0) Flag
+    (system (side (at1 i) (fun s => Type 0) (fun t => at loop t))
+            (side (at0 j) (fun s => Type 0) (fun t => at loop t)))) :=
+  fun x y => refl
+def action : (i : I) -> Path (turn i)
+  (coe (fun j => at (tube i) j) flagYes)
+  (forward (pathEquiv (tube i)) flagYes) := fun r => refl
+def inverse : (i : I) -> Path Flag
+  (coe (fun j => at (tube i) (rev j)) (coe (fun j => at (tube i) j) flagYes))
+  flagYes := fun r => refl
+def etaFamily : (i : I) -> Path (Path (Type 0) Flag (turn i))
+  (ua (pathEquiv (tube i))) (tube i) := fun r => uaEta (tube r)
+def square : (i j : I) -> Path (Path (Type 0) Flag (turn (join i j)))
+  (at (etaFamily (join i j)) i1) (tube (join i j)) := fun x y => refl

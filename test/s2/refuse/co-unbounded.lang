@@ -1,0 +1,1 @@
+def stream : Type 0 := Cofree Flag Flag

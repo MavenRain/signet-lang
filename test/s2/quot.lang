@@ -1,0 +1,26 @@
+def parity : Type 0 := Quot (Index 4) (classes 0 1 0 1) (reps 0 1)
+def even : parity := mkQuot parity (ix 4 0)
+def another : parity := mkQuot parity (ix 4 2)
+def codeLaw : Path parity even another := refl
+def related : Path parity even another := relPath parity (ix 4 0) (ix 4 2)
+def along : Path parity (at related i1) another := refl
+def uniquePath : Path (Path parity even another) codeLaw related :=
+  quotTrunc parity codeLaw related
+def fillQuot : Path parity even another :=
+  fill (fun (i : I) => parity) even
+    (side fullFace (fun (i : I) => parity) (fun (i : I) => at related i))
+def change : Equiv parity parity := equiv (perm 1 0) (perm 1 0)
+def odd : parity := mkQuot parity (ix 4 3)
+def carried : Path parity (coe (fun (i : I) => at (ua change) i) even) odd := refl
+def selectClass : Descent parity :=
+  descend (fibers Flag (Index 3)) (points
+    (over Flag identityEquiv flagNo)
+    (over (Index 3) identityEquiv (ix 3 2))
+    (over (Index 2) (equiv (perm 1 0) (perm 1 0)) (ix 2 1))
+    (over (Index 3) (equiv (perm 2 0 1) (perm 1 2 0)) (ix 3 0)))
+def betaEven : Path Flag (elimQuot selectClass another) flagNo := refl
+def betaOdd : Path (Index 3) (elimQuot selectClass odd) (ix 3 2) := refl
+def lifted : PathP (fun (i : I) => motiveAt selectClass (at related i))
+  (elimQuot selectClass even) (elimQuot selectClass another) :=
+  path (fun (i : I) => elimQuot selectClass (at related i))
+def visible : Nat := indexNat (elimQuot selectClass odd)

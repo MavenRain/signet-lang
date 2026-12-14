@@ -1,0 +1,2 @@
+def bad : Nat := comp (fun (i : I) => Nat) 3
+  (side fullFace (fun (i : I) => Flag) (fun (i : I) => flagYes))

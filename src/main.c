@@ -6,6 +6,7 @@
 #include "front/check.h"
 #include "front/front.h"
 #include "front/lower.h"
+#include "safety/request.h"
 #include "target.h"
 
 #define ARENA_LIMIT_BYTES ((size_t)1 << 30)
@@ -13,6 +14,7 @@
 typedef enum {
   CMD_CHECK,
   CMD_EVAL,
+  CMD_REQUEST,
   CMD_IR,
   CMD_ABI,
   CMD_BUILD
@@ -34,6 +36,7 @@ static const struct {
 } COMMANDS[] = {
   {"check", CMD_CHECK},
   {"eval", CMD_EVAL},
+  {"request", CMD_REQUEST},
   {"ir", CMD_IR},
   {"abi", CMD_ABI},
   {"build", CMD_BUILD},
@@ -42,6 +45,7 @@ static const struct {
 static int usage(FILE *err) {
   fputs("usage: langc check PROG\n"
         "       langc eval PROG NAME [ARGS...]\n"
+        "       langc request PROG NAME HEX\n"
         "       langc ir PROG\n"
         "       langc abi PROG\n"
         "       langc build PROG -o OUT [--runtime]\n", err);
@@ -81,6 +85,11 @@ static int parse_options(int argc, char **argv, Options *opt, Diag *diag) {
     case CMD_IR:
     case CMD_ABI:
       return argc == 3 ? 1 : diag_fail(diag, "USAGE", NULL, "too many arguments");
+    case CMD_REQUEST:
+      if (argc != 5) return diag_fail(diag, "USAGE", NULL, "request needs NAME and HEX");
+      opt->entry = argv[3];
+      opt->args = argv + 4;
+      return 1;
     case CMD_EVAL:
       if (argc < 4) return diag_fail(diag, "USAGE", NULL, "eval needs a definition name");
       opt->entry = argv[3];
@@ -118,19 +127,36 @@ static int run_target(const Options *opt, Machine *machine, Diag *diag) {
   switch (opt->command) {
     case CMD_IR:
       ir_print(&prog, stdout);
+      if (ferror(stdout) || fflush(stdout) != 0)
+        return diag_fail(diag, "IO", NULL, "cannot write IR") + 2;
       return 0;
     case CMD_ABI:
+      if (prog.func_count && prog.funcs[0].evidence && !target_ready(&prog, stderr)) return 1;
+      if (prog.func_count && prog.funcs[0].evidence && puts(".status") == EOF)
+        return diag_fail(diag, "IO", NULL, "cannot write ABI") + 2;
       for (i = 0; i < prog.func_count && ok; i++) ok = target_abi_line(&prog.funcs[i], stdout, stderr);
-      return ok ? 0 : 1;
+      if (!ok) return ferror(stdout) ? 2 : 1;
+      if (ferror(stdout) || fflush(stdout) != 0)
+        return diag_fail(diag, "IO", NULL, "cannot write ABI") + 2;
+      return 0;
     case CMD_CHECK:
     case CMD_EVAL:
+    case CMD_REQUEST:
     case CMD_BUILD:
       break;
   }
+  if (!target_ready(&prog, stderr)) return 1;
   out = fopen(opt->out_path, "wb");
-  if (out == NULL) return diag_fail(diag, "IO", NULL, "cannot write '%s'", opt->out_path) + 1;
+  if (out == NULL) return diag_fail(diag, "IO", NULL, "cannot write '%s'", opt->out_path) + 2;
   ok = target_write(&prog, opt->runtime ? TARGET_PART_RUNTIME : TARGET_PART_MAIN, out, stderr);
-  return fclose(out) == 0 && ok ? 0 : 1;
+  {
+    int io_err = ferror(out);
+    if (fclose(out) != 0) {
+      if (!io_err) diag_fail(diag, "IO", NULL, "cannot close '%s'", opt->out_path);
+      return 2;
+    }
+    return ok ? 0 : io_err ? 2 : 1;
+  }
 }
 
 static int run(const Options *opt, Arena *arena, Diag *diag) {
@@ -147,6 +173,8 @@ static int run(const Options *opt, Arena *arena, Diag *diag) {
       return 0;
     case CMD_EVAL:
       return eval_command(&machine, opt->entry, opt->args, opt->arg_count, stdout, stderr);
+    case CMD_REQUEST:
+      return request_command(&machine, opt->entry, opt->args[0], stdout);
     case CMD_IR:
     case CMD_ABI:
     case CMD_BUILD:

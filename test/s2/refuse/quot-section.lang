@@ -1,0 +1,2 @@
+def Q : Type 0 := Quot Flag (classes 0 0) (reps 0)
+def section : Descent Q := descend (fibers Flag) (points (over Flag identityEquiv flagYes))

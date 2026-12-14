@@ -1,0 +1,21 @@
+def Rem : Type 0 := Quot (Index 4) (classes 0 1 0 1) (reps 2 3)
+def parity : CellSignature := sorted
+  (sorts (sortOf Rem 2))
+  (cells
+    (cell 0 inputs (rows 0))
+    (cell 0 (inputs 0) (rows 1 2 3 0))
+    (cell 0 (inputs 0 0) (rows 0 1 2 3  1 2 3 0  2 3 0 1  3 0 1 2)))
+  (observations (observe 0 Flag (cases flagNo flagYes flagNo flagYes)))
+def alias : CellSignature := parity
+def p : Presentation := present (CellSort alias 0) 2
+def P : Type 0 := Carrier p
+def zeroP : P := construct parity 0 operands
+def oneP : P := construct alias 1 (operands zeroP)
+def twoP : P := construct alias 2 (operands oneP oneP)
+def values : Path (Prod Flag Flag) (pair (observeCell parity 0 oneP) (observeCell alias 0 twoP))
+  (pair flagYes flagNo) := refl
+def congruent : Path P zeroP twoP := refl
+def doubleStep : (u : P) -> Path P
+  (construct parity 1 (operands (construct parity 1 (operands u)))) u := fun (v : P) => refl
+def leftUnit : (u : P) -> Path P (construct parity 2 (operands zeroP u)) u :=
+  fun (v : P) => refl

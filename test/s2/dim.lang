@@ -1,0 +1,19 @@
+def reverseZero : DimEq (rev i0) i1 := refl
+def reverseOne : DimEq (rev i1) i0 := refl
+def weaken : (i j : I) -> DimEq (rev (rev i)) i := fun (a b : I) => refl
+def negativeMeet : (i j : I) -> DimEq (rev (meet i j)) (join (rev i) (rev j)) :=
+  fun (i j : I) => refl
+def negativeJoin : (i j : I) -> DimEq (rev (join i j)) (meet (rev i) (rev j)) :=
+  fun (i j : I) => refl
+def distribute : (i j k : I) ->
+  DimEq (meet i (join j k)) (join (meet k i) (meet j i)) := fun (i j k : I) => refl
+def absorb : (i j : I) -> DimEq (join (meet i j) i) i := fun (i j : I) => refl
+def units : (i : I) -> DimEq (join i0 (meet i i1)) i := fun (i : I) => refl
+def before : I -> I -> I := fun (i j : I) => meet i (rev j)
+def after : I -> I -> I := fun (i j : I) => before j i
+def identity : (i j : I) -> DimEq (before i j) (meet i (rev j)) := fun (i j : I) => refl
+def swap : (i j : I) -> DimEq (before j i) (meet j (rev i)) := fun (i j : I) => refl
+def compose : (i j k : I) -> DimEq (after (join j i) (rev k))
+  (meet (rev k) (meet (rev j) (rev i))) := fun (i j k : I) => refl
+def fixed : I := after i0 i1
+def closed : DimEq fixed i1 := refl

@@ -1,0 +1,2 @@
+def x : BoundedList Flag 0 := nil
+def bad : BoundedList Flag 1 := bind (cases nil nil) x

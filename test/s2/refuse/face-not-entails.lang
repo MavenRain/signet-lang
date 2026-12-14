@@ -1,0 +1,2 @@
+def split : (i j : I) -> Entails (eitherFace (at0 i) (at1 j)) (at0 i) :=
+  fun (i j : I) => refl

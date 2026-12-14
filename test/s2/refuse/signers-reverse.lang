@@ -1,0 +1,4 @@
+def h : History := signerHistory 3 3
+def f : Hist h := scanForward h (tokens 0 0 1)
+def wrong : Hist h := scanForward h (tokens 1 0 0)
+def bad : Path Flag (hDuplicate f (ix 16 0)) (hDuplicate wrong (ix 16 0)) := refl

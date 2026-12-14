@@ -1,0 +1,2 @@
+def choose : Flag -> Nat := fun b => flagIf b 0 1
+def bad : Path Nat (choose 0) 0 := refl

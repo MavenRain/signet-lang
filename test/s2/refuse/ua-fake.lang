@@ -1,0 +1,1 @@
+def fake : Path (Type 0) Flag Flag := ua flagYes

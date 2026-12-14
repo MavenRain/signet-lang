@@ -1,0 +1,1 @@
+def captured : (i : I) -> I := fun (j : I) => i

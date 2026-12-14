@@ -1,0 +1,3 @@
+def S : Presentation := present (Sum Flag Flag) 4
+def a : Carrier S := inl flagYes
+def bad : Path Flag (caseSum a (cases flagNo flagYes) (cases flagYes 1)) flagYes := refl

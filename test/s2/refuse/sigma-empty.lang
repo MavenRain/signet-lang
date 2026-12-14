@@ -1,0 +1,3 @@
+def F : Type 0 := Section Flag (fibers (Index 0) Flag)
+def S : Type 0 := Sigma (u : Flag) (fiberAt F u)
+def bad : S := pack flagNo (ix 0 0)

@@ -1,0 +1,5 @@
+def swap : Equiv Flag Flag := equiv (perm 1 0) (perm 1 0)
+def loop : Path (Type 0) Flag Flag := ua swap
+def wrong : (i : I) -> Path (Type 0) Flag Flag :=
+  fun i => fill (fun j => Type 0) Flag
+    (side (at0 i) (fun j => Type 0) (fun j => at loop j))

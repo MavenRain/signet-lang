@@ -1,0 +1,6 @@
+def Q : Type 0 := Quot Flag (classes 0 1) (reps 0 1)
+def a : Q := mkQuot Q flagNo
+def b : Q := mkQuot Q flagYes
+def p : Path Q a a := refl
+def r : Path Q b b := refl
+def bad : Path (Path Q a a) p p := quotTrunc Q p r

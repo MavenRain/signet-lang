@@ -1,0 +1,2 @@
+def S : Type 0 := Section Flag (fibers Flag (Index 2))
+def bad : Type 0 := fiberAt S (ix 2 0)

@@ -1,0 +1,18 @@
+def bits : Presentation := present Flag 2
+def two : Presentation := present (Prod (Carrier bits) Flag) 4
+def countCodes : Path Nat (cardinal two) 4 := refl
+def code : Carrier two := pair flagYes flagNo
+def bothProjections : Path (Prod Flag Flag) (pair (first code) (second code))
+  (pair flagYes flagNo) := refl
+def eta : Path (Carrier two) (pair (first code) (second code)) code := refl
+def carrierAlias : Presentation := two
+def reuse : Presentation := present (Prod (Carrier carrierAlias) (Index 3)) 12
+def sizeAgain : Path Nat (cardinal reuse) 12 := refl
+def Q : Type 0 := Quot (Index 3) (classes 0 1 0) (reps 0 1)
+def classesP : Presentation := present (Prod Q Flag) 4
+def factor : Path (Carrier classesP) (pair (mkQuot Q (ix 3 2)) flagNo)
+  (pair (mkQuot Q (ix 3 0)) flagNo) := refl
+def observed : Path (Prod Nat Flag) (pair 18446744073709551615 flagYes)
+  (pair 18446744073709551615 flagYes) := refl
+def still : Path (Prod Nat Flag) (pair 7 flagYes) (pair 7 flagYes) :=
+  fill (fun (i : I) => Prod Nat Flag) (pair 7 flagYes) voidSystem

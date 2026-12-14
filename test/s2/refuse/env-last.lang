@@ -1,0 +1,1 @@
+def bad : (u : Flag) -> Path Flag u flagNo := fun (v : Flag) => refl

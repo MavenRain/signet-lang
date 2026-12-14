@@ -1,0 +1,1 @@
+def bad : Type 0 := Section Flag (fibers (Index 16) (Index 17))

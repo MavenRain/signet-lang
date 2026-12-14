@@ -1,0 +1,4 @@
+def T : Type 0 := Cofree Flag (Index 1) 1
+def x : T := coStop flagNo
+def y : T := coStop flagYes
+def bad : Path (Duplicated T) (duplicate x) (coStop y) := refl

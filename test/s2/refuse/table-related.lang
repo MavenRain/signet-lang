@@ -1,0 +1,2 @@
+def Q : Type 0 := Quot (Index 3) (classes 0 1 0) (reps 0 1)
+def bad : Table Q Flag := table (onPoints (cases flagNo flagYes flagYes))

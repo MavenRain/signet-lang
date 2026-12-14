@@ -1,0 +1,4 @@
+def e : Presentation := present (Sum Flag Flag) 4
+def fail : Carrier e := inl flagNo
+def wrong : Path (Sum (Index 2) Flag)
+  (bind (cases (inr flagYes) (inr flagYes)) fail) (inl (ix 2 0)) := refl

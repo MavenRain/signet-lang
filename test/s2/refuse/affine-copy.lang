@@ -1,0 +1,2 @@
+def k : Ticket := slot 0
+def other : Ticket := k

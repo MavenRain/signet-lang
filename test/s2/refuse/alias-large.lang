@@ -1,0 +1,2 @@
+def Word : Type 0 := Nat
+def tooLarge : Presentation := present Word 256

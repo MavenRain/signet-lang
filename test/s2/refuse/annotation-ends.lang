@@ -1,0 +1,1 @@
+def bad : Flag := at (asTerm (Path Flag flagYes flagNo) refl) i0

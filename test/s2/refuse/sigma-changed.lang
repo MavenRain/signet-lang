@@ -1,0 +1,2 @@
+def S : Type 0 := Sigma (u : Flag) Flag
+def bad : (v : S) -> Path S (pack (witness v) flagNo) v := fun (w : S) => refl

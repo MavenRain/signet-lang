@@ -1,0 +1,1 @@
+def bad : Presentation := present (Prod Flag (Type 0)) 1

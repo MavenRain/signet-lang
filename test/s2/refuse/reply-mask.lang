@@ -1,0 +1,1 @@
+def malformed : WordState := wordState 10 3 4

@@ -1,0 +1,33 @@
+def x0 : Nat := 0
+def x1 : Nat :=
+  natAdd 0 (natAdd 0 (natAdd 0 (natAdd 0 (natAdd 0 (
+  natAdd 0 (natAdd 0 (natAdd 0 (natAdd 0 (natAdd 0 (
+  natAdd 0 (natAdd 0 (natAdd 0 (natAdd 0 (natAdd 0 x0))))))))))))))
+def x2 : Nat :=
+  natAdd 0 (natAdd 0 (natAdd 0 (natAdd 0 (natAdd 0 (
+  natAdd 0 (natAdd 0 (natAdd 0 (natAdd 0 (natAdd 0 (
+  natAdd 0 (natAdd 0 (natAdd 0 (natAdd 0 (natAdd 0 x1))))))))))))))
+def x3 : Nat :=
+  natAdd 0 (natAdd 0 (natAdd 0 (natAdd 0 (natAdd 0 (
+  natAdd 0 (natAdd 0 (natAdd 0 (natAdd 0 (natAdd 0 (
+  natAdd 0 (natAdd 0 (natAdd 0 (natAdd 0 (natAdd 0 x2))))))))))))))
+def x4 : Nat :=
+  natAdd 0 (natAdd 0 (natAdd 0 (natAdd 0 (natAdd 0 (
+  natAdd 0 (natAdd 0 (natAdd 0 (natAdd 0 (natAdd 0 (
+  natAdd 0 (natAdd 0 (natAdd 0 (natAdd 0 (natAdd 0 x3))))))))))))))
+def x5 : Nat :=
+  natAdd 0 (natAdd 0 (natAdd 0 (natAdd 0 (natAdd 0 (
+  natAdd 0 (natAdd 0 (natAdd 0 (natAdd 0 (natAdd 0 (
+  natAdd 0 (natAdd 0 (natAdd 0 (natAdd 0 (natAdd 0 x4))))))))))))))
+def x6 : Nat :=
+  natAdd 0 (natAdd 0 (natAdd 0 (natAdd 0 (natAdd 0 (
+  natAdd 0 (natAdd 0 (natAdd 0 (natAdd 0 (natAdd 0 (
+  natAdd 0 (natAdd 0 (natAdd 0 (natAdd 0 (natAdd 0 x5))))))))))))))
+def x7 : Nat :=
+  natAdd 0 (natAdd 0 (natAdd 0 (natAdd 0 (natAdd 0 (
+  natAdd 0 (natAdd 0 (natAdd 0 (natAdd 0 (natAdd 0 (
+  natAdd 0 (natAdd 0 (natAdd 0 (natAdd 0 (natAdd 0 x6))))))))))))))
+def x8 : Nat :=
+  natAdd 0 (natAdd 0 (natAdd 0 (natAdd 0 (natAdd 0 (
+  natAdd 0 (natAdd 0 (natAdd 0 (natAdd 0 (natAdd 0 (
+  natAdd 0 (natAdd 0 (natAdd 0 (natAdd 0 (natAdd 0 x7))))))))))))))

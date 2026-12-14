@@ -1,0 +1,2 @@
+def f : Table Flag Flag := table (cases flagNo flagYes)
+def bad : Flag := appTable f (ix 2 1)

@@ -422,6 +422,8 @@ static const char *op_word(IrOp op) {
     return "sub";
   case IR_OP_MUL:
     return "mul";
+  case IR_OP_DIV:
+    return "div";
   case IR_OP_EQ:
     return "eq";
   case IR_OP_LE:
@@ -566,6 +568,16 @@ void ir_print(const IrProgram *prog, FILE *out) {
     for (k = 0; k < fn->param_count; k++)
       fprintf(out, "%s%s", k == 0 ? "" : ", ", scalar_word(fn->params[k]));
     fprintf(out, ") -> %s, %u locals\n", scalar_word(fn->result), (unsigned)fn->local_count);
+    if (fn->evidence) {
+      const IrEvidence *e = fn->evidence;
+      fprintf(out, "  range %llu..%llu  source-steps=%u source-depth=%u folds=%u\n",
+              (unsigned long long)e->low, (unsigned long long)e->high,
+              e->source_steps, e->source_depth, e->fold_steps);
+      fprintf(out, "  bytes input=%u witness=%u envelope=%u output=%u trace=%u heap=%u live=%u code=%u\n",
+              e->input_bytes, e->witness_bytes, e->envelope_bytes, e->output_bytes,
+              e->trace_bytes, e->heap_bytes, e->live_bytes, e->code_bytes);
+      fprintf(out, "  steps=%u stack=%u words storage=0 calls=0\n", e->steps, e->stack_words);
+    }
     block_print(&fn->body, out, 1u);
   }
 }
@@ -677,6 +689,7 @@ static int lower_canon(Low *l, Buf *b, const Value *v, Operand *out) {
   case OP_NAT_ADD:
   case OP_NAT_SUB:
   case OP_NAT_MUL:
+  case OP_NAT_DIV:
   case OP_NAT_EQ:
   case OP_NAT_LE:
   case OP_FLAG_IF:
@@ -1235,6 +1248,8 @@ static int lower_stuck(Low *l, Buf *b, const Value *v, Operand *out) {
     return nat_bin(l, b, v, IR_OP_SUB, 0, out);
   case OP_NAT_MUL:
     return nat_bin(l, b, v, IR_OP_MUL, 1, out);
+  case OP_NAT_DIV:
+    return nat_bin(l, b, v, IR_OP_DIV, 0, out);
   case OP_NAT_EQ:
     return nat_bin(l, b, v, IR_OP_EQ, 0, out);
   case OP_NAT_LE:
@@ -1322,7 +1337,7 @@ static int lower_entry(Machine *m, uint32_t index, const Entry *e, IrFunc *fn) {
   return 1;
 }
 
-int lower_program(Machine *m, IrProgram *prog) {
+int lower_candidates(Machine *m, IrProgram *prog) {
   IrFunc *funcs = arena_alloc(m->arena, ((size_t)m->def_count + 1u) * sizeof *funcs);
   Entry e;
   size_t n = 0;

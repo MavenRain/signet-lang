@@ -1,0 +1,2 @@
+def repeated : WordReply := markMember (wordState 10 5 4) 2
+def wrong : Path ReplyCode (replyCode repeated) Ok := refl

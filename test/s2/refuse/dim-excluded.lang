@@ -1,0 +1,1 @@
+def shortcut : (i : I) -> DimEq (join i (rev i)) i1 := fun (i : I) => refl

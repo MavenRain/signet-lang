@@ -1,0 +1,6 @@
+def flip : Equiv Flag (Index 2) := equiv (perm 1 0) (perm 1 0)
+def bridge : Path (Type 0) Flag (Index 2) := ua flip
+def value : PathP (fun i => at bridge i) flagNo (ix 2 1) :=
+  fill (fun i => at bridge i) flagNo voidSystem
+def bad : (i j : I) -> System (eitherFace (at0 i) (at1 j)) :=
+  fun x y => system (side (at0 x) (Index 2) (ix 2 0)) (side (at1 y) (at bridge x) (at value x))

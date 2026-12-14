@@ -1,0 +1,4 @@
+def S : Type 0 := Section Flag (fibers (Index 3) Flag)
+def dependent : (i : Flag) -> (x : fiberAt S i) -> Path (fiberAt S i) x x :=
+  fun (j : Flag) => fun (y : fiberAt S j) => refl
+def mismatch : Path Flag flagNo flagNo := dependent flagNo flagNo

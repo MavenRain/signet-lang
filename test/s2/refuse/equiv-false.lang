@@ -1,0 +1,1 @@
+def noSection : Equiv Flag Flag := equiv (perm 1 0) (perm 0 1)

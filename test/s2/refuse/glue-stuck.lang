@@ -1,0 +1,3 @@
+def flip : Equiv Flag Flag := equiv (perm 1 0) (perm 1 0)
+def familyF : I -> Type 0 := fun (i : I) => Glue Flag (side (at0 i) Flag flip)
+def noChange : Path Flag (coe (fun (i : I) => familyF i) flagNo) flagNo := refl

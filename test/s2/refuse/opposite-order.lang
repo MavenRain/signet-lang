@@ -1,0 +1,7 @@
+def moves : History := finiteMonoid 4 2 (rows 0 3 0 3 0 2 1 3 0 1 2 3 0 0 3 3)
+  (letters 1 0) (observations (readout Flag (cases flagNo flagYes flagNo flagYes))) 4
+def M : Type 0 := Hist moves
+def e : M := hUnit moves
+def a : M := hLetter moves 0
+def b : M := hLetter moves 1
+def bad : Path (Prod M M) (twistProduct (pair e a) (pair e b)) (pair e (hProduct a b)) := refl

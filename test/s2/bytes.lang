@@ -1,0 +1,19 @@
+def start : WordState := wordState 43 7 2
+def valid : WordReply := checkBytes start 3
+  (octets 1 4 3 0 7 0 0 0 0 0 0 0 6 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0)
+def forged : WordReply := checkBytes start 3
+  (octets 1 4 3 0 7 0 0 0 0 0 0 0 6 0 0 0 0 0 0 0 2 0 0 0 0 0 0 0)
+def verified : Path (Prod (Prod ReplyCode Nat) (Prod ReplyCode Nat))
+  (pair (pair (replyCode valid) (afterValue valid)) (pair (replyCode forged) (afterValue forged)))
+  (pair (pair Ok 6) (pair BadProof 43)) := refl
+def tagError : WordReply := checkBytes start 1 (octets 1 255 1 0 7 0 0 0 0 0 0 0)
+def missing : WordReply := checkBytes start 1 (octets 1 1 1 0 7 0 0 0 0 0 0)
+def extra : WordReply := checkBytes start 1 (octets 1 1 1 0 7 0 0 0 0 0 0 0 0)
+def reserved : WordReply := checkBytes start 1 (octets 1 1 1 1 7 0 0 0 0 0 0 0)
+def noRoom : WordReply := checkBytes start 0 (octets 1 1 1 0 7 0 0 0 0 0 0 0)
+def malformed : Path (Prod (Prod ReplyCode ReplyCode) (Prod ReplyCode ReplyCode))
+  (pair (pair (replyCode tagError) (replyCode missing)) (pair (replyCode extra) (replyCode reserved)))
+  (pair (pair BadInput BadInput) (pair BadInput BadInput)) := refl
+def sameState : Path (Prod ReplyCode (Prod Nat (Prod Nat Nat)))
+  (pair (replyCode noRoom) (pair (afterValue noRoom) (pair (afterMask noRoom) (afterMembers noRoom))))
+  (pair NoSpace (pair 43 (pair 2 7))) := refl

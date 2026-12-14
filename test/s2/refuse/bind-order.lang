@@ -1,0 +1,4 @@
+def x : BoundedList Flag 2 := list flagNo flagYes
+def bad : Path (BoundedList Flag 4)
+  (bind (graded 2 (cases (list flagNo flagNo) (list flagYes))) x)
+  (list flagYes flagNo flagNo) := refl

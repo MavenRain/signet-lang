@@ -1,0 +1,28 @@
+def flip : Equiv Flag (Index 2) := equiv (perm 1 0) (perm 1 0)
+def change : I -> Type 0 := fun (i : I) => Glue (Index 2) (side (at0 i) Flag flip)
+def reduce : (i : I) -> On (at0 i) (Path (Type 0) (change i) Flag) := fun (i : I) => refl
+def off : Path (Type 0) (change i1) (Index 2) := refl
+def across : Path (Type 0) Flag (Index 2) := path (fun (r : I) => change r)
+def bothEnds : I -> Type 0 := fun (i : I) =>
+  Glue (Index 2) (system (side (at0 i) Flag flip) (side (at1 i) Flag flip))
+def transported : Index 2 := coe (fun (i : I) => change i) flagNo
+def computes : Path (Index 2) transported (ix 2 1) := refl
+def varying : PathP (fun (i : I) => at across i) flagNo (ix 2 1) :=
+  fill (fun (i : I) => change i) flagNo voidSystem
+def reversed : Path Flag (coe (fun (i : I) => change (rev i)) transported) flagNo := refl
+def section : (i : I) -> On (at0 i) (Path Flag (at varying i) flagNo) := fun (i : I) => refl
+def gluedTube : Path (Index 2)
+  (comp (fun (i : I) => change i) flagNo
+    (side fullFace (fun (i : I) => change i) (fun (j : I) => at varying j)))
+  (ix 2 1) := refl
+def moveEquiv : Equiv (Index 2) (Index 2) :=
+  coe (fun (i : I) => Equiv (change i) (Index 2)) flip
+def commuting : Path (Equiv (Index 2) (Index 2)) moveEquiv identityEquiv := refl
+def point : (i : I) -> change i := fun (i : I) =>
+  glue (Glue (Index 2) (side (at0 i) Flag flip)) (ix 2 1) (side (at0 i) Flag flagNo)
+def onFace : (i : I) -> On (at0 i) (Path Flag (point i) flagNo) := fun (i : I) => refl
+def offFace : Path (Index 2) (point i1) (ix 2 1) := refl
+def forget : (i : I) -> Path (Index 2)
+  (unglue (Glue (Index 2) (side (at0 i) Flag flip)) (point i)) (ix 2 1) :=
+  fun (i : I) => refl
+def agrees : (i : I) -> Path (change i) (point i) (at varying i) := fun (i : I) => refl

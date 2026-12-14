@@ -1,0 +1,4 @@
+def moving : I -> Type 0 := fun (i : I) =>
+  Glue (Index 2) (system (side (at0 i) Flag (equiv (perm 1 0) (perm 1 0)))
+                          (side (at1 i) Flag (equiv (perm 1 0) (perm 1 0))))
+def covered : (i : I) -> Path (Type 0) (moving i) Flag := fun (i : I) => refl

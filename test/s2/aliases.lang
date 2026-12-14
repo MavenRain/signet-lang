@@ -1,0 +1,13 @@
+def Word : Type 0 := Nat
+def Bit : Type 0 := Flag
+def OtherBit : Type 0 := Bit
+def input : Word := 42
+def numbers : Path (Type 0) Word Nat := refl
+def answer : Path Word input 42 := refl
+def bits : Presentation := present OtherBit 2
+def keep : Table Bit (Carrier bits) := fun (x : OtherBit) => x
+def aliasLaw : (x : OtherBit) -> Path Bit (appTable keep x) x := fun (y : Bit) => refl
+def flag : Bit := at (aliasLaw flagYes) i1
+def computed : Word := natAdd (indexNat (ix 3 2)) 40
+def observed : Path (Prod Word Bit) (pair computed flag) (pair input flagYes) := refl
+def usesAlias : Eq Word computed 42 := refl

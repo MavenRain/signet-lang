@@ -1,0 +1,2 @@
+def missing : (i : I) -> System fullFace :=
+  fun (i : I) => system (side (at0 i) Nat 1) (side (at1 i) Nat 1)

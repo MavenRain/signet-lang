@@ -1,0 +1,1 @@
+def bad : BoundedList Flag 0 := pure flagYes

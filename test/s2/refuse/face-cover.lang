@@ -1,0 +1,1 @@
+def cover : (i : I) -> FaceEq (eitherFace (at0 i) (at1 i)) fullFace := fun (i : I) => refl

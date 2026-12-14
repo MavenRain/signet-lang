@@ -1,0 +1,2 @@
+def wrong : Path (Prod Nat Flag) (pair 18446744073709551615 flagNo)
+  (pair 18446744073709551615 flagYes) := refl

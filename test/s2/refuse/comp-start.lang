@@ -1,0 +1,1 @@
+def bad : Path Nat (comp (fun (i : I) => Nat) flagYes voidSystem) 1 := refl

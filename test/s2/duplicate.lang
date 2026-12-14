@@ -1,0 +1,19 @@
+def T : Type 0 := Cofree Flag (Index 1) 1
+def U : Type 0 := Cofree Flag (Index 1) 0
+def DT : Type 0 := Duplicated T
+def treeEnd : U := coLabel flagYes
+def x : T := coEmit flagNo (ix 1 0) treeEnd
+def d : DT := duplicate x
+def labels : Path DT d (coEmit x (ix 1 0) (coLabel treeEnd)) := refl
+def branches : Path (Duplicated U) (subtree d) (duplicate treeEnd) := refl
+def counits : Path (Prod T T) (pair (counit d) (mapCounit d)) (pair x x) := refl
+def coassoc : Path (Duplicated DT) (duplicate d) (mapDuplicate d) := refl
+def flip : T := mapLabels (levels (cases flagYes flagNo) (cases flagYes flagNo)) x
+def swapped : U := coLabel flagNo
+def reindex : Path T flip (coEmit flagYes (ix 1 0) swapped) := refl
+def mapped : DT := mapLabels (levels
+  (cases (coLabel flagYes) (coLabel flagNo))
+  (cases (coStop flagYes) (coStop flagNo)
+    (coEmit flagYes (ix 1 0) treeEnd) (coEmit flagNo (ix 1 0) treeEnd)
+    (coEmit flagYes (ix 1 0) swapped) (coEmit flagNo (ix 1 0) swapped))) d
+def natural : Path DT (duplicate flip) mapped := refl

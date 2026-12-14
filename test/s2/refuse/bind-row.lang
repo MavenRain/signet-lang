@@ -1,0 +1,2 @@
+def x : BoundedList Flag 2 := list flagNo
+def bad : BoundedList Flag 4 := bind (graded 2 (cases nil (list flagYes flagYes flagNo))) x

@@ -1,0 +1,1 @@
+def bad : Nat := first (pair 42 (natAdd 18446744073709551615 1))

@@ -1,0 +1,12 @@
+def repeat : Flag -> Nat := fun f =>
+  fold (fun x => natAdd x 3) 30 (flagIf f 4 0)
+def yes : Eq Nat (repeat flagYes) 42 := refl
+def no : Eq Nat (repeat flagNo) 30 := refl
+def flip : Flag -> Flag := fun f => flagIf f flagNo flagYes
+def toggle : Flag -> Flag := fun f => fold flip f 3
+def negated : Eq Flag (toggle flagNo) flagYes := refl
+def limit : Nat := fold (fun x => natAdd x 1) 0 64
+def count : Eq Nat limit 64 := refl
+def nested : Flag -> Nat := fun f =>
+  fold (fun x => fold (fun y => natAdd y 1) x (flagIf f 7 6)) 0 (flagIf f 6 4)
+def nestedLaw : Eq Nat (nested flagYes) 42 := refl

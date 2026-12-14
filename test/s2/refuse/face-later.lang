@@ -1,0 +1,2 @@
+def oneBranch : (i : I) -> OnDim (eitherFace (at0 i) (at1 i)) i i1 :=
+  fun (i : I) => refl

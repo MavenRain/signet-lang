@@ -1,0 +1,1 @@
+def fixed : (i : I) -> FaceEq (at0 i) (at0 (rev i)) := fun (i : I) => refl

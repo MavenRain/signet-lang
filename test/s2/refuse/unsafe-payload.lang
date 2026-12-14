@@ -1,0 +1,2 @@
+def hidden : Sigma (n : Nat) (Eq Nat n 1) :=
+  pack 1 (flagIf (natEq (natAdd 18446744073709551615 1) 0) refl refl)

@@ -1,0 +1,6 @@
+def Q : Type 0 := Quot Flag (classes 0 0) (reps 0)
+def sig : CellSignature := sorted (sorts (sortOf Q 1))
+  (cells (cell 0 inputs (rows 0)) (cell 0 inputs (rows 1)))
+  (observations (observe 0 Flag (cases flagNo flagNo)))
+def bad : CellAlgebra sig := algebra (fibers Flag)
+  (steps (cases flagNo) (cases flagYes)) (images (cases flagNo flagYes))

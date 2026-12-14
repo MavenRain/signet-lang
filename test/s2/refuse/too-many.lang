@@ -1,0 +1,3 @@
+def wide : Flag -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat ->
+    Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Flag -> Nat -> Nat :=
+  fun a b c d e f g h i j k l m n o p q => flagIf a (flagIf p b c) q

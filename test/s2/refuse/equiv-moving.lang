@@ -1,0 +1,4 @@
+def flip : Equiv Flag Flag := equiv (perm 1 0) (perm 1 0)
+def move : I -> Type 0 := fun (i : I) => Glue Flag (side (at0 i) Flag flip)
+def constantMap : (i : I) -> Equiv (move i) Flag :=
+  fun (i : I) => equiv (perm 0 1) (perm 0 1)

@@ -1,0 +1,1 @@
+def bad : Table (Index 0) Flag := table (cases flagNo)

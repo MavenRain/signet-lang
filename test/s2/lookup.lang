@@ -1,0 +1,22 @@
+def start : WordState := wordState 10 5 4
+def valid : WordReply := checkedAt start 2 (wordTable 2 4 42)
+def limit : WordReply := checkedAt start 3 (wordTable 2 4 42)
+def invalid : WordReply := checkedAt start 18446744073709551615 (wordTable 2 4 42)
+def noItems : WordReply := checkedAt start 0 wordTable
+def indexLaw : Path (Prod (Prod ReplyCode Nat) (Prod ReplyCode (Prod ReplyCode ReplyCode)))
+  (pair (pair (replyCode valid) (afterValue valid))
+    (pair (replyCode limit) (pair (replyCode invalid) (replyCode noItems))))
+  (pair (pair Ok 42) (pair BadIndex (pair BadIndex BadIndex))) := refl
+def firstHit : WordReply := markMember start 0
+def secondHit : WordReply := markMember (afterState firstHit) 0
+def miss : WordReply := markMember start 1
+def outside : WordReply := markMember start 18446744073709551615
+def seen : Path (Prod (Prod ReplyCode Nat) (Prod ReplyCode (Prod ReplyCode ReplyCode)))
+  (pair (pair (replyCode firstHit) (afterMask firstHit))
+    (pair (replyCode secondHit) (pair (replyCode miss) (replyCode outside))))
+  (pair (pair Ok 5) (pair Duplicate (pair NotMember NotMember))) := refl
+def stateLaw : Path (Prod (Prod Nat Nat) (Prod (Prod Nat Nat) (Prod Nat Nat)))
+  (pair (pair (afterValue invalid) (afterMask limit))
+    (pair (pair (afterMask secondHit) (afterValue secondHit))
+      (pair (afterMask miss) (afterMask outside))))
+  (pair (pair 10 4) (pair (pair 5 10) (pair 4 4))) := refl

@@ -1,0 +1,2 @@
+def valuePath : (x : Flag) -> Path Flag x x := fun (y : Flag) => refl
+def missing : Path Flag flagYes flagYes := valuePath

@@ -1,0 +1,19 @@
+def start : WordState := wordState 43 7 2
+def q : WordReply := checkedDivide start 7 6 1
+def exact : Path (Prod ReplyCode (Prod Nat Nat))
+  (pair (replyCode q) (pair (afterValue q) (afterMask q))) (pair Ok (pair 6 2)) := refl
+def zero : WordReply := checkedDivide start 0 0 0
+def badQ : WordReply := checkedDivide start 7 5 1
+def badR : WordReply := checkedDivide start 7 6 2
+def notLeast : WordReply := checkedDivide start 7 5 8
+def refuse : Path (Prod (Prod ReplyCode Nat) (Prod ReplyCode (Prod ReplyCode ReplyCode)))
+  (pair (pair (replyCode zero) (afterValue zero))
+    (pair (replyCode badQ) (pair (replyCode badR) (replyCode notLeast))))
+  (pair (pair ZeroDivisor 43) (pair BadProof (pair BadProof BadProof))) := refl
+def unmoved : Path (Prod (Prod Nat Nat) (Prod Nat Nat))
+  (pair (pair (afterValue badQ) (afterValue badR)) (pair (afterMask notLeast) (afterMembers zero)))
+  (pair (pair 43 43) (pair 2 7)) := refl
+def large : WordReply :=
+  checkedDivide (wordState 18446744073709551615 7 7) 1 18446744073709551615 0
+def maximum : Path (Prod ReplyCode Nat) (pair (replyCode large) (afterValue large))
+  (pair Ok 18446744073709551615) := refl

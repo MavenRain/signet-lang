@@ -1,0 +1,2 @@
+def x : Cofree Flag Flag 1 := coStop flagNo
+def bad : Flag := mapCounit x

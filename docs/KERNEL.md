@@ -1,9 +1,42 @@
-# S2 kernel obligations
+# S2 kernel rules and limits
 
 [Design line 20](../design/DESIGN.md#L20) limits user type constructors.
 Q10 and Q11 select the admission test and the two twists. This note
-specifies the test. The [sample checker](../probe/CAPABILITY.md) still
-uses `Eq`. It has no cubical path checker.
+gives the requirements. See [computation](COMPUTATION.md),
+[finite admission](ADMISSION.md), [histories](HISTORY.md) and
+[source safety](SAFETY.md) for the rules, arguments and limits.
+The [seed checker](../probe/CAPABILITY.md) used `Eq` alone.
+The [new checker](../src/kernel/kernel.c) also checks `Path`
+and `PathP`.
+
+## Check a transport
+
+In [ua.lang](../test/s2/ua.lang), `cycle` maps ranks 0, 1 and 2 to
+2, 0 and 1. The second table gives the inverse. The checker tests
+both composites. The path `ua cycle` starts and ends at `Index 3`.
+The definition `rotate` transports rank 0 along this path with `coe`.
+The result is rank 2. The law `observed` checks this by reduction.
+
+After `make build`, run each command at the repository root.
+
+```text
+build/langc check test/s2/ua.lang
+build/langc eval test/s2/ua.lang rotate
+build/langc build test/s2/ua.lang -o build/ua.wasm
+wasm-validate build/ua.wasm
+node test/run-wasm.mjs build/ua.wasm rotate
+build/langc check test/s2/refuse/ua-strict.lang
+```
+
+Expect `ok` and then `2`. The build and validation must succeed.
+Node must print `2`. Only the checked scalar crosses into Wasm.
+The last check must fail with `PATH_ENDPOINT`. In that
+[case](../test/s2/refuse/ua-strict.lang), a path followed by its
+reverse induces the identity map. The path still has an intermediate
+type. The checker cannot use `refl` to identify the entire path
+with the line from the identity map. In the accepted file,
+`square` uses [the homotopy](COMPUTATION.md#glue-and-univalence)
+`uaEta` and checks both edges.
 
 ## Dimensions and faces
 
@@ -69,9 +102,9 @@ signer observer above and below specialize its proposals. The source
 uses map edits. It leaves strict computation open. [The finite
 test](../probe/s1/twist.c) uses monotone truth tables for the six
 one-variable dual pairs and paired partial boxes for faces. It covers
-one generic variable and two-name overlaps. S2 must prove the face
-algorithm, its stability under substitution and its compatibility with
-all the cubical rules in arbitrary contexts.
+one generic variable and two-name overlaps. The [face proof](COMPUTATION.md#paired-faces)
+uses an arbitrary finite context. The implementation checks the
+declared size and work limits before it can accept a judgment.
 
 ## History observations
 
@@ -101,9 +134,10 @@ For a word ending in a letter k, the forward fold appends h(k).
 The reverse scan starts with e and prepends each h(k) to the suffix
 product. The invariant is h(the suffix read so far, in original order).
 Prove it by induction and then descend through the quotient. A reverse
-scan that appends can change the last reply. S2 must check these laws
-for the actual finite observation, all initial states and all admitted
-bounds. Recheck them when a new observation, such as an event, is added.
+scan that appends can change the last reply. The
+[scan proof](HISTORY.md#scans) and [signer instance](HISTORY.md#the-signer-instance)
+cover all initial states and all admitted bounds. Recheck them when
+a new observation, such as an event, is added.
 
 ## Admission evidence
 
@@ -147,7 +181,7 @@ The [F1 to F15 table](../formers/tcc-wasm.md#signet-lang-admission)
 gives candidate signatures. The kit tests supply examples for comparison.
 They cannot discharge this admission test.
 
-## Computation still to prove
+## Computation checks
 
 | S2 obligation | Required positive and negative checks |
 |---|---|
@@ -161,4 +195,6 @@ They cannot discharge this admission test.
 
 Use a law or a refusal before each change. Include a failing control
 for every new conversion. Keep the checker and evaluator in agreement.
-No part of the kernel port is in S1.
+The [law files](../test/s2/accept.txt) and [refusal files](../test/s2/refuse/expect.txt)
+test the local fragment. The proof arguments state which rules reduce,
+which require paths and which uses must be refused.

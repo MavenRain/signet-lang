@@ -1,0 +1,1 @@
+def noBijection : Equiv Flag (Index 3) := equiv (perm 1 0) (perm 1 0)

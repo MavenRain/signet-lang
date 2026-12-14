@@ -1,0 +1,2 @@
+def empty : BoundedList Flag 2 := nil
+def bad : Flag := foldList flagNo (cases flagYes flagYes) empty

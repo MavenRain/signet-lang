@@ -1,0 +1,1 @@
+def bad : Nat := foldIndex 0 (cases 1) (ix 8 3)

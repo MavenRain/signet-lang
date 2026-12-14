@@ -1,0 +1,7 @@
+def widest : Flag -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat ->
+    Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Flag -> Nat :=
+  fun a b c d e f g h i j k l m n o p => flagIf a (flagIf p b c) o
+def edge : Path (Prod Nat Nat)
+  (pair (widest flagYes 42 1 2 3 4 5 6 7 8 9 10 11 12 13 flagYes)
+        (widest flagNo 42 1 2 3 4 5 6 7 8 9 10 11 12 13 flagYes))
+  (pair 42 13) := refl

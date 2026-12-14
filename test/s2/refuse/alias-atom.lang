@@ -1,0 +1,2 @@
+def answer : Nat := 42
+def wrong : Path answer 1 1 := refl

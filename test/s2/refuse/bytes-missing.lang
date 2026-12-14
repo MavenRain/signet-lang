@@ -1,0 +1,2 @@
+def bad : WordReply := checkBytes (wordState 0 0 0) 1 (octets 1 4 3 0 7 0 0 0 0 0 0 0)
+def no : Path ReplyCode (replyCode bad) Ok := refl

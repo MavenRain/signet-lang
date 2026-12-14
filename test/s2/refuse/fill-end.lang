@@ -1,0 +1,1 @@
+def bad : Path Nat 1 2 := fill (fun (i : I) => Nat) 1 voidSystem

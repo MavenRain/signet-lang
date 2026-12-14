@@ -1,0 +1,1 @@
+def bad : comp (fun (i : I) => Type 0) Flag voidSystem := ix 2 1

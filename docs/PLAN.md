@@ -6,12 +6,12 @@ sign without learning the release contents? Can a contract check the
 two approvals without holding a signing key? These questions give us
 one example to use from the checker through both targets.
 
-**Only the arithmetic sample runs in the compiler.** See [status](STATUS.md) and
+**S2 checks proofs and runs scalar entries.** See [status](STATUS.md) and
 [validation](VALIDATION.md). The [design](../design/DESIGN.md) contains
 the original request and the answers of 2026-12-13. It controls the
 choice of core types and operations. The [specification](../SPEC.md)
 maps R1 to R9 to decisions, limits and [local probes](../probe/RESULTS.md).
-Start S2 with [the kernel obligations](KERNEL.md).
+Start S3 with [the database rules](DATABASE.md).
 
 ## 1. Settled choices
 
@@ -63,11 +63,14 @@ See [the measured limits](../probe/CAPABILITY.md).
 Use a univalent cubical kernel with Glue, computational paths and
 local truncation. The [kernel rules](KERNEL.md) adapt
 [purview-lang, sections 2.2 to 2.4](https://github.com/MavenRain/purview-lang/blob/a3988180d451502c5bbe33b0b31c6570b6569b86/docs/PLAN.md#22-twisted-interval).
-S2 must justify the computation rules for this kernel.
+S2 gives [computation rules and proofs](COMPUTATION.md) for the
+admitted sets. See [finite admission](ADMISSION.md) and the
+[observation proof](HISTORY.md).
 
 ### The computational interval
 
-Use a twisted interval with two independent Dedekind coordinates.
+Use a twisted interval with two independent generators per name.
+Build only the [dual pairs](KERNEL.md#dimensions-and-faces).
 Write `&` for meet and `|` for join on each coordinate.
 
 ```text
@@ -80,7 +83,7 @@ join (p,n) (q,m)        = (p | q, n & m)
 
 Substitute the two coordinates together. Check that reversal swaps
 the endpoints, reverses meet and join and cancels after two uses.
-The second coordinate is independent. In particular, do not reduce
+The two generators are independent. In particular, do not reduce
 `meet i (rev i)` to zero for a variable `i`. Specify admissible
 dimensions and faces. Check restriction, substitution, composition,
 transport, path reduction and Glue. The swap equations alone leave
@@ -123,13 +126,13 @@ witnesses that need it. Keep univalence elsewhere.
 
 The [kit inventory](../formers/FORMERS.md) and its
 [Wasm table](../formers/tcc-wasm.md) cover more than the design admits.
-Use the [S1 admission table](../formers/tcc-wasm.md#signet-lang-admission)
+Use the [admission table](../formers/tcc-wasm.md#signet-lang-admission)
 for F1 to F15. Separate kernel rules from
 user constructors. Give a cell or cocell presentation and the finite
 quotient evidence for each retained user former. Derive it from an
 admitted former or refuse it if no such evidence exists.
 
-| Kit rows | What S2 must prove |
+| Kit rows | Required evidence |
 |---|---|
 | F1 to F4 | Give the product, sum, option and list observations. Bound lists or exhibit a finite image. |
 | F5 to F8 | Check the monad, fold, unfold and filter against the quotient. Require productivity and a work bound. |
@@ -228,7 +231,8 @@ language's signature scheme.
    chain and cost before submission. Keep private values out of logs.
 3. Submit once. Record the transaction hash. Check the receipt, address,
    runtime code and initial state. If the outcome is unknown, reconcile
-   by hash before any retry. Bound all waits. Do no live work in S1.
+   by hash before any retry. Bound all waits. Do no live work before
+   separately approved S13 deployments.
 
 ## 7. R7. Proof of each execution
 
@@ -347,7 +351,7 @@ until the user requests a commit. Sign off each approved commit.
 |---|---|---|
 | S0 | TinyCC Wasm seed and plan | Byte comparison, sample gate and public file review. |
 | S1 | Decisions, specification and local probes | [Q1 to Q14](#12-s1-questions), [host limits](../probe/CAPABILITY.md), [former table](../formers/tcc-wasm.md#signet-lang-admission) and [open items](../SPEC.md#9-open-items). |
-| S2 | Cubical kernel, twisted interval, finite quotients and safety checker | Reduction and observation laws, rejected traps and rejected formers. |
+| S2 | Cubical kernel, twisted interval, finite quotients and safety checker | [Reduction and observation laws](KERNEL.md), [rejected traps and formers](VALIDATION.md#s2-gate) and [source bounds](SAFETY.md). |
 | S3 | Portable codebase database | Identity, query, update, rollback and recovery checks. |
 | S4 | Field, hash, digest, Merkle paths and commitment | Vectors, invalid encodings and boundary cases. |
 | S5 | Keys, partial signatures, blind request, combine and verify | Path laws for distinct signers, key use, binding, abort and retry. |

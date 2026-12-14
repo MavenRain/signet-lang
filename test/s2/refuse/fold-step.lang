@@ -1,0 +1,1 @@
+def bad : Flag := foldIndex flagNo (cases flagYes 42) (ix 1 0)

@@ -1,0 +1,20 @@
+def Q : Type 0 := Quot (Index 3) (classes 0 1 0) (reps 0 1)
+def Family : Type 0 := Section Q (fibers Flag (Index 3))
+def S : Type 0 := Sigma (j : Q) (fiberAt Family j)
+def q : Q := mkQuot Q (ix 3 0)
+def q2 : Q := mkQuot Q (ix 3 2)
+def r : Q := mkQuot Q (ix 3 1)
+def bundle : S := pack r (ix 3 2)
+def beta : Path (Prod Q (Index 3))
+  (pair (witness bundle) (payload bundle)) (pair r (ix 3 2)) := refl
+def eta : (v : S) -> Path S (pack (witness v) (payload v)) v := fun (w : S) => refl
+def chart : Equiv (Index 2) Flag := equiv (perm 1 0) (perm 1 0)
+def equivalent : Path S (pack q flagYes) (pack q2 (forward chart (ix 2 0))) := refl
+def s : Family := mkSection (cases flagYes (ix 3 1))
+def tab : Table Q S := fun (j : Q) => pack j (appTable s j)
+def graph : (j : Q) -> Path (fiberAt Family j) (payload (appTable tab j)) (appTable s j) :=
+  fun (k : Q) => refl
+def size : Path Nat (cardinal (present S 5)) 5 := refl
+def F : Type 0 := Section Flag (fibers (Index 0) Flag)
+def sparse : Type 0 := Sigma (u : Flag) (fiberAt F u)
+def single : Path Nat (cardinal (present sparse 2)) 2 := refl

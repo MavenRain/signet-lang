@@ -1,0 +1,2 @@
+def unbounded : (s : Sigma (n : Nat) (Eq Nat n n)) -> Nat :=
+  fun s => witness s

@@ -1,0 +1,3 @@
+def same : (x : Flag) -> (i : I) -> Path Flag x x :=
+  fun (y : Flag) => fun (j : I) => refl
+def bad : Path Flag flagNo flagNo := same flagNo flagYes

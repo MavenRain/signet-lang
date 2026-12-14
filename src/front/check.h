@@ -18,6 +18,8 @@ typedef struct {
 /* Checks the domain declarations, then the program, into M. Returns 1, or 0
    after a diagnostic. */
 int check_program(Arena *arena, const DeclList *decls, Machine *m, Diag *diag);
+/* Internal elaboration only. No entry or emission authority. */
+int elaborate_program(Arena *arena, const DeclList *decls, Machine *m, Diag *diag);
 /* Returns 1 when TYPE is the type of an entry. */
 int entry_of(Machine *m, const Value *type, Entry *out);
 /* Evaluates the definition NAME on ARGS and prints the result. Returns 0, 1

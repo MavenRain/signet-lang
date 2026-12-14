@@ -15,6 +15,11 @@ typedef enum {
 
 extern const char target_name[];
 
+/* The test adapter alone can supply the old kit profile. */
+typedef enum { TARGET_REFUSE, TARGET_CHECKED, TARGET_KIT } TargetProfile;
+TargetProfile target_profile(const IrProgram *prog, FILE *err);
+int target_ready(const IrProgram *prog, FILE *err);
+
 /* Writes one `langc abi` line for FN: the name, then target data (EVM: the
    selector). Returns 1, or 0 after a message on ERR. */
 int target_abi_line(const IrFunc *fn, FILE *out, FILE *err);

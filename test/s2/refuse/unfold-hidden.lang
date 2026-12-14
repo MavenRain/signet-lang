@@ -1,0 +1,3 @@
+def T : Type 0 := Cofree Flag Flag 1
+def x : T := coStop flagYes
+def bad : Duplicated T := coUnfold (steps halt halt) x

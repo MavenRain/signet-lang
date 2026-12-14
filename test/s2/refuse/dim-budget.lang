@@ -1,0 +1,7 @@
+-- The positive form needs 512 minimal clauses.
+def large : (a b c d e f g h i : I) ->
+  DimEq (meet (join a (rev a)) (meet (join b (rev b))
+         (meet (join c (rev c)) (meet (join d (rev d))
+         (meet (join e (rev e)) (meet (join f (rev f))
+         (meet (join g (rev g)) (meet (join h (rev h)) (join i (rev i)))))))))) i0 :=
+  fun (a b c d e f g h i : I) => refl

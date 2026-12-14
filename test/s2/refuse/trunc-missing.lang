@@ -1,0 +1,2 @@
+def p : Trunc Flag := hide Flag flagYes
+def missing : Index 1 := elimTrunc (Index 1) (cases (ix 1 0)) p

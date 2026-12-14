@@ -1,0 +1,3 @@
+def Q : Type 0 := Quot (Index 1) (classes 0) (reps 0)
+def bad : CellSignature := sorted (sorts (sortOf Q 1))
+  (cells (cell 0 inputs (rows 0))) observations

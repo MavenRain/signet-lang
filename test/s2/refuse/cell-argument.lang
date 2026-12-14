@@ -1,0 +1,4 @@
+def Q : Type 0 := Quot (Index 1) (classes 0) (reps 0)
+def sig : CellSignature := sorted (sorts (sortOf Q 1))
+  (cells (cell 0 inputs (rows 0))) (observations (observe 0 Flag (cases flagNo)))
+def bad : CellSort sig 0 := construct sig 0 (operands flagNo)

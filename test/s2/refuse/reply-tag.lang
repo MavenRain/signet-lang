@@ -1,0 +1,2 @@
+def start : WordState := wordState 10 3 0
+def bad : WordReply := checkedWrap start 1

@@ -1,0 +1,1 @@
+def wrong : Flag -> Nat := fun f => natDiv 13 (flagIf f 1 0)

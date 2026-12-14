@@ -1,0 +1,1 @@
+def bad : Cofree Flag Flag 2 := coUnfold (steps halt) flagNo

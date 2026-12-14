@@ -1,0 +1,1 @@
+def bad : Nat -> Nat := fun n => fold (fun x => x) 42 n

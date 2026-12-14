@@ -1,0 +1,3 @@
+def k : Ticket := slot 0
+def r : WordReply := tryOnce (wordState 0 7 0) k
+def success : Path ReplyCode (replyCode r) Ok := refl

@@ -1,0 +1,2 @@
+def k : Ticket := slot 1
+def r : I -> WordReply := fun i => tryOnce (wordState 0 7 0) k

@@ -1,0 +1,1 @@
+def wrong : Path (Option Flag) none (some flagNo) := refl

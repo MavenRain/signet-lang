@@ -1,0 +1,2 @@
+def h : History := signerHistory 3 6
+def bad : Flag := hDuplicate (hUnit h) (ix 8 0)

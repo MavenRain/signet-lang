@@ -1,0 +1,17 @@
+def moves : History := finiteMonoid 4 2 (rows 0 3 0 3 0 2 1 3 0 1 2 3 0 0 3 3)
+  (letters 1 0) (observations (readout Flag (cases flagNo flagYes flagNo flagYes))) 4
+def M : Type 0 := Hist moves
+def T : Type 0 := Prod M M
+def idT : T := pair (hUnit moves) (hUnit moves)
+def units : (p : T) -> Path (Prod T (Prod T T))
+  (pair (twistProduct p idT) (pair (twistProduct idT p) (swapSides (swapSides p))))
+  (pair p (pair p p)) := fun (t : T) => refl
+def anti : (p : T) -> (q : T) -> Path T (swapSides (twistProduct p q))
+  (twistProduct (swapSides q) (swapSides p)) := fun (s : T) => fun (t : T) => refl
+def identityAction : (u : M) -> Path M (actOn idT u) u := fun (v : M) => refl
+def action : (p : T) -> (q : T) -> (u : M) ->
+  Path M (actOn (twistProduct p q) u) (actOn p (actOn q u)) :=
+  fun (s : T) => fun (t : T) => fun (v : M) => refl
+def contexts : (p : T) -> (u : M) ->
+  Path M (actOn p u) (hAction (first p) (second p) u) :=
+  fun (s : T) => fun (v : M) => refl

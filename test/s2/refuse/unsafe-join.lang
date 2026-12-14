@@ -1,0 +1,1 @@
+def bad : Flag -> Nat := fun f => natAdd (flagIf f 0 18446744073709551615) 1

@@ -1,0 +1,1 @@
+def bad : Cofree Flag Flag 0 := coUnfold (steps halt (yield 42 flagNo)) flagNo

@@ -1,0 +1,2 @@
+def bad : History := finiteMonoid 3 0 (rows 0 1 2 1 0 0 2 0 0) (letters 1 2)
+  (observations (readout Flag (cases flagNo flagYes flagYes))) 3

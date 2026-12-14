@@ -1,0 +1,28 @@
+def Q : Type 0 := Quot (Index 3) (classes 0 1 0) (reps 2 1)
+def S : Type 0 := Section Q (fibers Flag (Index 3))
+def smallQ : Q := mkQuot Q (ix 3 0)
+def largeQ : Q := mkQuot Q (ix 3 1)
+def related : Q := mkQuot Q (ix 3 2)
+def d : Descent Q := descend (fibers Flag (Index 3)) (points
+  (over Flag identityEquiv flagYes)
+  (over (Index 3) identityEquiv (ix 3 1))
+  (over (Index 2) (equiv (perm 1 0) (perm 1 0)) (ix 2 0)))
+def s : S := mkSection d
+def beta : Path (Prod Flag (Index 3))
+  (pair (appTable s smallQ) (appTable s largeQ)) (pair flagYes (ix 3 1)) := refl
+def coherent : Path S s (mkSection (cases flagYes (ix 3 1))) := refl
+def eta : (f : S) -> Path S (fun (i : Q) => appTable f i) f := fun (g : S) => refl
+def agrees : (i : Q) -> Path (fiberAt S i) (appTable s i) (elimQuot d i) :=
+  fun (j : Q) => refl
+def size : Path Nat (cardinal (present S 6)) 6 := refl
+def pick : Table Flag Q := table (cases largeQ related)
+def R : Type 0 := Section Flag (fibers (Index 3) Flag)
+def firstChange : R := reindexSection pick s
+def reverse : Table Flag Flag := table (cases flagYes flagNo)
+def secondChange : Section Flag (fibers Flag (Index 3)) := reindexSection reverse firstChange
+def combined : Table Flag Q := fun (k : Flag) => appTable pick (appTable reverse k)
+def functor : Path (Section Flag (fibers Flag (Index 3))) secondChange
+  (reindexSection combined s) := refl
+def noSlots : Section (Index 0) fibers := mkSection cases
+def underDim : Path S (mkSection d) (mkSection d) := path (fun (i : I) => mkSection d)
+def underParam : (i : I) -> Path S (mkSection d) (mkSection d) := fun (i : I) => refl

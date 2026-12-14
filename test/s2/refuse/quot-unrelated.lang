@@ -1,0 +1,2 @@
+def Q : Type 0 := Quot Flag (classes 0 1) (reps 0 1)
+def bad : Path Q (mkQuot Q flagNo) (mkQuot Q flagYes) := relPath Q flagNo flagYes

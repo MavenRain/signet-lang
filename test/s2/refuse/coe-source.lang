@@ -1,0 +1,1 @@
+def wrong : Path Nat (coe (fun (i : I) => Nat) flagNo) 0 := refl

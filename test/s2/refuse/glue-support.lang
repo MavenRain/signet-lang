@@ -1,0 +1,2 @@
+def incomplete : (i : I) -> Glue Flag (side (at1 i) Flag identityEquiv) :=
+  fun (i : I) => glue (Glue Flag (side (at1 i) Flag identityEquiv)) flagNo voidSystem

@@ -1,0 +1,1 @@
+def bad : (u : Nat) -> Path Nat u u := fun (v : Nat) => refl

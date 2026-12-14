@@ -61,6 +61,7 @@ typedef enum {
   OP_NAT_ADD,
   OP_NAT_SUB,
   OP_NAT_MUL,
+  OP_NAT_DIV,
   OP_NAT_EQ,
   OP_NAT_LE,
   OP_FLAG_IF,
@@ -80,11 +81,11 @@ typedef enum {
   CORE_NAT,    /* nat */
   CORE_TRAP,   /* an overflow; only quote writes it */
   CORE_UNIV,   /* Type nat */
-  CORE_LAM,    /* fun name => b */
+  CORE_LAM,    /* fun name => b, optional checked type a */
   CORE_PI,     /* (name : a) -> b */
   CORE_SIGMA,  /* Sigma (name : a) b */
   CORE_APP,    /* a b */
-  CORE_OP      /* a core name with all of its arguments */
+  CORE_OP      /* congruence and transport also keep both endpoints in a, b */
 } CoreKind;
 
 typedef struct Core Core;
@@ -168,6 +169,7 @@ typedef struct {
 typedef struct {
   const char *name;
   Origin origin;
+  const Core *annotation;
   const Core *body;
   const Value *type;
   const Value *value; /* computed when first used */
@@ -191,6 +193,8 @@ typedef struct {
   unsigned depth;
   uint64_t fuel;
   int overflowed;
+  struct Kernel *kernel;
+  struct Admission *admission;
 } Machine;
 
 /* Each function returns NULL (or 0) after a diagnostic. A NULL input gives a

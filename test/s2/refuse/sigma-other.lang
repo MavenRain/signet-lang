@@ -1,0 +1,2 @@
+def S : Type 0 := Sigma (u : Flag) Flag
+def bad : Path S (pack flagNo flagYes) (pack flagYes flagYes) := refl

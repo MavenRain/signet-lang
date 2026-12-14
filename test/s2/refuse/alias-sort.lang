@@ -1,0 +1,2 @@
+def Bit : Type 0 := Flag
+def wrong : Path Bit 1 1 := refl

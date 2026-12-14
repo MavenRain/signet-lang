@@ -1,0 +1,22 @@
+def still : Path Nat 7 7 := refl
+def higher : Path (Path Nat 7 7) still still := refl
+def indexed : (i : I) -> Path Flag flagYes flagYes := fun (j : I) => refl
+def constant : PathP (fun (i : I) => Nat) 42 42 := path (fun (j : I) => 42)
+def leftEnd : Path Nat (at constant i0) 42 := refl
+def rightEnd : Path Nat (at constant i1) 42 := refl
+def beta : (i : I) -> Path Nat (at constant (meet i (rev i))) 42 := fun (j : I) => refl
+def expanded : Path Nat 42 42 := path (fun (i : I) => at constant i)
+def eta : Path (Path Nat 42 42) expanded constant := refl
+def square : Path (Path Nat 42 42) constant expanded :=
+  path (fun (i : I) => path (fun (j : I) => at constant (join j (rev i))))
+def twice : Path Nat (at (at square i0) i1) 42 := refl
+def fiber : (i : I) -> Path Flag (at (indexed i) i) flagYes := fun (i : I) => refl
+def answer : Nat := at constant i1
+def sameAnswer : Path Nat answer 42 := refl
+def backwards : Path Nat 42 42 := path (fun (j : I) => at constant (rev j))
+def scoped : (outer : I) -> Path Nat 42 42 :=
+  fun (actual : I) => path (fun (inner : I) => at constant (join actual inner))
+def involution : Path (Path Nat 42 42) constant
+  (path (fun (i : I) => at backwards (rev i))) := refl
+def under : (i : I) -> On (at0 i) (Path Nat (at constant i) 42) :=
+  fun (r : I) => refl

@@ -1,0 +1,8 @@
+def T : Type 0 := Cofree Flag Flag 2
+def cycle : T := coUnfold (steps (yield flagYes flagYes) (yield flagNo flagNo)) flagNo
+def chain : Path T cycle
+  (coEmit flagNo flagYes (coEmit flagYes flagNo (coLabel flagNo))) := refl
+def early : T := coUnfold (steps (yield flagYes flagYes) halt) flagNo
+def stopsEarly : Path T early (coEmit flagNo flagYes (coStop flagYes)) := refl
+def empty : Cofree Flag Flag 0 := coUnfold (steps halt halt) flagYes
+def zero : Path Flag (counit empty) flagYes := refl

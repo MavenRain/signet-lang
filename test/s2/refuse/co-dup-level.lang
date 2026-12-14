@@ -1,0 +1,3 @@
+def T : Type 0 := Cofree Flag (Index 1) 1
+def x : T := coStop flagNo
+def bad : T := mapLabels (levels (cases flagNo flagYes)) x

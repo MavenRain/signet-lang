@@ -1,0 +1,21 @@
+def start : WordState := wordState 40 7 2
+def up : WordReply := checkedAdd start 2
+def asWord : Nat := afterValue up
+def success : Path (Prod ReplyCode (Prod Nat Nat))
+  (pair (replyCode up) (pair (afterValue up) (afterMask up)))
+  (pair Ok (pair 42 2)) := refl
+def full : WordState := wordState 18446744073709551615 7 2
+def refused : WordReply := checkedAdd full 1
+def noWrap : Path (Prod ReplyCode (Prod Nat Nat))
+  (pair (replyCode refused) (pair (afterValue refused) (afterMask refused)))
+  (pair Range (pair 18446744073709551615 2)) := refl
+def low : WordReply := checkedSub start 41
+def high : WordReply := checkedMul start 18446744073709551615
+def bothLimits : Path (Prod (Prod ReplyCode Nat) (Prod ReplyCode Nat))
+  (pair (pair (replyCode low) (afterValue low)) (pair (replyCode high) (afterValue high)))
+  (pair (pair Range 40) (pair Range 40)) := refl
+def paid : WordReply := checkedSub (afterState up) 42
+def unitProduct : WordReply := checkedMul full 1
+def ends : Path (Prod (Prod ReplyCode Nat) (Prod ReplyCode Nat))
+  (pair (pair (replyCode paid) (afterValue paid)) (pair (replyCode unitProduct) (afterValue unitProduct)))
+  (pair (pair Ok 0) (pair Ok 18446744073709551615)) := refl

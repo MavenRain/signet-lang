@@ -1,0 +1,3 @@
+def k : Ticket := slot 1
+def r : WordReply := tryOnce (wordState 0 7 0) k
+def again : WordReply := tryOnce (afterState r) k

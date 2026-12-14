@@ -1,0 +1,2 @@
+def wrong : (i j : I) -> System (eitherFace (at0 i) (at1 j)) :=
+  fun (i j : I) => system (side (at0 i) I (meet j (rev j))) (side (at1 j) I i1)

@@ -1,0 +1,1 @@
+def collapsed : DimEq i0 i1 := refl

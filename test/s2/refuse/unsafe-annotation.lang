@@ -1,0 +1,2 @@
+def typed : Nat -> Nat :=
+  fun (x : (fun (t : Nat) => Nat) (natAdd 18446744073709551615 1)) => x

@@ -1,5 +1,9 @@
 # Domain slot
 
+This page describes the starting kit. Its sample domain stays in
+the comparison tests. For a checked S2 data type use
+[finite admission](../docs/ADMISSION.md).
+
 Replace the sample domain with the design of your language.
 `domain/domain.lang` holds the domain. At build time, `tcc -run
 gen/embed.c` copies it into `build/domain.c`, so the domain is part of
@@ -36,7 +40,7 @@ In the IR, a constructor value is a heap block. Word 0 is the constructor
 index, in declaration order. Each field has a word and a trap flag.
 A `fold` over a family with one recursive field lowers to a loop.
 A family with two or more recursive fields cannot be folded at run time
-(`REFUSE_RUNTIME_TREE`, see `docs/CAPABILITY.md`).
+(`REFUSE_RUNTIME_TREE`, see `docs/host/CAPABILITY.md`).
 
 ## The sample
 
@@ -57,7 +61,8 @@ declare a family, so the family must be here.
 ## How to replace the domain
 
 1. Write your families and definitions in `domain/domain.lang`. Keep the
-   names apart from the core names in `README.md`.
+   names apart from the core names in `docs/host/README.md` (and S2 kernel
+   names in `docs/KERNEL.md`).
 2. Change the examples and the tests that use the sample names:
    `examples/algebra.lang`, `examples/inventory.lang`,
    `examples/laws.lang`, `test/eval/expect.txt`,

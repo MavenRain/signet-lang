@@ -1,0 +1,2 @@
+def S : Presentation := present (Sum Flag Flag) 4
+def bad : Carrier S := inject (Carrier S) 2 flagYes

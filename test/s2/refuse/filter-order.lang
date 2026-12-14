@@ -1,0 +1,3 @@
+def xs : BoundedList Flag 2 := list flagNo flagYes
+def bad : Path (BoundedList Flag 2)
+  (filterBy (cases flagYes flagYes) xs) (list flagYes flagNo) := refl

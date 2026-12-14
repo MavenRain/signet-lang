@@ -28,6 +28,7 @@ typedef enum {
   IR_OP_ADD,       /* the sum modulo 2^64 */
   IR_OP_SUB,       /* truncates at 0 */
   IR_OP_MUL,       /* the product modulo 2^64 */
+  IR_OP_DIV,       /* unsigned division with a positive denominator */
   IR_OP_EQ,        /* 1 when equal, else 0 */
   IR_OP_LE,        /* 1 when left <= right, else 0 */
   IR_OP_ADD_CARRY, /* 1 when the sum is larger than 2^64 - 1, else 0 */
@@ -85,7 +86,16 @@ struct IrStmt {
   size_t arm_count;
 };
 
-/* One exported entry. The body block ends in RETURN or TRAP on each path. */
+/* Source evidence and independently computed limits for the scalar IR. */
+typedef struct {
+  const struct SourceProof *source;
+  uint64_t low, high;
+  uint32_t source_steps, fold_steps, source_depth;
+  uint32_t input_bytes, output_bytes, witness_bytes, trace_bytes, envelope_bytes;
+  uint32_t steps, heap_bytes, stack_words, live_bytes, code_bytes;
+} IrEvidence;
+
+/* One exported entry. Certified bodies end in a scalar return. */
 typedef struct {
   const char *name;
   const IrScalar *params;
@@ -93,6 +103,7 @@ typedef struct {
   IrScalar result;
   uint32_t local_count; /* includes the parameters */
   IrBlock body;
+  const IrEvidence *evidence;
 } IrFunc;
 
 typedef struct {

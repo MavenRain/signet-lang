@@ -1,0 +1,1 @@
+def bad : Presentation := present (Cofree Flag Flag 2) 41

@@ -1,0 +1,1 @@
+def bad : Nat := fold (fun x => natAdd x 1) 18446744073709551615 0

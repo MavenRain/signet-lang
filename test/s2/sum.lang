@@ -1,0 +1,9 @@
+def sumP : Presentation := present (Sum Flag (Index 3)) 5
+def a : Carrier sumP := inl flagYes
+def b : Carrier sumP := inr (ix 3 0)
+def leftLaw : Path (Prod Flag Flag) (pair (sumTag a)
+  (caseSum a (cases flagNo flagYes) (cases flagNo flagNo flagYes))) (pair flagNo flagYes) := refl
+def rightLaw : Path (Prod Flag Flag) (pair (sumTag b)
+  (caseSum b (cases flagNo flagYes) (cases flagNo flagNo flagYes))) (pair flagYes flagNo) := refl
+def size : Path Nat (cardinal sumP) 5 := refl
+def injectLaw : Path (Carrier sumP) (inject (Carrier sumP) 1 (ix 3 0)) b := refl

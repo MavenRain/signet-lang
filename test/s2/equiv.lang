@@ -1,0 +1,7 @@
+def flip : Equiv Flag (Index 2) := equiv (perm 1 0) (perm 1 0)
+def go : Path (Index 2) (forward flip flagNo) (ix 2 1) := refl
+def back : Path Flag (backward flip (ix 2 0)) flagYes := refl
+def cycle : Equiv (Index 3) (Index 3) := equiv (perm 2 0 1) (perm 1 2 0)
+def section : Path (Index 3) (backward cycle (forward cycle (ix 3 2))) (ix 3 2) := refl
+def big : Equiv Nat Nat := identityEquiv
+def backNat : Path Nat (forward big 42) 42 := refl

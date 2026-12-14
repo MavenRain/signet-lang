@@ -1,0 +1,5 @@
+def flip : Equiv Flag (Index 2) := equiv (perm 1 0) (perm 1 0)
+def a : Path (Type 0) Flag (Index 2) := ua flip
+def b : Path (Type 0) (Index 2) Flag := path (fun (i : I) => at a (rev i))
+def round : Path (Type 0) Flag Flag := concat a b
+def strict : Path (Path (Type 0) Flag Flag) (ua (pathEquiv round)) round := refl

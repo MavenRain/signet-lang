@@ -1,0 +1,1 @@
+def bad : Flag := asTerm Missing flagYes

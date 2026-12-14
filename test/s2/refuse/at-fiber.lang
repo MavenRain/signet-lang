@@ -1,0 +1,4 @@
+def e : Equiv Flag (Index 2) := equiv (perm 1 0) (perm 1 0)
+def p : Path (Type 0) Flag (Index 2) := ua e
+def good : at p i0 := flagNo
+def bad : at p i1 := good

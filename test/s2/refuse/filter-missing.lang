@@ -1,0 +1,2 @@
+def x : Carrier (present (Option Flag) 3) := none
+def bad : Carrier (present (Option Flag) 3) := filterBy (cases flagNo) x

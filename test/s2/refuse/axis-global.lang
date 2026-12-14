@@ -1,0 +1,2 @@
+def good : Path Nat 42 42 := refl
+def bad : Path Nat 42 42 := path (fun (good : I) => at good i1)

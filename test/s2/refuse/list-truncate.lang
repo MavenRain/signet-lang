@@ -1,0 +1,2 @@
+def words : Presentation := present (BoundedList Flag 2) 7
+def long : Carrier words := list flagNo flagYes flagNo

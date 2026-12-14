@@ -1,0 +1,1 @@
+def bad : Path Nat flagYes flagYes := refl

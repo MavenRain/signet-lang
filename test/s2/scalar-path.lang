@@ -1,0 +1,13 @@
+def base : Nat := natAdd 40 2
+def choose : Flag -> Nat := fun b => flagIf b (natDiv base 2) base
+def read : Flag -> Flag := fun b => natLe (choose b) 21
+def amount : Path Nat base (natMul 2 21) := refl
+def closed : Path (Prod Nat Flag) (pair (choose flagYes) (read flagYes))
+  (pair 21 flagYes) := refl
+def input : (b : Flag) -> Path (Prod Nat Flag)
+  (pair (choose b) (read b)) (pair (flagIf b 21 42) b) := fun bit => refl
+def atPoint : (i : I) -> Path Nat (natSub (at amount i) 1) 41 := fun j => refl
+def back : Nat := natAdd (at amount i1) 1
+def forwardAgain : Eq Nat back 43 := refl
+def less : Flag := natLe (at amount i0) back
+def checkAgain : Path Flag (natEq back 43) less := refl

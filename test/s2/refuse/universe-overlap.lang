@@ -1,0 +1,5 @@
+def flip : Equiv Flag Flag := equiv (perm 1 0) (perm 1 0)
+def bad : (i j : I) -> Path (Type 0) Flag Flag :=
+  fun (i j : I) => fill (fun (x : I) => Type 0) Flag
+    (system (side (at0 i) (fun (x : I) => Type 0) (fun (x : I) => at (ua flip) x))
+            (side (at1 j) (fun (x : I) => Type 0) (fun (x : I) => Flag)))

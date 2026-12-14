@@ -1,0 +1,20 @@
+def cross : Equiv Flag (Index 2) := equiv (perm 1 0) (perm 1 0)
+def line : Path (Type 0) Flag (Index 2) := ua cross
+def walk : (x : Flag) -> PathP (fun (i : I) => at line i) x (forward cross x) :=
+  fun (y : Flag) => fill (fun (j : I) => at line j) y voidSystem
+def samePoint : (i : I) -> (x : Flag) -> (j : I) ->
+    Path (at line (meet i (rev j)))
+      (at (walk x) (meet i (rev j))) (at (walk x) (meet i (rev j))) :=
+  fun (x : I) => fun (i : Flag) => fun (r : I) =>
+    path (fun (s : I) => at (walk i) (meet x (rev r)))
+def moved : (x : Flag) -> (r : I) -> (s : I) ->
+    Path (at line (meet (join r s) (rev s)))
+      (at (walk x) (meet (join r s) (rev s))) (at (walk x) (meet (join r s) (rev s))) :=
+  fun (y : Flag) => fun (a : I) => fun (b : I) => samePoint (join a b) y b
+def endpoints : Path (Prod Flag (Index 2))
+  (pair (at (moved flagNo i0 i0) i0) (at (moved flagNo i1 i0) i1))
+  (pair flagNo (ix 2 1)) := refl
+def joint : (r s : I) ->
+    Path (Path (at line (meet r (rev s)))
+      (at (walk flagYes) (meet r (rev s))) (at (walk flagYes) (meet r (rev s))))
+    (samePoint r flagYes s) refl := fun (a b : I) => refl

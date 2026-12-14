@@ -1,0 +1,14 @@
+def S : Type 0 := Section Flag (fibers (Index 3) Flag)
+def dependent : (i : Flag) -> (x : fiberAt S i) -> Path (fiberAt S i) x x :=
+  fun (j : Flag) => fun (y : fiberAt S j) => path (fun (d : I) => y)
+def rightValue : Path Flag flagNo flagNo := dependent flagYes flagNo
+def leftValue : (x : Index 3) -> Path (Index 3) x x :=
+  fun (y : Index 3) => dependent flagNo y
+def joint : Path (Prod Flag (Index 3))
+  (pair (at rightValue i1) (at (leftValue (ix 3 2)) i0))
+  (pair flagNo (ix 3 2)) := refl
+def swap : Equiv Flag Flag := equiv (perm 1 0) (perm 1 0)
+def loop : (x : Flag) -> Path (Type 0) Flag Flag := fun (y : Flag) => ua swap
+def nonconstant : Path Flag (coe (fun (d : I) => at (loop flagNo) d) flagNo) flagYes := refl
+def weakened : (j : I) -> Type 0 := fun (i : I) => at (loop flagYes) (rev i)
+def restricted : Path Flag (coe (fun (d : I) => weakened d) flagNo) flagYes := refl

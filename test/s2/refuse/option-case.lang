@@ -1,0 +1,3 @@
+def P : Presentation := present (Option Flag) 3
+def missing : Carrier P := none
+def bad : Path Flag (caseOption missing flagYes (cases flagYes)) flagYes := refl

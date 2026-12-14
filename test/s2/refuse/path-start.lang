@@ -1,0 +1,1 @@
+def start : Path Nat 1 2 := path (fun (i : I) => 2)

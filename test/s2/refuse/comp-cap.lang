@@ -1,0 +1,2 @@
+def wrong : Path Nat (comp (fun (i : I) => Nat) 2
+  (side fullFace (fun (i : I) => Nat) (fun (i : I) => 3))) 3 := refl

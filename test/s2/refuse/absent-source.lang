@@ -1,0 +1,2 @@
+def e : Equiv Flag Flag := identityEquiv
+def bad : Type 0 := Glue Flag (side emptyFace (Index 2) e)

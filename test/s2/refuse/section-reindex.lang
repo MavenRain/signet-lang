@@ -1,0 +1,3 @@
+def f : Table Flag (Index 2) := table (cases (ix 2 0) (ix 2 1))
+def s : Section Flag (fibers Flag Flag) := mkSection (cases flagYes flagNo)
+def bad : Section Flag (fibers Flag Flag) := reindexSection f s

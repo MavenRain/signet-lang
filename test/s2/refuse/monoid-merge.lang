@@ -1,0 +1,3 @@
+def h : History := finiteMonoid 4 2 (rows 0 3 0 3 0 2 1 3 0 1 2 3 0 0 3 3)
+  (letters 0 1 2 3) (observations (readout Flag (cases flagNo flagYes flagNo flagYes))) 4
+def bad : Path (Hist h) (scanForward h (tokens 0)) (scanForward h tokens) := refl

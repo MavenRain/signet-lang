@@ -1,8 +1,9 @@
 # TinyCC Wasm host probe
 
 Measured on 2026-12-13 Pacific at seed
-`8d139013c7d4c64899912ce2a5165e26c29c8a0d`. Use this repository's
-`build/langc`. See [replay](RESULTS.md#replay) for the `host` and
+`8d139013c7d4c64899912ce2a5165e26c29c8a0d`. To repeat the checks,
+use the compiler in the [S1 export](../docs/VALIDATION.md#s1-local-checks).
+See [replay](RESULTS.md#replay) for the `host` and
 `all` runs, tools, temporary files and limits. All paths in commands
 below start at the repository root unless a file is in the fresh
 output directory. The seed gate passed before the probes.
@@ -62,9 +63,10 @@ prove bounds within the selected host limits before it can run.
 
 ## 4. Naturals
 
-The [builtin table](../src/front/check.c#L119) has `natAdd`, `natSub`,
-`natMul`, `natEq` and `natLe`. Use `fold step initial n` to eliminate a
-Nat. `natDiv` gives `NAME_UNKNOWN`. A literal above 18446744073709551615
+In the frozen S1 tree, the [builtin table](../src/front/check.c#L120) had
+`natAdd`, `natSub`, `natMul`, `natEq` and `natLe`, and `natDiv` gave
+`NAME_UNKNOWN` (S2 added `natDiv` at line 123). Use `fold step initial n`
+to eliminate a Nat. A literal above 18446744073709551615
 gives `LEX_NAT_RANGE`. The following pairs of runs used the evaluator
 and Node on the same [entries](../examples/entries.lang).
 
@@ -140,7 +142,7 @@ In [host.lang](s1/host.lang), `witness offer` gives 12. The declared
 equality for `payload offer` checks. The [fixed](s1/sigma-eta.lang)
 and [general](s1/sigma-general.lang) eta laws check by reflexivity.
 The latter quantifies over a family on Nat. The comparison uses
-[projections of a neutral](../src/front/eval.c#L931).
+[projections of a neutral](../src/front/eval.c#L946).
 [Changing the payload](s1/sigma-false.lang) gives `TYPE_REFL`.
 The [pack pattern](s1/sigma-pattern.lang) gives `PARSE_EXPECT`.
 Use projections.

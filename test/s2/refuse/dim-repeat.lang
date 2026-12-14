@@ -1,0 +1,2 @@
+def act : I -> I -> I := fun (i j : I) => meet i (rev j)
+def twice : (i j : I) -> DimEq (act j i) (act i j) := fun (i j : I) => refl

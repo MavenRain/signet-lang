@@ -1,0 +1,1 @@
+def bad : Path Flag flagYes flagYes := path (fun (flagYes : I) => flagYes)

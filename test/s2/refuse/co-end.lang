@@ -1,0 +1,1 @@
+def bad : Cofree Flag Flag 0 := coEmit flagNo flagYes (coLabel flagNo)

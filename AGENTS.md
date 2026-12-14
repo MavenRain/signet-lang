@@ -1,7 +1,7 @@
-# Working on signet-lang after S1
+# Working on signet-lang after S2
 
-Start with the [use table](README.md#when-to-use-signet-lang). Only
-the [arithmetic sample](domain/domain.lang) runs. Do not use private
+Start with the [use table](README.md#when-to-use-signet-lang) and
+the [local safety profile](docs/SAFETY.md). Do not use private
 keys or real artifacts. The [design](design/DESIGN.md) is verbatim.
 Preserve its bytes. Use simple English and ASCII hyphens elsewhere.
 
@@ -14,16 +14,18 @@ language. See [PIN](PIN) and the [sample](README.md#try-the-sample).
 | Command | Expected result |
 |---|---|
 | `make build` | TinyCC builds `build/langc` and `build/fronttool`. |
-| `build/langc check examples/entries.lang` | The checker prints `ok`. |
-| `build/langc eval examples/entries.lang addPrice 19 23` | The evaluator prints `42`. |
-| `build/langc build examples/entries.lang -o build/entries.wasm` | The compiler writes a Wasm module. |
-| `node test/run-wasm.mjs build/entries.wasm addPrice 19 23` | The export prints `42`. |
-| `make check` | The full kit gate exits with status 0. |
+| `build/langc check test/s2/ua.lang` | The checker prints `ok`. |
+| `build/langc eval test/s2/word.lang answer` | The evaluator prints `42`. |
+| `build/langc build test/s2/word.lang -o build/sample.wasm` | The compiler writes a Wasm module. |
+| `node test/run-wasm.mjs build/sample.wasm answer` | The export prints `42`. |
+| `build/langc check examples/entries.lang` | The checker refuses possible overflow with `SAFETY_RANGE`. |
+| `make check` | S2 checks and the separate kit gate exit with status 0. |
 
-The sample still allows traps. Keep the expected traps in the target
-comparison until a checked result or a compile-time refusal replaces
-each case. Report the input, expected result and observed result for
-each failure. Keep [status](docs/STATUS.md) and
+Keep the expected seed traps in the kit tests. Do not use the kit
+adapter for a checked build. Add cases to the S2 acceptance and
+refusal lists for the public checker. Report the input, expected
+result and observed result for each failure.
+Keep [status](docs/STATUS.md) and
 [validation](docs/VALIDATION.md) current.
 
 ## Changes
@@ -47,12 +49,12 @@ See the [slices](docs/PLAN.md#11-slices). Read the [S1 decisions](docs/PLAN.md#1
 and the [open items](SPEC.md#9-open-items). Use the
 [specification](SPEC.md), [host checks](probe/CAPABILITY.md) and
 [local fixtures](probe/RESULTS.md#replay). Run the optional probe driver
-in an empty directory. Its proof flags and cost model are fixtures.
-S2 to S5 cover the kernel, database, base types and signatures.
-S6 to S9 add the executable,
-contract and proofs. The formatter, JSON checks, Skill and MCP server
-come in S10 and S11. Start S2 with [the computation obligations](docs/KERNEL.md#computation-still-to-prove)
-and the [safety rules](SPEC.md#8-host-and-target). Keep examples that must
+in an empty directory against the S1 export. Its proof flags and
+cost model are fixtures. S3 to S5 cover the database, base types
+and signatures. S6 to S9 add the executable, contract and proofs.
+The formatter, JSON checks, Skill and MCP server
+come in S10 and S11. For S3 use [the database plan](docs/DATABASE.md)
+and preserve the [safety rules](SPEC.md#8-host-and-target). Keep examples that must
 trap in the seed separate from tests for refusal by the new checker.
 
 Support [MavenRain on GitHub Sponsors](https://github.com/sponsors/MavenRain).

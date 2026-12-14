@@ -1,0 +1,1 @@
+def bad : Type 0 := Glue (Index 3) (side emptyFace Flag flagNo)

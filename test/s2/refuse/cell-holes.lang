@@ -1,0 +1,1 @@
+def bad : CellSignature := sorted (sorts (sortOf Flag 2)) cells observations

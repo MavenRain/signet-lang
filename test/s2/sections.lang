@@ -1,0 +1,17 @@
+def flip : Equiv Flag (Index 2) := equiv (perm 1 0) (perm 1 0)
+def bridge : Path (Type 0) Flag (Index 2) := ua flip
+def value : PathP (fun i => at bridge i) flagNo (ix 2 1) :=
+  fill (fun i => at bridge i) flagNo voidSystem
+def corner : (i j : I) -> System (eitherFace (at0 i) (at1 j)) :=
+  fun x y => system (side (at0 x) Flag flagNo)
+    (side (at1 y) (at bridge x) (at value x))
+def faces : (i : I) -> System (eitherFace (at0 i) (at1 i)) :=
+  fun i => system (side (at0 i) Flag flagYes) (side (at1 i) (Index 2) (ix 2 0))
+def local : (i j : I) -> System (eitherFace (at0 i) (at0 j)) :=
+  fun x y => side (eitherFace (at0 x) (at0 y)) (at bridge (meet x y)) flagNo
+def universe : (i j : I) -> System (eitherFace (at0 i) (at1 j)) :=
+  fun x y => system (side (at0 x) (Type 0) Flag)
+    (side (at1 y) (Type 0) (at bridge x))
+def maps : (i j : I) -> System (eitherFace (at0 i) (at1 j)) :=
+  fun x y => system (side (at0 x) (Path (Type 0) Flag (Index 2)) bridge)
+    (side (at1 y) (Path (Type 0) Flag (Index 2)) (path (fun z => at bridge z)))

@@ -1,0 +1,4 @@
+def h : History := signerHistory 3 3
+def g : History := signerHistory 3 3
+def p : Prod (Hist h) (Hist g) := pair (hUnit h) (hUnit g)
+def wrong : Hist h := actOn p (hUnit h)

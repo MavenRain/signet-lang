@@ -1,0 +1,1 @@
+def bad : (i j : I) -> I := fun a a => a

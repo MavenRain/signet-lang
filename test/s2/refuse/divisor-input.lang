@@ -1,0 +1,1 @@
+def wrong : Nat -> Nat := fun d => natDiv 13 d

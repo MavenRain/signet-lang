@@ -1,0 +1,1 @@
+def bad : Table Flag (Index 1) := fun (u : Flag) => u

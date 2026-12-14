@@ -1,0 +1,1 @@
+def bad : Nat := natSub 0 1

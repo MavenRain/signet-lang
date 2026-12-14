@@ -1,0 +1,3 @@
+def x : Cofree Flag Flag 1 := coStop flagYes
+def y : Cofree Flag Flag 1 := coStop flagNo
+def bad : Path (Cofree Flag Flag 1) x y := refl

@@ -1,0 +1,23 @@
+def atOrigin : I -> I -> Face := fun (i j : I) => bothFaces (at0 i) (at0 j)
+def bottomFace : (i : I) -> FaceEq (bothFaces (at0 i) (at1 i)) emptyFace :=
+  fun (i : I) => refl
+def flipFace : (i : I) -> FaceEq (at0 (rev i)) (at1 i) := fun (i : I) => refl
+def meetZero : (i j : I) -> FaceEq (at0 (meet i j)) (eitherFace (at0 i) (at0 j)) :=
+  fun (i j : I) => refl
+def meetOne : (i j : I) -> FaceEq (at1 (meet i j)) (bothFaces (at1 i) (at1 j)) :=
+  fun (i j : I) => refl
+def joinZero : (i j : I) -> FaceEq (at0 (join i j)) (atOrigin i j) :=
+  fun (i j : I) => refl
+def joinOne : (i j : I) -> FaceEq (at1 (join i j)) (eitherFace (at1 i) (at1 j)) :=
+  fun (i j : I) => refl
+def generic : (i : I) -> FaceEq (at1 (meet i (rev i))) emptyFace := fun (i : I) => refl
+def pull : (i j k : I) -> FaceEq (atOrigin (rev k) (meet i j))
+  (eitherFace (bothFaces (at0 i) (at1 k)) (bothFaces (at0 j) (at1 k))) := fun (i j k : I) => refl
+def diagonal : (i : I) -> FaceEq (atOrigin i (rev i)) emptyFace := fun (i : I) => refl
+def whole : FaceEq (bothFaces (at0 i0) (at1 i1)) fullFace := refl
+def subset : (i j : I) -> Entails (bothFaces (at0 i) (at1 j)) (at0 i) := fun (i j : I) => refl
+def forced : (i : I) -> OnDim (eitherFace (at0 i) (at1 i)) (meet i (rev i)) i0 :=
+  fun (i : I) => refl
+def corner : (i j : I) -> OnDim (bothFaces (at0 i) (at1 j)) (join i (rev j)) i0 :=
+  fun (i j : I) => refl
+def impossible : (i : I) -> OnDim (bothFaces (at0 i) (at1 i)) i1 i0 := fun (i : I) => refl

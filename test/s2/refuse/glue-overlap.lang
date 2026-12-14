@@ -1,0 +1,3 @@
+def clash : I -> I -> Type 0 := fun (i j : I) =>
+  Glue Flag (system (side (at0 i) Flag identityEquiv)
+                    (side (at1 j) Flag (equiv (perm 1 0) (perm 1 0))))

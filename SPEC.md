@@ -1,6 +1,6 @@
 # signet-lang specification
 
-S1, 2026-12-13 Pacific. This specification sets acceptance conditions.
+S2, 2026-12-14 Pacific. This specification sets acceptance conditions.
 The [status](docs/STATUS.md) lists the features that work today.
 
 ## 1. Purpose
@@ -65,7 +65,7 @@ of Q11. Keep Glue, computational paths, univalence and local truncation.
 | F1 to F4 | Require finite inputs and bounded lists. | O1 |
 | F5 to F8 | Check each derived operation against its quotient and budget. F6 cannot fold a run-time tree in the seed. | O1, O2 |
 | F9 to F11 | Require finite extensional tables or fibers for data. F9 cannot retain a run-time closure in the seed. | O1 |
-| F12 to F14 | Kernel rules. Seed Eq and two universe levels do not implement the requested computation. | O1 |
+| F12 to F14 | Use the [diagram computation rules](docs/COMPUTATION.md) for the admitted universe. Keep seed Eq for checked static uses. | O1 |
 | F15 | Partial in the kit. Refuse a user family without its own presentation. | O1 |
 
 ## 4. Structures
@@ -101,8 +101,11 @@ Read each record as nested Prod, each choice as Sum or Option, each
 sequence as List with length evidence, and each refined pair as Sigma
 with checked evidence. Use Flag for Bit. Encode a phase by a disjoint
 sum of five unit values. Encode a finite tag or an ID as a bounded
-Nat. Use Prod with witnessed field order for a frame. This describes
-host forms to check in S2. The seed lacks the required refinements.
+Nat. Use Prod with witnessed field order for a frame. S2 checks the
+bounded host formers (`Prod`, `Sum`, `Option`, `BoundedList`, `Sigma`,
+`Index`, `Flag`); the cryptographic and protocol types in the table
+below (`F`, `Digest`, `Merkle path`, `Share`, `Certificate`, `Proof`)
+are implemented in S4, S5 and S8.
 
 | Type or derived view | Definition and purpose | Design |
 |---|---|---|
@@ -205,6 +208,13 @@ EVM bytecode, gas, replies, storage and events against the same inputs.
 Reject a possible target failure before emission. The seed gate tests
 agreement, including traps. It does not prove totality.
 
+The [S2 profile](docs/SAFETY.md) checks the source and scalar
+intermediate form. It also supplies local requests and a Wasm
+comparison module. A program needs a checked scalar entry to produce
+this module. The old kit gate uses a separate test adapter. S6 and
+S7 must implement the final targets. Require the full conditions below
+before accepting a build for either target.
+
 The contract for each entry must give input, output, witness and trace
 byte caps, step and recursion limits, stack and memory bounds, storage
 accesses, code size, minimum gas and admissible host profile. Include
@@ -245,8 +255,8 @@ found during the local checks.
 
 | Item | Decision and evidence | Still required |
 |---|---|---|
-| O1 | Q10, Q11. Use [finite quotients and both twists](docs/KERNEL.md). Probe-forced gap between Eq and Path. | S2 must check computation, substitution, coherence, univalence and finite admission for every retained row. Supply general proofs for the observers. |
-| O2 | Q7, Q8. Typed refusals, per-entry bounds and one embedded module. Probe-forced overflow, resource failures and unsafe argument conversion. | S2, S6 and S7 must prove source safety, safe erasure, lowering, codec and target equivalence. Fix caps, ABI, memory layout, schedule and gas bounds. |
+| O1 | Q10, Q11. S2 checks [computation](docs/COMPUTATION.md), [F1 to F15](docs/ADMISSION.md) and [histories](docs/HISTORY.md) in a bounded fragment. | Repeat admission and prove the observation and substitution laws for each new sort and observer. Refuse unsupported families and unbounded data. |
+| O2 | Q7, Q8. S2 checks [source safety, erasure and local lowering bounds](docs/SAFETY.md). The kit overflow is refused. | S6 and S7 must prove codec and target equivalence. Fix the final caps, ABI, memory layout, schedule and gas bounds. Include every proof and refusal path. |
 | O3 | Q1, Q9. Store signet-lang in SQLite. Probe-forced replay of conversion and proof results. | S3 must implement the [transaction rules](docs/DATABASE.md), test power loss and file transfer, and record separate libSQL and Turso results if tested. |
 | O4 | Q2, Q3. Probe Goldilocks and compare three hashes. The [costs](probe/RESULTS.md#hash-comparison) cover only parts of the proof. | S4 and S8 must fix field and extension, select a hash with evidence, and freeze encodings, constants and vectors. No second hash is approved. |
 | O5 | Q4 to Q6. Stateless knowledge proof first, public record, private presentation and bounded rounds. Probe-forced failure of isolated one-time recovery. | S5 and S8 must establish repeated-use safety, fresh randomness, registration, availability, blindness, unlinkability under stated leakage, threshold and one-more forgery bounds. |
@@ -257,9 +267,9 @@ found during the local checks.
 
 | Requirement | Scope and decision | Evidence and limit | Slices |
 |---|---|---|---|
-| R1 | No run-time error, Q7 | [Host traps](probe/CAPABILITY.md#4-naturals) and local gas controls. Safety remains O2. | S2, S6, S7, S9 |
-| R2 | TinyCC, D18 | [Gate](docs/VALIDATION.md) checks the seed. Future targets need the same host checks. | S0 to S14 |
-| R3 | Cubical kernel, Q10 and Q11 | [Finite tests](probe/RESULTS.md#cubical-and-history-models). O1 remains. | S2 |
+| R1 | No run-time error, Q7 | [Local evidence](docs/SAFETY.md) and [seed traps](probe/CAPABILITY.md#4-naturals). Target safety remains O2. | S2, S6, S7, S9 |
+| R2 | TinyCC, D18 | [Gate](docs/VALIDATION.md) checks S2 and the kit. Future targets need the same host checks. | S0 to S14 |
+| R3 | Cubical kernel, Q10 and Q11 | [Kernel rules](docs/KERNEL.md) and [admission limits](docs/ADMISSION.md#limits-of-the-judgment). Apply O1 at each extension. | S2 |
 | R4 | Minimum hash-based base, Q2 and Q3 | [Goldilocks](probe/RESULTS.md#executable-and-field) and cost model. O4 remains. | S4, S8 |
 | R5 | Blind threshold signatures, Q4 to Q6 | [Synthetic state model](probe/RESULTS.md#signature-state-machine). O5 remains. | S5, S8 |
 | R6 | Wasm and EVM, Q8 and Q13 | [Packaging and EVM checks](probe/RESULTS.md). O2 and O7 remain. | S6, S7, S9, S13 |
@@ -267,7 +277,7 @@ found during the local checks.
 | R8 | Checked database, Q1 and Q9 | [SQLite test](probe/RESULTS.md#database). O3 remains. | S3 |
 | R9 | Agent tools and local drafts, Q14 | [Use table](README.md#when-to-use-signet-lang) and [plan](docs/PLAN.md#9-r9-tools-for-agents). O7 remains. | S10 to S14 |
 
-2026-12-13 Pacific. S0 established the arithmetic sample. S1 records
-the decisions, specification and local evidence. Start S2 with
-[the kernel obligations](docs/KERNEL.md) and the section 8 refusal
-tests. Use [the slice table](docs/PLAN.md#11-slices) for later gates.
+S0 established the arithmetic sample. S1 records the decisions,
+specification and local evidence. S2 implements the bounded kernel
+and the source checks in section 8. S3 adds the codebase database.
+Use [the slice table](docs/PLAN.md#11-slices) for later gates.

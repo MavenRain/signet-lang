@@ -1,0 +1,18 @@
+def One : Type 0 := BoundedList Flag 1
+def Two : Type 0 := BoundedList Flag 2
+def Four : Type 0 := BoundedList Flag 4
+def x : One := pure flagNo
+def y : One := pure flagYes
+def word : Two := list flagNo flagYes
+def left : Two := bind (graded 2 (cases word nil)) x
+def right : Two := bind (graded 1 (cases x y)) word
+def units : Path (Prod Two Two) (pair left right) (pair word word) := refl
+def expanded : Four := bind (graded 2 (cases (list flagYes flagNo) (list flagYes))) word
+def order : Path Four expanded (list flagYes flagNo flagYes) := refl
+def step : Four := bind (graded 1 (cases y x)) expanded
+def assoc : Path Four step (bind (graded 2 (cases word (list flagNo))) word) := refl
+def inversion : Two := map (cases flagYes flagNo) word
+def maps : Path (Prod Two Two)
+  (pair (map (cases flagNo flagYes) word) (map (cases flagYes flagNo) inversion))
+  (pair word word) := refl
+def zero : Path (BoundedList Flag 0) (bind (graded 0 (cases nil nil)) word) nil := refl

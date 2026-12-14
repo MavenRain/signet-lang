@@ -1,0 +1,7 @@
+def Q : Type 0 := Quot (Index 1) (classes 0) (reps 0)
+def sig : CellSignature := sorted (sorts (sortOf Q 1) (sortOf Q 1))
+  (cells (cell 0 inputs (rows 0)) (cell 1 inputs (rows 0)))
+  (observations (observe 0 Flag (cases flagNo)) (observe 1 Flag (cases flagNo)))
+def F : Type 0 := Section Flag (fibers (CellSort sig 0) (CellSort sig 1))
+def S : Type 0 := Sigma (u : Flag) (fiberAt F u)
+def bad : S := pack flagYes (construct sig 0 operands)

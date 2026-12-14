@@ -1,0 +1,2 @@
+def bad : Type 0 := Glue (Index 3)
+  (side emptyFace Flag (equiv (perm 0 0) (perm 0 1)))

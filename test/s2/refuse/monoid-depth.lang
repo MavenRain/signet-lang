@@ -1,0 +1,3 @@
+def h : History := finiteMonoid 2 0 (rows 0 1 1 0) (letters 1)
+  (observations (readout Flag (cases flagNo flagYes))) 1
+def bad : Hist h := scanForward h (tokens 0 0)

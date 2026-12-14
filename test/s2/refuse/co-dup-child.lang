@@ -1,0 +1,3 @@
+def T : Type 0 := Cofree Flag (Index 1) 1
+def x : T := coStop flagNo
+def bad : Duplicated T := coEmit x (ix 1 0) (coLabel x)

@@ -1,0 +1,7 @@
+def h : History := signerHistory 3 3
+def H : Type 0 := Hist h
+def a : H := hLetter h 0
+def b : H := hLetter h 1
+def p : Prod H H := pair a a
+def q : Prod H H := pair b b
+def wrong : Path H (second (twistProduct p q)) (hProduct a b) := refl

@@ -1,0 +1,2 @@
+def existing : Eq Nat 42 42 := refl
+def bad : Path Nat existing 42 := refl

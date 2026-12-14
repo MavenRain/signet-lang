@@ -1,0 +1,1 @@
+def bad : Path (Sum Flag Flag) (inl flagYes) (inr flagYes) := refl

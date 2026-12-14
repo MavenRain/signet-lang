@@ -1,0 +1,2 @@
+def h : History := signerHistory 3 6
+def bad : Flag := hObserve 0 (hUnit h)

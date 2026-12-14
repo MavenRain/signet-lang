@@ -7,8 +7,9 @@ compiler. All messages, identifiers, states and witnesses are synthetic.
 
 ## Replay
 
-Run `make build` at the root first. In a new empty directory, make
-three links. Set `seed` to this repository, `cases` to its `probe/s1`
+Use the [frozen S1 export](../docs/VALIDATION.md#s1-local-checks).
+Run `make build` at its root first. In a new empty directory, make
+three links. Set `seed` to the export, `cases` to its `probe/s1`
 directory, and `sqlite` to a directory containing the SQLite 3.54.1
 amalgamation. Use absolute link targets. The [driver](s1/driver.lang)
 checks these SHA-256 sums before the database test.

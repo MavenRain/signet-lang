@@ -1,0 +1,2 @@
+def F : Type 0 := Table Flag Flag
+def bad : Path F (table (cases flagNo flagYes)) (table (cases flagNo flagNo)) := refl

@@ -1,0 +1,4 @@
+def flip : Equiv Flag Flag := equiv (perm 1 0) (perm 1 0)
+def familyF : I -> Type 0 := fun (i : I) => Glue Flag (side (at0 i) Flag flip)
+def falseEnd : PathP (fun (i : I) => familyF i) flagNo flagNo :=
+  fill (fun (i : I) => familyF i) flagNo voidSystem

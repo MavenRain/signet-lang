@@ -1,0 +1,2 @@
+def x : BoundedList Flag 3 := nil
+def bad : BoundedList Flag 2 := map (cases flagNo flagYes) x

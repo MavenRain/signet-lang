@@ -1,0 +1,1 @@
+def bad : Path (BoundedList Flag 2) (list flagNo flagYes) (list flagYes flagNo) := refl

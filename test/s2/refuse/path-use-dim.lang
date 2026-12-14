@@ -1,0 +1,2 @@
+def p : Path Nat 3 3 := refl
+def bad : (i : I) -> On (at0 i) (Path Nat (at p j) 3) := fun (i : I) => refl

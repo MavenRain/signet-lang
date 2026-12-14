@@ -1,0 +1,1 @@
+def D : Type 0 := Duplicated (Cofree Flag Flag 2)

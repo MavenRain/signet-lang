@@ -1,0 +1,32 @@
+def Small : Type 0 := Quot (Index 4) (classes 0 1 0 1) (reps 0 1)
+def Large : Type 0 := Quot (Index 3) (classes 0 1 2) (reps 0 1 2)
+def prices : CellSignature := sorted (sorts (sortOf Small 2) (sortOf Large 3))
+  (cells
+    (cell 0 inputs (rows 0))
+    (cell 0 (inputs 0) (rows 1 2 3 0))
+    (cell 1 inputs (rows 0))
+    (cell 1 (inputs 0 1) (rows 0 1 2  1 2 0  0 1 2  1 2 0)))
+  (observations
+    (observe 0 Flag (cases flagNo flagYes flagNo flagYes))
+    (observe 1 (Index 3) (cases (ix 3 0) (ix 3 1) (ix 3 2))))
+def showPrice : CellAlgebra prices := algebra
+  (fibers Flag (Index 3))
+  (steps (cases flagNo) (cases flagYes flagNo) (cases (ix 3 0))
+    (cases (ix 3 0) (ix 3 1) (ix 3 2) (ix 3 1) (ix 3 2) (ix 3 0)))
+  (images (cases flagNo flagYes) (cases (ix 3 0) (ix 3 1) (ix 3 2)))
+def A : Type 0 := CellSort prices 0
+def B : Type 0 := CellSort prices 1
+def F : Type 0 := Section (Index 2) (fibers A B)
+def Priced : Type 0 := Sigma (j : Index 2) (fiberAt F j)
+def smallUnit : A := construct prices 1 (operands (construct prices 0 operands))
+def bigZero : B := construct prices 2 operands
+def bigUnit : B := construct prices 3 (operands smallUnit bigZero)
+def bigTwo : B := construct prices 3 (operands smallUnit bigUnit)
+def pricedAt : Priced := pack (ix 2 1) bigTwo
+def amount : Nat := indexNat (foldCell showPrice (payload pricedAt))
+def observeBoth : Path (Prod Nat Nat) (pair (indexNat (witness pricedAt)) amount) (pair 1 2) := refl
+def size : Path Nat (cardinal (present Priced 5)) 5 := refl
+def allA : (u : A) -> Path Flag (foldCell showPrice u) (observeCell prices 0 u) :=
+  fun (v : A) => refl
+def allB : (u : B) -> Path (Index 3) (foldCell showPrice u) (observeCell prices 1 u) :=
+  fun (v : B) => refl

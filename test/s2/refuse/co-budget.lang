@@ -1,0 +1,2 @@
+def done : Cofree Flag Flag 1 := coStop flagYes
+def bad : BoundedList Flag 2 := prefix 2 done

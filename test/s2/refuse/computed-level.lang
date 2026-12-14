@@ -1,0 +1,1 @@
+def bad : coe (fun (i : I) => Flag) flagNo := flagNo

@@ -1,0 +1,3 @@
+def Q : Type 0 := Quot (Index 3) (classes 0 1 0) (reps 0 1)
+def xs : BoundedList Q 1 := nil
+def bad : BoundedList Q 1 := filterBy (onPoints (cases flagYes flagNo flagNo)) xs

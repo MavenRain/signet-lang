@@ -1,0 +1,1 @@
+def bad : Table Flag Flag := fun (u : Index 2) => flagNo

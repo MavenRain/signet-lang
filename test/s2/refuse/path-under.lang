@@ -1,0 +1,2 @@
+def under : (i : I) -> PathP (fun (j : I) => Nat) 1 2 :=
+  fun (i : I) => path (fun (j : I) => 1)

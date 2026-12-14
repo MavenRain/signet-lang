@@ -1,0 +1,18 @@
+def exchange : Equiv Flag (Index 2) := equiv (perm 1 0) (perm 1 0)
+def p : Path (Type 0) Flag (Index 2) := ua exchange
+def part : (i : I) -> Type 0 := fun (r : I) =>
+  Glue (at p r) (side (at0 r) Flag identityEquiv)
+def pulled : Path (Type 0) (part i1)
+  (Glue (at p i1) (side (at0 i1) Flag identityEquiv)) := refl
+def namedPart : Path (Type 0) (part i0)
+  (Glue Flag (side emptyFace Flag exchange)) := refl
+def point : PathP (fun (i : I) => at p i) flagNo (ix 2 1) :=
+  fill (fun (i : I) => at p i) flagNo voidSystem
+def capValue : (i : I) -> at p i := fun (r : I) =>
+  comp (fun (s : I) => at p r) (at point r)
+    (side (at0 r) (fun (s : I) => Flag) (fun (s : I) => flagNo))
+def emptyTube : Path (Index 2) (capValue i1)
+  (comp (fun (s : I) => at p i1) (at point i1)
+    (side (at0 i1) (fun (s : I) => Flag) (fun (s : I) => flagNo))) := refl
+def endValue : Path (Prod Flag (Index 2)) (pair (capValue i0) (capValue i1))
+  (pair flagNo (ix 2 1)) := refl

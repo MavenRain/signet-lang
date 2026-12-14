@@ -1,0 +1,10 @@
+def evidence : Nat -> Eq Nat 0 0 := fun n => flagIf (natEq n 0) refl refl
+def baseProof : Eq Nat 0 0 := refl
+def moved : Nat -> Nat := fun n =>
+  transport (fun (x : Nat) => Nat) (trans baseProof (symm (evidence n))) 7
+def run : Nat -> Nat := fun n =>
+  transport (fun (x : Nat) => Nat) (cong (fun (x : Nat) => natAdd x 1) (evidence n)) (moved n)
+def atZero : Eq Nat (run 0) 7 := refl
+def atTop : Eq Nat (run 18446744073709551615) 7 := refl
+def typed : Nat -> Nat := fun (x : (fun (t : Nat) => Nat) (natAdd 40 2)) => x
+def binderLaw : Eq Nat (typed 9) 9 := refl

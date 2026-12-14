@@ -1,0 +1,3 @@
+def h : History := signerHistory 3 3
+def H : Type 0 := Hist h
+def tooBig : Presentation := present (Prod H H) 256

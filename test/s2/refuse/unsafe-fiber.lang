@@ -1,0 +1,1 @@
+def exact : Sigma (n : Nat) (Eq Nat (natSub n 1) 0) := pack 0 refl

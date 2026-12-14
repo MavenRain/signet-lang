@@ -1,0 +1,10 @@
+def words : Presentation := present (BoundedList Flag 3) 15
+def shorter : Presentation := present (BoundedList Flag 2) 7
+def xs : Carrier words := cons flagNo (cons flagYes nil)
+def ys : Carrier shorter := list flagYes
+def structure : Path (Prod Nat (Prod Flag (Carrier shorter)))
+  (pair (lengthOf xs) (pair (headOf xs) (tailOf xs))) (pair 2 (pair flagNo ys)) := refl
+def buildAgain : Path (Carrier words) (cons (headOf xs) (tailOf xs)) xs := refl
+def size : Path Nat (cardinal words) 15 := refl
+def onlyNil : Presentation := present (BoundedList (Index 0) 5) 1
+def zero : Path (Carrier onlyNil) nil list := refl

@@ -1,0 +1,2 @@
+def done : Cofree Flag Flag 1 := coStop flagYes
+def bad : Flag := emission done

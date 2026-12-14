@@ -1,0 +1,27 @@
+def req : History := signerHistory 3 6
+def H : Type 0 := Hist req
+def init : Index 16 := ix 16 0
+def a : H := hLetter req 0
+def b : H := hLetter req 1
+def aa : H := scanForward req (tokens 0 0)
+def ba : H := scanRight req (tokens 1 0)
+def direct : Path (Prod (Index 16) (Index 16))
+  (pair (hState aa init) (hState ba init)) (pair (ix 16 9) (ix 16 3)) := refl
+def singleCounts : Path (Prod Nat Nat) (pair (hCount a init) (hCount b init)) (pair 1 1) := refl
+def different : Path (Prod (Prod Nat Flag) (Prod Nat Flag))
+  (pair (pair (hCount aa init) (hDuplicate aa init)) (pair (hCount ba init) (hDuplicate ba init)))
+  (pair (pair 1 flagYes) (pair 2 flagNo)) := refl
+def unchanged : Path (Index 8) (hSigners a (ix 16 5)) (ix 8 5) := refl
+def previous : (u : Index 16) -> Path (Index 16) (hState (scanRight req tokens) u) u :=
+  fun (v : Index 16) => refl
+def prefixH : H := scanForward req (tokens 2 0 2)
+def suffixH : H := scanRight req (tokens 1 1 0)
+def concatLaw : Path H (hProduct prefixH suffixH) (scanRight req (tokens 2 0 2 1 1 0)) := refl
+def initial : (u : Index 16) -> Path (Index 16) (hState (hProduct prefixH suffixH) u)
+  (hState suffixH (hState prefixH u)) := fun (v : Index 16) => refl
+def context : Path H (hAction a a b) (scanRight req (tokens 0 1 0)) := refl
+def maxReq : History := signerHistory 6 64
+def maxCodes : Path Nat (cardinal (present (Hist maxReq) 256)) 256 := refl
+def high : Path (Index 128) (hState (scanRight maxReq (tokens 5 5)) (ix 128 1)) (ix 128 97) := refl
+def noReq : History := signerHistory 0 0
+def idle : Path (Index 2) (hState (scanForward noReq tokens) (ix 2 1)) (ix 2 1) := refl

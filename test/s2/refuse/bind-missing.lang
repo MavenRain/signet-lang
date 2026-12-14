@@ -1,0 +1,3 @@
+def x : Presentation := present (Option Flag) 3
+def missing : Carrier x := none
+def bad : Carrier x := bind (cases none) missing

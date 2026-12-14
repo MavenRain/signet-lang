@@ -1,0 +1,2 @@
+def bad : Path Flag (appTable (asTerm (Table Flag Flag) (fun (j : Flag) => j)) flagNo)
+  flagYes := refl

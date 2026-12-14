@@ -1,0 +1,16 @@
+def Q : Type 0 := Quot (Index 4) (classes 0 1 2 1) (reps 0 1 2)
+def a : Q := mkQuot Q (ix 4 0)
+def b : Q := mkQuot Q (ix 4 3)
+def c : Q := mkQuot Q (ix 4 2)
+def Words : Type 0 := BoundedList Q 3
+def xs : Words := list c b a
+def kept : Words := filterBy (onPoints (cases flagYes flagNo flagYes flagNo)) xs
+def stable : Path (Prod Words Nat) (pair kept (lengthOf kept)) (pair (list c a) 2) := refl
+def again : Path Words (filterBy (cases flagYes flagNo flagYes) kept) kept := refl
+def M : Type 0 := Option Q
+def y : M := some b
+def z : M := none
+def optional : Path (Prod M (Prod M M))
+  (pair (filterBy (cases flagNo flagYes flagNo) y)
+    (pair (filterBy (cases flagYes flagNo flagYes) y) (filterBy (cases flagYes flagYes flagYes) z)))
+  (pair y (pair none none)) := refl
