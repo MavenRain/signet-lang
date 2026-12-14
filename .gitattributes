@@ -1,0 +1,2 @@
+# Preserve the verbatim design. Check trailing whitespace everywhere else.
+design/DESIGN.md whitespace=-blank-at-eol
