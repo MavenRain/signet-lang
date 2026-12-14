@@ -1,0 +1,3 @@
+def amount : Flag := flagYes
+def next : Flag := flagIf amount flagYes flagNo
+def okAmount : Eq Flag next flagYes := refl

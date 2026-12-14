@@ -1,0 +1,3 @@
+def wrongEta : (s : Sigma (n : Nat) Nat) ->
+  Eq (Sigma (n : Nat) Nat) (pack (witness s) 0) s :=
+  fun (s : Sigma (n : Nat) Nat) => refl

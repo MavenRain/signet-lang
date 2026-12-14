@@ -8,7 +8,7 @@ and records the approval. The holder can then prove that the approval
 covers the release. The [plan](docs/PLAN.md) uses only hash-based
 assumptions for signatures and zero-knowledge proofs of execution.
 
-**S0 runs only the TinyCC Wasm arithmetic sample.** It can trap on
+**The compiler runs only the TinyCC Wasm sample.** It can trap on
 overflow. It cannot sign or verify an artifact. The planned checker
 must reject programs that can cause a run-time error.
 
@@ -17,7 +17,8 @@ must reject programs that can cause a run-time error.
 | Task | What to use today |
 |---|---|
 | Compare an evaluator with compiled Wasm | Run the sample below. |
-| Review how to count distinct signers or handle a failed request | Read the [signature draft](docs/PLAN.md#5-r5-blind-threshold-signature-draft-for-s1) and the [open questions](docs/PLAN.md#12-s1-questions). |
+| Check distinct signers, retries or failure results | Read the [request rules](docs/PROTOCOL.md#total-transitions) and [synthetic tests](probe/RESULTS.md#signature-state-machine). |
+| Repeat a host, database or target experiment | Use the [S1 replay](probe/RESULTS.md#replay) in a fresh local directory. |
 | Sign a real artifact, verify a proof or deploy a contract | These features are planned. Keep real keys out of this sample. |
 | Script a file or process task | Use errand-lang. |
 
@@ -43,11 +44,12 @@ The checker prints `ok`. The evaluator and the Wasm export each print
 
 ## Read further
 
-- [Status](docs/STATUS.md) and [agent guide](AGENTS.md) cover S0.
+- [Status](docs/STATUS.md) and [agent guide](AGENTS.md) separate the sample from the probes.
 - [Design](design/DESIGN.md) preserves the original request and answers.
-- [Plan](docs/PLAN.md) covers the kernel, database, Wasm executable,
-  EVM contract and proofs. [SPEC.md](SPEC.md) and the
-  [capability report](probe/CAPABILITY.md) are templates for S1.
+- [Specification](SPEC.md) and [plan](docs/PLAN.md) give the decisions
+  for the kernel, [database](docs/DATABASE.md), targets and proofs.
+- [Host report](probe/CAPABILITY.md) gives the ten measured answers.
+  [Kernel obligations](docs/KERNEL.md) give the next checks.
 - [Host guide](docs/host/README.md), [sample domain](domain/README.md)
   and [former table](formers/tcc-wasm.md) describe the starting kit.
 

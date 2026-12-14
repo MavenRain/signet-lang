@@ -1,0 +1,2 @@
+def amount : Nat := 40
+def okAmount : Eq Nat (natAdd amount 1) 42 := refl

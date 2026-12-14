@@ -1,116 +1,273 @@
-# signet-lang specification (draft)
+# signet-lang specification
 
-Status: draft before milestone M0. `signet-lang` is a working name.
-
-Fill each section. The quoted line under each heading says what to write
-there. Delete the quoted line when the section is complete.
+S1, 2026-12-13 Pacific. This specification sets acceptance conditions.
+The [status](docs/STATUS.md) lists the features that work today.
 
 ## 1. Purpose
 
-> Write here: what one program describes, what the compiler checks, and what
-> it writes. Name the host and the target. Say that the core types and core
-> operations are only those of `design/DESIGN.md`.
+A program describes who can approve an artifact, how a holder can hide
+it during approval and how to verify the result. The TinyCC host must
+check all reachable operations and their resource bounds. From one
+checked program it must write a Wasm executable and an EVM contract.
+Off-chain signers hold the secrets. Both targets check and combine
+shares. The contract produces the public threshold certificate. The
+holder proves a private opening and threshold authorization. Prove
+each target execution separately, including reads and typed refusals.
 
-signet-lang is a language for <the domain>. Its type formers are F1 to F15 of
-`formers/FORMERS.md`. Its core data types and core operations are only the
-types and operations of `design/DESIGN.md` (the design).
+Use only core types and operations required by the [design](design/DESIGN.md).
+In sections 5 and 6, D followed by a number means a line of that file.
+D16 requires total execution, D18 fixes TinyCC, D20 limits constructors,
+D22 specifies the minimum signature base, D24 specifies both targets,
+D26 requires proofs, D57 fixes the hash-only assumption and D58 fixes
+the contract role. No pairing, elliptic curve or lattice assumption is
+part of the signature scheme.
 
 ## 2. Programs
 
-> Write here: the form of a program and the refusal list. Copy the host
-> forms from `formers/tcc-wasm.md`. Add each fixed first definition that the
-> domain needs (for example a size parameter).
+Supply a sequence of definitions in dependency order.
 
-A program is a sequence of definitions:
-
-```
+```text
 def NAME : TYPE := TERM
 ```
 
-The compiler refuses these host forms in a program: <the list from
-`formers/tcc-wasm.md`>. It also refuses a definition that uses a core name or
-a prelude name. Thus a program cannot add a data type, an unproved fact or
-general recursion. Recursion comes only from `fold` and `unfold` (F6, F7).
-The compiler writes the target; a program cannot.
+The seed needs one file and an explicit top-level type. There is no
+mandatory first definition. Bind suite, policy, target, entry and size
+limits in a checked manifest before producing a target. Do not take
+an unchecked bound from a guest. S3 accepts text as input and stores
+[resolved signet-lang definitions](docs/DATABASE.md). A program may
+use earlier definitions, allowed core names and admitted presentations.
+
+Refuse guest `family`, `axiom`, `def rec`, self or forward reference,
+duplicate names and any redefinition of a core, prelude or reserved
+name. The seed reserves Bool and Text. Refuse direct target fragments,
+unknown names, ill-typed terms, unsolved obligations and unsupported
+run-time values. Only the compiler writes targets. The kit calls its
+four source refusal rules R1 to R4. The [project requirements](docs/PLAN.md)
+use a separate numbering R1 to R9.
+
+Check every case and binder before erasure. Reject an incomplete case,
+unbounded recursion or an application without a safe result on every
+admitted input. Keep the diagnostic at the source of the missing
+evidence. A legal input must give a typed answer on the selected host.
 
 ## 3. Type formers
 
-> Write here: only the deviations from the formers. Do not copy the forms.
-> Give each former whose status in `formers/tcc-wasm.md` is not DONE, and the
-> open item (section 9) that records it.
+Use [the F1 to F15 table](formers/tcc-wasm.md#signet-lang-admission)
+and [S2 evidence rules](docs/KERNEL.md). Package the cell monad or
+cocell comonad, finite observation, representatives and proofs together.
+Only first-class finite observational quotients and checked derivations
+can supply user constructors. Do not expose a kernel rule as a free
+constructor. Select the paired interval and the two-sided observation
+of Q11. Keep Glue, computational paths, univalence and local truncation.
 
-The type formers are F1 to F15 of `formers/FORMERS.md`. This language uses
-the tcc-wasm column of the realization matrix. `formers/tcc-wasm.md` gives
-the host form of each former.
-
-| ID | Status on tcc-wasm | Effect on this language | Open item |
-|---|---|---|---|
-| | | | |
+| Kit row | Deviation from the kit | Open item |
+|---|---|---|
+| F1 to F4 | Require finite inputs and bounded lists. | O1 |
+| F5 to F8 | Check each derived operation against its quotient and budget. F6 cannot fold a run-time tree in the seed. | O1, O2 |
+| F9 to F11 | Require finite extensional tables or fibers for data. F9 cannot retain a run-time closure in the seed. | O1 |
+| F12 to F14 | Kernel rules. Seed Eq and two universe levels do not implement the requested computation. | O1 |
+| F15 | Partial in the kit. Refuse a user family without its own presentation. | O1 |
 
 ## 4. Structures
 
-> Write here: the carriers of Monad (F5), fold and unfold (F6, F7) and
-> filter (F8) that the design uses. Name each carrier that the host does not
-> give.
+The seed provides Option, Sum E, List, Nat and sample domain
+families. It has no checked length grades, finite quotient packages,
+bounded counters, labelled cocells or signet-lang signature records.
+Use F6 and F7 for recursion. Require the resource proof even for a
+structurally finite term.
 
-- **Monad**: `pure`, `map`, `bind` on <carriers>.
-- **Algebra**: `fold` on <carriers>. `unfold` on <carriers>, or the reason
-  that there is no `unfold`.
-- **Filterable**: `filter` on <carriers>.
+- Derive pure, map and bind for Option and a sum with finite errors.
+  Propagate failure unchanged. For bounded lists require a bound on
+  the complete result of bind. A list of at most k entries with at
+  most m results per entry needs at most k*m slots. Use a singleton
+  for pure, grade 1. Map preserves the input bound. Bind multiplies
+  bounds. Check both unit laws and associativity after identifying
+  equal grades. Refuse a result above the allowed bound. Never truncate.
+- Fold over bounded counters, bounded lists and admitted cell algebras.
+  Require a step law and a bound for the accumulated result and work.
+- Observe a productive label and stop or emit a value with a successor
+  at a smaller depth. Unfold for at most the checked depth. Preserve
+  the label laws before projecting to a bounded list.
+- Filter an option or bounded list using a total predicate on observed
+  classes. Preserve order and the length bound.
 
 ## 5. Core types
 
-> Write here (DOMAIN SLOT): only the types of `design/DESIGN.md`. Give each
-> type its meaning in the design and its definition in host forms. Mark each
-> definition that a probe fact forces with "probe-forced".
+The names below describe the required interface. They do not declare
+new guest syntax. A finite code, product, sum, vector or refinement
+below needs section 3 evidence. A vector is a bounded list with a
+checked length. Each cap is finite and belongs to the manifest.
+Read each record as nested Prod, each choice as Sum or Option, each
+sequence as List with length evidence, and each refined pair as Sigma
+with checked evidence. Use Flag for Bit. Encode a phase by a disjoint
+sum of five unit values. Encode a finite tag or an ID as a bounded
+Nat. Use Prod with witnessed field order for a frame. This describes
+host forms to check in S2. The seed lacks the required refinements.
 
-| Type | Meaning (design section) | Definition |
+| Type or derived view | Definition and purpose | Design |
 |---|---|---|
-| | | |
+| Count(k), Index(k), Bit, Byte | Nat restricted to 0 through k, Nat less than k, two values, 256 values. Use for sizes, positions, selectors and encoding. Checked bounds are probe-forced. | D16, D20, D22, D57 |
+| Vector(A,k), Bytes(k), Artifact | Exactly k elements of A, or at most k bytes for Bytes(k). The artifact is the exact bounded input to sign. | D16, D20, D22, D24 |
+| Purpose, Manifest | Finite frame tag and the checked instance, suite, limits, entry and verifier IDs. Use to prevent confusion between relations and targets. | D16, D22, D24, D26, D57 |
+| F | Canonical residues in the selected prime field. Start with Goldilocks. Derive any checked extension as a vector over F. | D22, D26, D57 |
+| Digest, Root, Commitment | A 32-byte output of the selected hash with a checked domain and encoding. The last two are roles of a digest. | D22, D57, D58 |
+| Key witness, Opening | Private bounded key material, or a message digest and private randomness. Use separate domains. | D22, D57, D58 |
+| Merkle path(p,k,d) | Tree Purpose p, eligible leaf index Index(k) and Vector(Digest,d) of siblings for k <= 2^d. Covers signer-set trees (k = n, d = ceil(log2 n)), completion checkpoints, state and FRI trees. | D22, D57 |
+| Policy, Request | Authorized key root, n, t and authorized issuer policy. Bind them to the version, instance, issuer, ID, expiry, abort authority and commitment. | D22, D24, D57, D58 |
+| Share, Bitmap | Request binding, member index, response and proof with membership evidence. One bit per member records distinct approvals. | D16, D57, D58 |
+| Certificate, Record, Signature | Ordered threshold evidence over k accepted distinct shares (t <= k <= n), public completion fields and the holder's presentation proof respectively. Keep the private opening off chain. | D22, D24, D57, D58 |
+| Record ID, Phase, Authorized request | A bounded identifier scoped by instance and issuer, one of five slot states, and a request with proof of issue or abort authority. | D16, D22, D24, D58 |
+| Public context, Public snapshot | Policy, mode, instance, audience, challenge and optional checkpoint. A snapshot gives public slot fields or absence at one state root. | D22, D24, D26, D57, D58 |
+| Event, State, Reply(A) | A typed completion log, finite request slots and roots, and a sum of success A with finite refusal codes. A separate refusal is probe-forced. | D16, D24, D26, D58 |
+| Statement, Witness, Proof | Versioned public relation, private data for that relation and bounded canonical STARK data with FRI openings. Distinguish authorization from execution. | D22, D26, D57 |
+
+Use no extra primitive for an editor row, wallet, service or deployment.
+Those are host facilities.
 
 ## 6. Core operations
 
-> Write here (DOMAIN SLOT): only the operations of `design/DESIGN.md`. Give
-> each operation its type and its meaning in the design.
+The signatures below abbreviate finite products. M is the checked
+manifest, S the state, W the witness for a particular statement and
+E a bounded sequence of events. For a transition use
+Step(A,B) = (S,A) -> (S,Reply(B),E). A refusal always preserves S and
+returns no event. Grouped rows give the type for each operation.
 
-| Operation | Type | Meaning (design section) |
+| Operation | Type and rule | Design |
 |---|---|---|
-| | | |
+| Check count, add, subtract, multiply | Nat -> Reply(Count(k)) or (Count(k),Count(k)) -> Reply(Count(k)). Use exact bounded arithmetic. Reject out-of-range results. | D16, D22, D57 |
+| Compare and select | (Count(k),Count(k)) -> Bit for equality and order. (Bit,A,A) -> A for a total branch. | D16, D20, D22 |
+| Encode, decode, index | A -> Bytes(k), Bytes(k) -> Reply(A), (Vector(A,k),Index(k)) -> A. Check canonical lengths and tags before use. | D16, D24, D26 |
+| Field add, subtract, multiply, inverse | (F,F) -> F for the first three. F -> Reply(F) for inverse. Refuse zero. Use these operations in polynomial checks. | D16, D22, D26, D57 |
+| Hash and key derivation | (Purpose,Bytes(k)) -> Digest and Key witness -> Digest. Frame each preimage. Derive a public key without exporting the witness. | D22, D57 |
+| Merkle root, check path | (Purpose,Vector(Digest,k)) -> Root (at declared depth d with k <= 2^d) and (Purpose,Root,Digest,Merkle path(p,k,d)) -> Reply(Bit). Hash each item internally as a LEAF frame binding tree purpose and index, pad k..2^d-1 with distinct PAD frames binding tree purpose and index, include tree purpose and level in NODE, and verify matching purpose, exact sibling count d and index < k. | D22, D57 |
+| Commit, check opening | Opening -> Commitment and (Commitment,Opening) -> Bit. Hash the artifact before committing. | D22, D24, D57 |
+| Issue and partial sign | Step((Authorized request,Proof),Record ID) checks issuer authorization and the issue proof. (Request,Key witness,Merkle path) -> Reply(Share) off chain only. | D16, D22, D26, D57, D58 |
+| Collect and combine | Step(Share,Bitmap) and Step((Record ID,ordered evidence),Certificate). Count distinct keys on one request and combine all k accepted shares (t <= k <= n) in increasing index order. Record and emit once. | D16, D22, D24, D26, D57, D58 |
+| Read, abort, expire | Step(Record ID,Public snapshot), Step(Authorized request,Phase), Step(Record ID,Phase). Read preserves state. Retry reuses these transitions. | D16, D24, D26, D58 |
+| Present and verify signature | (Certificate,Opening,Public context) -> Reply(Signature) with private record evidence. (Digest,Public context,Signature) -> Reply(Bit) on either target. | D22, D24, D57, D58 |
+| Prove and verify relation | (Statement,W) -> Reply(Proof) and (Statement,Proof) -> Reply(Bit). Bind the version, M and all inputs. Use different relations for each entry and for signatures. | D16, D22, D26, D57 |
+
+[Requests and proofs](docs/PROTOCOL.md) fixes the phases, public inputs,
+witnesses, refusal order and proof boundary. Issue, collect and combine
+together sign an artifact. The evidence is a bounded vector of shares
+and their authentication paths. The target supplies the manifest, clock
+and caller context to Step. Each contract mutation also takes a proposal
+and its proof under D26. There is no contract entry for a secret key.
+Generate fresh private coins at the off-chain host boundary. Never read
+an unchecked host value as evidence.
 
 ## 7. Target and instance encoding
 
-> Write here: what the compiler writes. For a JSON target, give the instance
-> rule and the encoding table. For a contract target, give the storage, the
-> entries and the guards. Say how each proof erases.
+A checked instance binds a program hash to a suite, policy, public
+initial state, target and resource manifest. Check 1 <= t <= n,
+unique eligible keys and finite limits. A sample `def` by itself
+carries no deployment authority.
 
-An instance is a top-level definition whose type is a data type (F14).
-
-| Type | Encoding |
+| Encoding | Check before use |
 |---|---|
-| | |
+| Counts, indices and field values | Unsigned big-endian bytes of the declared width. Check upper bounds (a wire signer index in Share decodes at fixed width and checks index < n at dispatch for NotMember). F uses eight bytes. No signed wrap or implicit modular decoding. |
+| Sums and replies | One byte for the case. Use 0 for success and distinct nonzero refusal tags. Allow only the exact payload of that case. |
+| Products and vectors | Fields in declared order. Frame lengths as in [bindings](docs/PROTOCOL.md#bindings). Check the remaining bytes before each read. Reject trailing bytes. |
+| Digests, bitmap, paths | Fixed digest width, ceil(n/8) bitmap bytes with zero spare bits, exact sibling count. Check the tree purpose and index. |
+| Proofs | Suite-specific canonical lengths, domain tags, commitments, query indices, openings and last degree. Reject unknown versions and duplicate or unused data. |
+
+T1 must give one `NAME.mjs` containing the Wasm module for Node and
+Deno. Check arguments before conversion to i64. The executable issues
+requests, signs shares, checks and combines shares, presents and
+verifies. It also proves its runs. Include a stable typed output and
+bounded host reads. The [packaging test](probe/RESULTS.md#executable-and-field)
+uses a sample adapter only.
+
+T2 must give creation and runtime code, ABI, code identity, initial
+root, storage map, event schema and bounds. Bind immutable policy,
+suite and verifier identity. Key the request slots by instance,
+authorized issuer and ID.
+Store phase, binding, expiry, authority, mask and member evidence
+digests. Commit completion records and maintain the checkpoint root.
+Expose issue, share, combine, abort, expire, read and verify. Check
+the current state and proof before a write. Store and emit the
+completion record once. No success log may precede a failed branch.
+
+Erase static universe, type and proof data only after checking that
+no executable value, branch, refusal, required proof or resource
+obligation depends on them. Preserve all observations used by the
+execution trace. A signature proof or transition proof that an entry
+must verify is run-time data. Keep it in the encoded input.
+The seed can retain trap flags even after it erases a proof.
 
 ## 8. Host and target
 
-> Write here: the host, its pinned commit (`PIN`), the facts from
-> `probe/CAPABILITY.md` that set the design, and the check that the compiler
-> runs on its output (for example the axiom report).
+Build the C99 reference with [TinyCC 0fb54300](PIN). Check with Clang.
+Use the evaluator as an independent comparison for both targets.
+See [host measurements](probe/CAPABILITY.md) and the [local target
+results](probe/RESULTS.md). Validate the Wasm format. Check actual
+EVM bytecode, gas, replies, storage and events against the same inputs.
+Reject a possible target failure before emission. The seed gate tests
+agreement, including traps. It does not prove totality.
+
+The contract for each entry must give input, output, witness and trace
+byte caps, step and recursion limits, stack and memory bounds, storage
+accesses, code size, minimum gas and admissible host profile. Include
+decoding, failure construction, proof checks, log and return data,
+cold access, worst-case writes and all branches. Do not rely on a refund.
+Check the profile against the program and target at build time.
+
+| Hazard | Required evidence or total result |
+|---|---|
+| Overflow or underflow | Range and carry proof through lowering or Range. No wrapping of a guest Nat. |
+| Zero divisor | Checked nonzero witness or ZeroDivisor before inversion or division. |
+| Invalid tag or index | Exhaustive tag and strict bound before branch, shift or access. Else BadInput or BadIndex (or NotMember for an ineligible signer index at Share dispatch). |
+| Unbounded work | Structural descent, productive fuel, finite trace and worst-case steps. Refuse compilation without a bound. |
+| Memory or stack | Prove address, size and peak live space. Reserve space for refusal. No unchecked grow, allocation or recursion. |
+| Malformed input | Bound the envelope, check lengths before allocation, validate canonical fields and finish decoding exactly. Else BadInput. |
+| Key or share reuse | Check membership and mask. Refuse Duplicate. For the optional one-time mode require affine consumption and a durable fresh reservation or KeyUnavailable. |
+| Revert | Count it as an error. Use a typed result for every reachable invalid command. Exclude unchecked host transfers and external calls. |
+| Gas exhaustion | Count it as an error. Prove all paths fit at the declared entry minimum under the selected schedule. Refuse unproved builds. |
+
+Assume a conforming runtime and declared instruction costs, reserved
+memory and stack, bounded and total host interfaces, intact code and
+state, and enough resources to enter and finish the declared profile.
+Require gas available at entry after transaction and dispatch costs.
+Admit malformed input within the physical envelope. Check even a
+length above the application cap before copying. Reserve the cost of
+a refusal at the largest permitted envelope. Separate absent host
+resources, interruption and insufficient caller gas from completed
+calls. They are failures outside the guarantee. Never classify them
+as typed success or use them to excuse a trap within the profile.
 
 ## 9. Open items
 
-> Write here: one item for each open question. Number the items O1, O2 and
-> so on. Mark each decision as "RULED YYYY-MM-DD (USER): <the ruling>". Mark
-> each fact that a probe found as "Probe-forced".
+The [decision register](docs/PLAN.md#12-s1-questions) gives Q1 to Q14.
+All fourteen scope decisions are RULED 2026-12-13 (USER). A choice of
+experiment leaves the production decision open. These seven items
+group the remaining obligations. Probe-forced identifies a condition
+found during the local checks.
 
-- O1. <question>.
+| Item | Decision and evidence | Still required |
+|---|---|---|
+| O1 | Q10, Q11. Use [finite quotients and both twists](docs/KERNEL.md). Probe-forced gap between Eq and Path. | S2 must check computation, substitution, coherence, univalence and finite admission for every retained row. Supply general proofs for the observers. |
+| O2 | Q7, Q8. Typed refusals, per-entry bounds and one embedded module. Probe-forced overflow, resource failures and unsafe argument conversion. | S2, S6 and S7 must prove source safety, safe erasure, lowering, codec and target equivalence. Fix caps, ABI, memory layout, schedule and gas bounds. |
+| O3 | Q1, Q9. Store signet-lang in SQLite. Probe-forced replay of conversion and proof results. | S3 must implement the [transaction rules](docs/DATABASE.md), test power loss and file transfer, and record separate libSQL and Turso results if tested. |
+| O4 | Q2, Q3. Probe Goldilocks and compare three hashes. The [costs](probe/RESULTS.md#hash-comparison) cover only parts of the proof. | S4 and S8 must fix field and extension, select a hash with evidence, and freeze encodings, constants and vectors. No second hash is approved. |
+| O5 | Q4 to Q6. Stateless knowledge proof first, public record, private presentation and bounded rounds. Probe-forced failure of isolated one-time recovery. | S5 and S8 must establish repeated-use safety, fresh randomness, registration, availability, blindness, unlinkability under stated leakage, threshold and one-more forgery bounds. |
+| O6 | Q12. Check proposals before writing. Produce separate actual-call proofs. The table verifier is only a cost fixture. | S8 and S9 must implement and validate the AIR, masks, prover, verifiers, terminal trust boundary, actual-call binding and aggregate quantum error budget. Measure proof sizes, work and gas. |
+| O7 | Q13, Q14. Test networks first, discovery and funding drafts only. | S10 to S14 must finish the tools, examples, token comparison, dry runs and replay. Obtain separate approval for each external action. |
 
 ## 10. Milestones
 
-> Write here: the content of each milestone, and a dated status line under
-> the current milestone.
+| Requirement | Scope and decision | Evidence and limit | Slices |
+|---|---|---|---|
+| R1 | No run-time error, Q7 | [Host traps](probe/CAPABILITY.md#4-naturals) and local gas controls. Safety remains O2. | S2, S6, S7, S9 |
+| R2 | TinyCC, D18 | [Gate](docs/VALIDATION.md) checks the seed. Future targets need the same host checks. | S0 to S14 |
+| R3 | Cubical kernel, Q10 and Q11 | [Finite tests](probe/RESULTS.md#cubical-and-history-models). O1 remains. | S2 |
+| R4 | Minimum hash-based base, Q2 and Q3 | [Goldilocks](probe/RESULTS.md#executable-and-field) and cost model. O4 remains. | S4, S8 |
+| R5 | Blind threshold signatures, Q4 to Q6 | [Synthetic state model](probe/RESULTS.md#signature-state-machine). O5 remains. | S5, S8 |
+| R6 | Wasm and EVM, Q8 and Q13 | [Packaging and EVM checks](probe/RESULTS.md). O2 and O7 remain. | S6, S7, S9, S13 |
+| R7 | Execution and signature proofs, Q12 | [Statements](docs/PROTOCOL.md#statements-and-verification). O6 remains. | S8, S9 |
+| R8 | Checked database, Q1 and Q9 | [SQLite test](probe/RESULTS.md#database). O3 remains. | S3 |
+| R9 | Agent tools and local drafts, Q14 | [Use table](README.md#when-to-use-signet-lang) and [plan](docs/PLAN.md#9-r9-tools-for-agents). O7 remains. | S10 to S14 |
 
-| Milestone | Content |
-|---|---|
-| M0 | Host probe (`probe/CAPABILITY.md`); the core types construct and check; refusal list; examples and tests |
-| M1 | Core operations |
-| M2 | Queries and reads, or the contract |
-| M3 | Hardening: speed, limits, a checked certificate for the output |
+2026-12-13 Pacific. S0 established the arithmetic sample. S1 records
+the decisions, specification and local evidence. Start S2 with
+[the kernel obligations](docs/KERNEL.md) and the section 8 refusal
+tests. Use [the slice table](docs/PLAN.md#11-slices) for later gates.

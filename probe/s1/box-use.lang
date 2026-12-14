@@ -1,0 +1,11 @@
+-- Input for the separate Box domain.
+def boxed : Box Nat := box Nat 42
+def answer : Nat := unbox boxed
+def testBox : Eq Nat answer 42 := refl
+
+def roundTrip : (n : Nat) -> Nat := fun (n : Nat) => unbox (box Nat n)
+def testRound : (n : Nat) -> Eq Nat (roundTrip n) n := fun (n : Nat) => refl
+def testFlag : Eq Flag (unbox (box Flag flagYes)) flagYes := refl
+
+def orderPrice : (n : Nat) -> Nat := fun (n : Nat) => price (line (ordered 3 (priced 3 n)))
+def testPrice : (n : Nat) -> Eq Nat (orderPrice n) n := fun (n : Nat) => refl

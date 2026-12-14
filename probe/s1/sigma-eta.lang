@@ -1,0 +1,3 @@
+def etaSigma : (s : Sigma (n : Nat) (Eq Nat n 0)) ->
+  Eq (Sigma (n : Nat) (Eq Nat n 0)) (pack (witness s) (payload s)) s :=
+  fun (s : Sigma (n : Nat) (Eq Nat n 0)) => refl

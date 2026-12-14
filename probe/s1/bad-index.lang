@@ -1,0 +1,1 @@
+def other : Lot 4 := makeLot 3 250

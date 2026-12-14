@@ -1,0 +1,1 @@
+def wrongLine : Order 3 := ordered 3 (priced 4 100)

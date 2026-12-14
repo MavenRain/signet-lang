@@ -1,0 +1,2 @@
+def amount : Nat := 41
+def next : Nat := natAdd amount 1

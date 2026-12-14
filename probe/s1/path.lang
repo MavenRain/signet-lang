@@ -1,0 +1,1 @@
+def trivial : Path Nat 1 1 := refl

@@ -1,0 +1,16 @@
+-- Closed and open terms that use the seed syntax.
+def offer : Sigma (i : Nat) (Eq Nat i 12) := pack 12 refl
+def project : Nat := witness offer
+def payProof : Eq Nat (witness offer) 12 := payload offer
+def branch : Lot 3 := makeLot 3 250
+def quote : Nat := lotPrice branch
+def fewer : Nat := natSub 1 2
+def useFold : (n : Nat) -> Nat := fun (n : Nat) => fold (fun (s : Nat) => natAdd s 1) 0 n
+def useUnfold : List Nat := unfold (fun (n : Nat) => some (pair n (natSub n 1))) 2 5
+def observations : Eq (Prod Nat (Prod Nat (List Nat))) (pair fewer (pair (useFold 5) useUnfold)) (pair 0 (pair 5 (cons 5 (cons 4 nil)))) := refl
+def sameFlag : Eq Flag (natLe 1 2) flagYes := refl
+def castFlag : (P : (f : Flag) -> Type 0) -> P (natLe 1 2) -> P flagYes :=
+  fun (P : (f : Flag) -> Type 0) (v : P (natLe 1 2)) => transport P sameFlag v
+def liftFlag : Eq Nat (flagIf (natLe 1 2) 9 4) (flagIf flagYes 9 4) :=
+  cong (fun (f : Flag) => flagIf f 9 4) sameFlag
+def castNat : Lot 12 := transport (fun (n : Nat) => Lot n) (trans (symm payProof) payProof) (makeLot 12 10)

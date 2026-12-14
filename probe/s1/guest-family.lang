@@ -1,0 +1,4 @@
+family Box (A : Type 0) := box (unbox : A)
+
+family UnitPrice (size : Nat) := priced (price : Nat)
+family Order (quantity : Nat) := ordered (line : UnitPrice quantity)

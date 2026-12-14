@@ -1,4 +1,4 @@
-# Working on signet-lang at S0
+# Working on signet-lang after S1
 
 Start with the [use table](README.md#when-to-use-signet-lang). Only
 the [arithmetic sample](domain/domain.lang) runs. Do not use private
@@ -32,8 +32,10 @@ Write the law or refusal first. Check the expected failure, implement
 the change and rerun the check. Keep every assertion. Group related
 observations with the same inputs and assumptions in a single outer
 `Path` over a compound type. Write new tests in the language under test.
-Use errand-lang for new scripts. For errand-lang or payoff-lang use
-that language's `build/langc check --json` before and after the change.
+Use errand-lang for optional local scripts. For errand-lang scripts,
+run errand-lang's `langc check --json` from PATH (matching
+[probe/RESULTS.md](probe/RESULTS.md), distinct from signet-lang's local
+`build/langc`) before and after the change.
 
 Run `make check` before handoff. Keep logs and build files out of Git.
 Stage only the requested work. Sign off approved commits. Ask before
@@ -41,10 +43,16 @@ new publication, deployments, funding actions or service listings.
 
 ## Planned work
 
-See the [slices](docs/PLAN.md#11-slices). S1 settles the open questions
-and fills the specification and probes. S2 to S5 cover the kernel,
-database, base types and signatures. S6 to S9 add the executable,
+See the [slices](docs/PLAN.md#11-slices). Read the [S1 decisions](docs/PLAN.md#12-s1-questions)
+and the [open items](SPEC.md#9-open-items). Use the
+[specification](SPEC.md), [host checks](probe/CAPABILITY.md) and
+[local fixtures](probe/RESULTS.md#replay). Run the optional probe driver
+in an empty directory. Its proof flags and cost model are fixtures.
+S2 to S5 cover the kernel, database, base types and signatures.
+S6 to S9 add the executable,
 contract and proofs. The formatter, JSON checks, Skill and MCP server
-come in S10 and S11. Use only the commands above for S0.
+come in S10 and S11. Start S2 with [the computation obligations](docs/KERNEL.md#computation-still-to-prove)
+and the [safety rules](SPEC.md#8-host-and-target). Keep examples that must
+trap in the seed separate from tests for refusal by the new checker.
 
 Support [MavenRain on GitHub Sponsors](https://github.com/sponsors/MavenRain).

@@ -1,0 +1,3 @@
+def allEta : (P : (n : Nat) -> Type 0) -> (s : Sigma (n : Nat) (P n)) ->
+  Eq (Sigma (n : Nat) (P n)) (pack (witness s) (payload s)) s :=
+  fun (P : (n : Nat) -> Type 0) (s : Sigma (n : Nat) (P n)) => refl
