@@ -5,6 +5,9 @@
    are equal (front/eval.c). The checker writes core terms (front/core.h). */
 #include "front/check.h"
 #include "kernel/kernel.h"
+#ifdef SIGNET_EDITOR
+#include "editor/revision.h"
+#endif
 
 #include <string.h>
 
@@ -1133,6 +1136,16 @@ static const Core *eta(Checker *c, const Term *whole, const Value *hint, const V
   return check_lam(c, lam, hint, type);
 }
 
+#ifdef SIGNET_EDITOR
+/* Attach the type to the elaborated node before the local scope ends.
+   A failed speculative inference leaves no reachable record. */
+static int remember(Checker *c, const Core *k, const Value *ty) {
+  if (!k || !ty) return 0;
+  if (!k->inferred) ((Core *)k)->inferred = quote_value(c->m, c->level, ty);
+  return k->inferred != NULL;
+}
+#endif
+
 /* Applies K of type TY to ARGS, one by one. */
 static const Core *apply_rest(Checker *c, const Core *k, const Value *ty, const Term *const *args, uint32_t argc, const Value *hint, const Value **type) {
   uint32_t i;
@@ -1140,6 +1153,9 @@ static const Core *apply_rest(Checker *c, const Core *k, const Value *ty, const 
     const Core *a;
     if (ty == NULL || ty->kind != VAL_PI)
       return nul(FAIL(c, "TYPE_NOT_FUNCTION", "a term of type %s is applied to an argument", show(c, ty)));
+#ifdef SIGNET_EDITOR
+    if (!remember(c, k, ty)) return NULL;
+#endif
     a = check(c, args[i], ty->dom);
     ty = closure_apply(c->m, ty, here(c, a));
     k = core_app(c, k, a);
@@ -1299,6 +1315,10 @@ static const Core *elab(Checker *c, const Term *t, const Value *hint, const Valu
   c->depth++;
   k = elab_inner(c, t, hint, type);
   c->depth--;
+#ifdef SIGNET_EDITOR
+  if (k && !remember(c, k, *type)) return NULL;
+  if (k && t->type_role && (*type)->kind == VAL_UNIV) *t->type_role = 1;
+#endif
   return k;
 }
 
@@ -1421,10 +1441,27 @@ static int check_family(Checker *c, const Decl *d) {
 static int check_def(Checker *c, const Decl *d) {
   Machine *m = c->m;
   uint64_t level = 0;
-  const Core *t = check_type(c, d->type, &level);
-  const Value *tv = here(c, t);
-  const Core *body = check(c, d->body, tv);
+  const Core *t, *body;
+  const Value *tv;
   DefInfo *info = &m->defs[m->def_count];
+#ifdef SIGNET_EDITOR
+  if (d->origin == ORIGIN_PROGRAM && !d->type) {
+    body = infer(c, d->body, &tv);
+    if (!body || !tv) return 0;
+    if (tv->kind == VAL_UNIV && tv->nat >= UNIVERSE_MAX)
+      return FAIL(c, "TYPE_UNIVERSE", "inferred type exceeds the level limit");
+    t = quote_value(m, 0, tv);
+    if (!t) return 0;
+  } else
+#endif
+  {
+    t = check_type(c, d->type, &level);
+    tv = here(c, t);
+#ifdef SIGNET_EDITOR
+    m->current_type = tv;
+#endif
+    body = check(c, d->body, tv);
+  }
   if (body == NULL)
     return 0;
   info->name = d->name;
@@ -1451,8 +1488,25 @@ static int check_decl(Checker *c, const Decl *d) {
     if (!kernel_check(c->m, d, &value.body)) return 0;
     return !value.body || check_def(c, &value);
   }
+#ifdef SIGNET_EDITOR
+  if (d->origin == ORIGIN_PROGRAM && c->decls->revision) {
+    if (substitute_words(c->decls->revision, c->m, d, c->decl_index)) return 1;
+    if (c->m->diag->set) return 0;
+  }
+#endif
   return d->kind == DECL_FAMILY ? check_family(c, d) : check_def(c, d);
 }
+
+#ifdef SIGNET_EDITOR
+const Core *scalar_query(Machine *m, const Term *type) {
+  DeclList empty = {0};
+  Checker c = {.m = m, .decls = &empty, .self = NO_FAMILY};
+  uint64_t level = 0;
+  const Core *k = check_type(&c, type, &level);
+  const Value *t = k ? here(&c, k) : NULL;
+  return t ? quote_value(m, 0, t) : NULL;
+}
+#endif
 
 int elaborate_program(Arena *arena, const DeclList *decls, Machine *m, Diag *diag) {
   Checker c;
@@ -1482,11 +1536,20 @@ int elaborate_program(Arena *arena, const DeclList *decls, Machine *m, Diag *dia
     c.level = 0;
     c.depth = 0;
     c.self = NO_FAMILY;
+    m->fuel = EVAL_FUEL_STEPS;
     m->def = decls->items[i].name;
+#ifdef SIGNET_EDITOR
+    m->current_type = NULL;
+    m->current_decl = &decls->items[i];
+#endif
     if (!check_decl(&c, &decls->items[i]))
       return 0;
   }
   m->def = NULL;
+#ifdef SIGNET_EDITOR
+  m->current_type = NULL;
+  m->current_decl = NULL;
+#endif
   return 1;
 }
 

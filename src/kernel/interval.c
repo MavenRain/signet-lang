@@ -148,5 +148,8 @@ int read_dim(Kernel *k, const Term *t, Dim *out) {
   ++k->depth;
   ok = dimension(k, t, out);
   --k->depth;
+#ifdef SIGNET_EDITOR
+  if (ok) return record_judgment(k, t, J_DIM, out);
+#endif
   return ok;
 }

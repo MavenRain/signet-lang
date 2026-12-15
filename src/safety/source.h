@@ -12,6 +12,12 @@ typedef struct {
   uint64_t low, high;
 } Range;
 
+struct IrRecord {
+  const char *name;
+  size_t size;
+  uint64_t words[];
+};
+
 typedef struct SourceProof {
   const char *name;
   Entry entry;

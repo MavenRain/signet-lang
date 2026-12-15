@@ -2,8 +2,10 @@
 
 [Design lines 28 to 40](../design/DESIGN.md#L28) and Q1 require checked
 signet-lang definitions. Use SQLite built with TinyCC under Q9.
-This is the S3 contract. The [database probe](../probe/RESULTS.md#database)
-checks engine behavior and a small editor model.
+This is the S3 contract. The [editor guide](EDITOR.md) gives the build,
+commands and limits. The [S3 gate](VALIDATION.md#s3-gate) uses the
+source checker. The [S1 database probe](../probe/RESULTS.md#database)
+uses symbolic keys and a supplied graph for comparison.
 
 ## Identity and storage
 

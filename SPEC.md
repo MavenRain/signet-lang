@@ -1,6 +1,6 @@
 # signet-lang specification
 
-S2, 2026-12-14 Pacific. This specification sets acceptance conditions.
+S3, 2026-12-14 Pacific. This specification sets acceptance conditions.
 The [status](docs/STATUS.md) lists the features that work today.
 
 ## 1. Purpose
@@ -257,7 +257,7 @@ found during the local checks.
 |---|---|---|
 | O1 | Q10, Q11. S2 checks [computation](docs/COMPUTATION.md), [F1 to F15](docs/ADMISSION.md) and [histories](docs/HISTORY.md) in a bounded fragment. | Repeat admission and prove the observation and substitution laws for each new sort and observer. Refuse unsupported families and unbounded data. |
 | O2 | Q7, Q8. S2 checks [source safety, erasure and local lowering bounds](docs/SAFETY.md). The kit overflow is refused. | S6 and S7 must prove codec and target equivalence. Fix the final caps, ABI, memory layout, schedule and gas bounds. Include every proof and refusal path. |
-| O3 | Q1, Q9. Store signet-lang in SQLite. Probe-forced replay of conversion and proof results. | S3 must implement the [transaction rules](docs/DATABASE.md), test power loss and file transfer, and record separate libSQL and Turso results if tested. |
+| O3 | Q1, Q9. The [editor](docs/EDITOR.md) implements the [transaction rules](docs/DATABASE.md). A process exit and a closed copy passed on one system. | Test power loss and transfer to a second system. Check any profile migration. Require separate tests for libSQL or Turso. |
 | O4 | Q2, Q3. Probe Goldilocks and compare three hashes. The [costs](probe/RESULTS.md#hash-comparison) cover only parts of the proof. | S4 and S8 must fix field and extension, select a hash with evidence, and freeze encodings, constants and vectors. No second hash is approved. |
 | O5 | Q4 to Q6. Stateless knowledge proof first, public record, private presentation and bounded rounds. Probe-forced failure of isolated one-time recovery. | S5 and S8 must establish repeated-use safety, fresh randomness, registration, availability, blindness, unlinkability under stated leakage, threshold and one-more forgery bounds. |
 | O6 | Q12. Check proposals before writing. Produce separate actual-call proofs. The table verifier is only a cost fixture. | S8 and S9 must implement and validate the AIR, masks, prover, verifiers, terminal trust boundary, actual-call binding and aggregate quantum error budget. Measure proof sizes, work and gas. |
@@ -268,13 +268,13 @@ found during the local checks.
 | Requirement | Scope and decision | Evidence and limit | Slices |
 |---|---|---|---|
 | R1 | No run-time error, Q7 | [Local evidence](docs/SAFETY.md) and [seed traps](probe/CAPABILITY.md#4-naturals). Target safety remains O2. | S2, S6, S7, S9 |
-| R2 | TinyCC, D18 | [Gate](docs/VALIDATION.md) checks S2 and the kit. Future targets need the same host checks. | S0 to S14 |
+| R2 | TinyCC, D18 | [Gate](docs/VALIDATION.md) checks S2, S3 and the kit. Future targets need the same host checks. | S0 to S14 |
 | R3 | Cubical kernel, Q10 and Q11 | [Kernel rules](docs/KERNEL.md) and [admission limits](docs/ADMISSION.md#limits-of-the-judgment). Apply O1 at each extension. | S2 |
 | R4 | Minimum hash-based base, Q2 and Q3 | [Goldilocks](probe/RESULTS.md#executable-and-field) and cost model. O4 remains. | S4, S8 |
 | R5 | Blind threshold signatures, Q4 to Q6 | [Synthetic state model](probe/RESULTS.md#signature-state-machine). O5 remains. | S5, S8 |
 | R6 | Wasm and EVM, Q8 and Q13 | [Packaging and EVM checks](probe/RESULTS.md). O2 and O7 remain. | S6, S7, S9, S13 |
 | R7 | Execution and signature proofs, Q12 | [Statements](docs/PROTOCOL.md#statements-and-verification). O6 remains. | S8, S9 |
-| R8 | Checked database, Q1 and Q9 | [SQLite test](probe/RESULTS.md#database). O3 remains. | S3 |
+| R8 | Checked database, Q1 and Q9 | [Editor tests](docs/VALIDATION.md#s3-gate) and [S1 comparison](probe/RESULTS.md#database). O3 remains. | S3 |
 | R9 | Agent tools and local drafts, Q14 | [Use table](README.md#when-to-use-signet-lang) and [plan](docs/PLAN.md#9-r9-tools-for-agents). O7 remains. | S10 to S14 |
 
 S0 established the arithmetic sample. S1 records the decisions,

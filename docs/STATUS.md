@@ -1,13 +1,17 @@
 # signet-lang status
 
-S2 adds the cubical kernel, finite presentations, two directions
-of observation and a source safety check. Start with the
-[sample commands](../README.md#try-the-sample). The
+S3 adds a local SQLite editor for checked definitions. Start with
+the [compiler sample](../README.md#try-the-sample) or the
+[editor sample](EDITOR.md#try-an-edit). The
 [specification](../SPEC.md) and [decisions](PLAN.md#12-s1-questions)
 also describe work for later slices.
 
 ## What works
 
+- Store a checked program. Query its types, signatures, callers and
+  dependents. Rename a definition or submit changes and repairs in
+  one edit. The [editor tests](VALIDATION.md#s3-gate) cover a failed
+  proof, writer conflicts, recovery and a one-file copy.
 - Check [paired dimensions, faces and systems](COMPUTATION.md).
   Use dependent paths, composition, filling, Glue and computational
   univalence for small sets. Form local set quotients and truncate
@@ -36,13 +40,18 @@ fragment. Only checked scalar observations and scalar functions run.
 The Wasm module needs a runner. The kit tests keep their old behavior
 under a separate test adapter.
 
-The checked codebase database, signature base, signing protocol,
-standalone executable, contract and execution proofs are future work.
+The [editor profile](EDITOR.md) uses one local hash suite. It has
+one tested host. Transfer to a second system, power loss, libSQL and
+Turso remain open. Never store keys or private signing data.
+
+The signature base, signing protocol, standalone executable, contract
+and execution proofs are future work.
 Local result checks do not establish actual-call verification.
 No gas limit, live chain or deployment has approval here.
 
 ## Next step
 
-S3 concerns the [checked codebase database](DATABASE.md).
+S4 covers the field, hash, digest, Merkle paths and commitment.
+See the [protocol](PROTOCOL.md) and [slices](PLAN.md#11-slices).
 Keep the [open items](../SPEC.md#9-open-items)
 until their acceptance checks pass.

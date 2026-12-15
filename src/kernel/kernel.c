@@ -65,9 +65,21 @@ int kernel_name(const Machine *m, const char *name) {
   return 0;
 }
 
+int kernel_form_name(const char *name) {
+  static const char *const forms[] = {
+    "graded", "steps", "yield", "halt", "sorts", "sortOf", "cells", "cell",
+    "inputs", "rows", "observations", "observe", "images", "operands",
+    "letters", "tokens", "readout"
+  };
+  size_t i;
+  for (i = 0; i < sizeof forms / sizeof *forms; ++i)
+    if (!strcmp(name, forms[i])) return 1;
+  return 0;
+}
+
 static int fresh(Kernel *k, const char *name, const char *const *axes) {
   static const char *const forms[] = {
-    "pure", "map", "bind", "graded", "steps", "yield", "halt"
+    "pure", "map", "bind"
   };
   size_t i;
   const Local *l;
@@ -82,6 +94,8 @@ static int fresh(Kernel *k, const char *name, const char *const *axes) {
     return KFAIL(k, "BINDER_SCOPE", "use a fresh binder in place of %s", name);
   for (i = 0; i < sizeof forms / sizeof *forms; ++i)
     if (!strcmp(name, forms[i])) return KFAIL(k, "BINDER_SCOPE", "%s is a cell form", name);
+  if (kernel_form_name(name))
+    return KFAIL(k, "BINDER_SCOPE", "%s is a kernel form", name);
   return 1;
 }
 
@@ -102,19 +116,23 @@ static int contains_static(const Machine *m, const Term *t) {
   return t->kind == TERM_VAR && kernel_name(m, t->name);
 }
 
+int kernel_type_form(const Machine *m, const Term *type) {
+  const Term *result = type;
+  if (!type) return 0;
+  while (result->kind == TERM_PI) result = result->right;
+  return named(head(result), "Path") || named(head(result), "PathP")
+      || (type->kind == TERM_PI && named(type->left, "I"))
+      || (finite_form(type) && contains_static(m, type)) || static_head(m, type);
+}
+
 int kernel_handles(const Machine *m, const Decl *d) {
-  const Term *result = d->type;
-  while (result && result->kind == TERM_PI) result = result->right;
-  if (result && d->body && (named(head(result), "Path") || named(head(result), "PathP")))
-    return 1;
-  return d->type && d->body && ((d->type->kind == TERM_PI && named(d->type->left, "I"))
+  return d->type && d->body && (kernel_type_form(m, d->type)
       || (d->type->kind == TERM_UNIV && finite_form(d->body))
-      || (finite_form(d->type) && contains_static(m, d->type))
       || (d->type->kind == TERM_VAR && word_head(m, head(d->body))
           && contains_static(m, d->body))
       || ((named(head(d->body), "payload") || named(head(d->body), "witness"))
           && d->body->kind == TERM_APP && static_head(m, d->body->right))
-      || static_head(m, d->type) || static_head(m, d->body));
+      || static_head(m, d->body));
 }
 
 const Static *lookup(Kernel *k, const Term *t) {
@@ -247,7 +265,13 @@ int kernel_check(Machine *m, const Decl *d, const Term **word) {
     k->work = KERNEL_WORK;
   }
   s = kalloc(k, sizeof *s);
+#ifdef SIGNET_EDITOR
+  k->checking = s;
+#endif
   if (!s || !judgment(k, d->type, d->body, s)) return 0;
+#ifdef SIGNET_EDITOR
+  k->checking = NULL;
+#endif
   sort = s->kind == STATIC_CUBE ? word_sort(m, d->type) : NULL;
   if (m->diag->set) return 0;
   if (sort) {

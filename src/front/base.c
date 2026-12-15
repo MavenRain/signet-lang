@@ -66,10 +66,12 @@ void diag_init(Diag *diag) {
 }
 
 int diag_fail(Diag *diag, const char *code, const char *def, const char *fmt, ...) {
+  int n;
   if (diag->set) return 0;
   diag->set = 1;
   diag->code = code;
-  snprintf(diag->def, sizeof diag->def, "%s", def == NULL ? "-" : def);
+  n = snprintf(diag->def, sizeof diag->def, "%s", def == NULL ? "-" : def);
+  diag->def_truncated = def != NULL && (n < 0 || (size_t)n >= sizeof diag->def);
   va_list args;
   va_start(args, fmt);
   vsnprintf(diag->msg, sizeof diag->msg, fmt, args);

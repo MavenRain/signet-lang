@@ -1,5 +1,58 @@
 # Validation
 
+## S3 gate
+
+Start with a fresh tree. Prepare the [read-only inputs](EDITOR.md#build-the-editor).
+Use the [pinned tools](../PIN). On macOS run each command separately.
+
+```text
+python3 -P probe/guard.py --rss-mb 3600 --timeout 600 -- make -B check SQLITE_DIR=../sqlite
+python3 -P probe/guard.py --rss-mb 3600 --timeout 480 -- make check-editor-sanitize SQLITE_DIR=../sqlite
+```
+
+Require an exit verdict and exit status 0 for each command. With
+`SQLITE_DIR` the first command includes the compiler, kit and full
+`check-s3` tests. Without it, `make check` runs only the identity
+part of S3 in addition to the compiler and kit. The kit adapter has
+no role in the editor. TinyCC builds the editor and SQLite. Clang
+also checks the source with warnings as errors. The second command
+uses a separate Clang build. It runs the address and undefined
+behavior checks on the editor, identity and storage tests. The
+SQLite amalgamation uses the address check.
+
+| Test | Required result |
+|---|---|
+| [Identity](../test/s3/identity.c) | Preserve alpha renaming. Detect changes of scope, order, kind and term. Check hash vectors, truncation and damaged trees. Rebuild the 65 programs and independently check their 662 signature queries. |
+| Memory | Deny each arena growth in turn on these programs. Expect `OOM` from source and from stored bytes. Check that both paths retain the diagnostic. |
+| [Storage](../test/s3/storage.c) | Reopen all programs. Compare hashes, type bytes, dependencies, verdicts and visible heads. Reject the 320 S2 refusal cases with the original codes. Store none of them. |
+| Queries | Check paths, alias routes, repeated uses, signature normal forms, history and pagination. Reject a changed namespace, kind, key, limit, offset or snapshot. Check two copies that rename the same definition differently at the same version. |
+| Edits | Compare incremental changes with full source checks. Test all five [amount files](../probe/s1/before.lang), partial submissions, missing repairs and a dependent type that changes after normalization. |
+| Obligations | Refuse stale proofs, bad range, carry, zero divisor, finite admission, fold bound and command result. Show the old graph and heads on failure. |
+| Damage | Reject injected CODE and TYPE collisions. Refuse 11 damaged files on a cached edit, a reader and a fresh open. Include changed checker and profile values, missing evidence, broken foreign keys and a missing index. |
+| Atomicity | Hold a reader, block a writer and a commit, race a second writer, force a full file, and try edit 257. Reject incomplete publication. |
+| Recovery | Exit a child after a cache flush before commit. Retain the journal and restore the old graph. Exit a second child after commit. Reconcile its ID after reopen. |
+| Transfer | Close the handles, copy one file and open it alone in a new directory. Compare all four queries, a continuation and a historical object. |
+| [Command line](../test/s3/cli.c) | Check the executable in 41 separate processes, including refusals, output fields, detail keys, pre-open argument validation and exit codes. Also run the full suite against `build/signet-db-san` in the sanitizer gate. |
+| Two builds | Run `make check-editor-cross SQLITE_DIR=../sqlite` as part of the sanitizer gate. In 31 processes compare TinyCC and Clang receipts. Open and edit each other's files. Compare all four queries and history. |
+
+On arm64 Darwin the full TinyCC gate with the memory tests took
+86.804 s. The guard reported 747.1 MiB sampled and 746.5 MiB child
+peak. A Clang sanitizer run with both builds, the 41-process CLI
+suite and the memory tests took 143.811 s with 1262.8 MiB sampled
+and 1262.2 MiB child peak. The editor gave 533 source and 500 stored
+arena refusals. The 65-program file had 662 members, 627 objects,
+1292 edges and 7416 verdicts in 2273 pages of 4096 bytes. Both a
+2-caller and a 1002-caller rename changed one row. Each used 33
+statements, 1118 SQLite VM steps and 210 scan steps on an open,
+checked handle. The times were 0.017648 and 0.011008 s. The two busy
+attempts took 0.096296 and 0.099728 s with an 80 ms SQLite wait
+setting. These times include other work.
+
+The interrupted write left a 62976-byte journal. The transfer test
+copied 98304 bytes. These tests cover process exit and one host.
+Device power loss, other systems, libSQL and Turso remain open.
+See [the format and limits](STORAGE.md).
+
 ## S2 gate
 
 Use `make check` in a fresh tree. On macOS the supplied guard can
@@ -24,6 +77,7 @@ warnings as errors, including `-Wswitch-enum`.
 
 The S2 tests on arm64 Darwin used the [pinned tools](../PIN).
 There were 65 accepted files, 320 expected refusals and zero errors.
+There were 321 arena refusals and 21 checked evidence entries.
 The interval test checked the six masks and 216 substitution triples.
 The history test compared 17,488 readings of 1,093 words. It detected
 2,736 errors in the deliberately wrong reverse scan. The signer test

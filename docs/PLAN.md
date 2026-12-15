@@ -6,12 +6,12 @@ sign without learning the release contents? Can a contract check the
 two approvals without holding a signing key? These questions give us
 one example to use from the checker through both targets.
 
-**S2 checks proofs and runs scalar entries.** See [status](STATUS.md) and
+**S3 stores checked definitions in SQLite.** See [status](STATUS.md) and
 [validation](VALIDATION.md). The [design](../design/DESIGN.md) contains
 the original request and the answers of 2026-12-13. It controls the
 choice of core types and operations. The [specification](../SPEC.md)
 maps R1 to R9 to decisions, limits and [local probes](../probe/RESULTS.md).
-Start S3 with [the database rules](DATABASE.md).
+See the [editor guide](EDITOR.md). Start S4 with the [protocol](PROTOCOL.md).
 
 ## 1. Settled choices
 
@@ -352,7 +352,7 @@ until the user requests a commit. Sign off each approved commit.
 | S0 | TinyCC Wasm seed and plan | Byte comparison, sample gate and public file review. |
 | S1 | Decisions, specification and local probes | [Q1 to Q14](#12-s1-questions), [host limits](../probe/CAPABILITY.md), [former table](../formers/tcc-wasm.md#signet-lang-admission) and [open items](../SPEC.md#9-open-items). |
 | S2 | Cubical kernel, twisted interval, finite quotients and safety checker | [Reduction and observation laws](KERNEL.md), [rejected traps and formers](VALIDATION.md#s2-gate) and [source bounds](SAFETY.md). |
-| S3 | Portable codebase database | Identity, query, update, rollback and recovery checks. |
+| S3 | Portable codebase database | [Local checks](VALIDATION.md#s3-gate) of identity, query, update, rollback, recovery and transfer. A second system remains open. |
 | S4 | Field, hash, digest, Merkle paths and commitment | Vectors, invalid encodings and boundary cases. |
 | S5 | Keys, partial signatures, blind request, combine and verify | Path laws for distinct signers, key use, binding, abort and retry. |
 | S6 | T1 executable | Compare Wasm and evaluator results with the same inputs. |

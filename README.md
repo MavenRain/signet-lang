@@ -11,13 +11,16 @@ assumptions for signatures and zero-knowledge proofs of execution.
 **The compiler checks proofs and runs a bounded scalar language.**
 It can check paths, finite data and observations of signer histories.
 It can emit local Wasm for values and functions on 64-bit words and
-flags. It cannot yet sign or verify an artifact.
+flags. A separate [local editor](docs/EDITOR.md) stores checked
+definitions in one SQLite file. The language cannot yet sign or
+verify an artifact.
 
 ## When to use signet-lang
 
 | Task | What to use today |
 |---|---|
 | Compare an evaluator with compiled Wasm | Run the sample below. |
+| Find callers or change a definition and check its proofs | Use the [SQLite editor](docs/EDITOR.md#try-an-edit). |
 | Check transport through a change of type | Use the [univalence example](test/s2/ua.lang) and [kernel rules](docs/COMPUTATION.md). |
 | Check a user data type | Start with a [finite signature](test/s2/signature.lang) and the [admission rules](docs/ADMISSION.md). |
 | Check distinct signers, retries or failure results | See [histories](docs/HISTORY.md), [local requests](docs/SAFETY.md#local-request-format) and [protocol rules](docs/PROTOCOL.md#total-transitions). |
@@ -28,7 +31,7 @@ flags. It cannot yet sign or verify an artifact.
 ## Try the sample
 
 Use a shell at the repository root. The build needs Make and TinyCC.
-The Wasm runner uses Node.js. The full gate also uses Clang, WABT
+The Wasm runner uses Node.js. The compiler gate also uses Clang, WABT
 (`wasm-validate` and `wasm-objdump`), ripgrep and the kit's shell
 utilities. See [PIN](PIN) for the tested versions.
 
@@ -48,6 +51,11 @@ a refusal. The old `addPrice` takes two unrestricted words. Adding
 one to the maximum word would overflow. The checker reports
 `SAFETY_RANGE` before emission. The [gate](docs/VALIDATION.md)
 retains the original trap test in a separate kit comparison.
+
+To include storage, recovery and transfer in the gate, supply the
+[pinned SQLite files](docs/EDITOR.md#build-the-editor). Run
+`make check SQLITE_DIR=../sqlite`. The compiler and the editor use
+the same source checker. Only the editor links SQLite.
 
 ## Read further
 

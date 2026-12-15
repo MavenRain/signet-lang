@@ -101,6 +101,9 @@ const CType *read_type(Kernel *k, const Term *t) {
   ++k->depth;
   r = form(k, t);
   --k->depth;
+#ifdef SIGNET_EDITOR
+  if (r && !record_judgment(k, t, J_FORM, r)) return NULL;
+#endif
   return r;
 }
 
@@ -264,5 +267,8 @@ const Cube *check_cube(Kernel *k, const Term *t, const CType *expected) {
     KFAIL(k, "CUBE_TYPE", "wrong fiber at %d:%d", t->line, t->col);
     return NULL;
   }
+#ifdef SIGNET_EDITOR
+  if (c && !record_judgment(k, t, J_CUBE, c->type)) return NULL;
+#endif
   return c;
 }

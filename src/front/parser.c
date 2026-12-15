@@ -373,6 +373,12 @@ static int parse_def(Parser *p, Decl *d) {
   d->name = take_name(p, "a definition name");
   if (d->name == NULL) return 0;
   p->def = d->name;
+#ifdef SIGNET_EDITOR
+  if (d->origin == ORIGIN_PROGRAM && eat(p, TOK_DEFINE)) {
+    d->body = parse_term(p);
+    return d->body != NULL;
+  }
+#endif
   if (!expect(p, TOK_COLON, "':'")) return 0;
   d->type = parse_term(p);
   if (d->type == NULL || !expect(p, TOK_DEFINE, "':='")) return 0;
@@ -464,3 +470,16 @@ int parse_source(Arena *arena, const char *source, Origin origin, const TokenLis
   list->cap = cap;
   return 1;
 }
+
+#ifdef SIGNET_EDITOR
+const Term *parse_query_type(Arena *a, const char *text, size_t n, Diag *d) {
+  TokenList toks;
+  const Term *type;
+  Parser p = {.arena = a, .diag = d, .source = "type", .origin = ORIGIN_PROGRAM};
+  if (!lex_source(a, p.source, text, n, &toks, d)) return NULL;
+  p.toks = toks.items;
+  p.count = toks.count;
+  type = parse_term(&p);
+  return type && expect(&p, TOK_EOF, "end of type") ? type : NULL;
+}
+#endif

@@ -5,6 +5,14 @@
 
 #define GRADE_MAX 64u
 
+/* A node records the domain at this assignment. Leaves keep the
+   checked cube with its type and boundaries, including higher paths. */
+typedef struct Instance {
+  const Code *sort;
+  struct Instance *cases;
+  const Cube *result;
+} Instance;
+
 typedef struct Presentation {
   const Code *sort;
   unsigned bound;

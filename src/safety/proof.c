@@ -268,12 +268,6 @@ static int derive(const IrFunc *fn, const SourceProof *src, int candidate,
 /* Ranges can coincide for different computations. Retain the exact
    structure after cleaning, independently of the candidate's pointers.
    Only visit a tree that has already passed shape and range checks. */
-struct IrRecord {
-  const char *name;
-  size_t size;
-  uint64_t words[];
-};
-
 typedef struct {
   size_t size, pos;
   uint64_t *write;

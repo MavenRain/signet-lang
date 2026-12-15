@@ -175,14 +175,6 @@ static int parameter(Kernel *k, const Term *lam, const Code *sort) {
   return binder_ok(k, lam->name);
 }
 
-/* A node records the domain at this assignment. Leaves keep the
-   checked cube with its type and boundaries, including higher paths. */
-typedef struct Instance {
-  const Code *sort;
-  struct Instance *cases;
-  const Cube *result;
-} Instance;
-
 typedef struct {
   const char *type[DIM_MAX], *term[DIM_MAX];
 } Axes;

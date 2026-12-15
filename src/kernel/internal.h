@@ -19,6 +19,9 @@ typedef struct Local {
 
 typedef struct Kernel {
   Machine *m;
+#ifdef SIGNET_EDITOR
+  Static *checking;
+#endif
   const Static *defs;
   const Local *locals;
   const struct Code *codes;
@@ -57,6 +60,9 @@ typedef enum {
 } StaticKind;
 
 struct Static {
+#ifdef SIGNET_EDITOR
+  struct Judgment *judgments;
+#endif
   const Decl *decl;
   const Static *prev;
   StaticKind kind;
@@ -73,6 +79,12 @@ struct Static {
   const struct WordReply *reply;
   unsigned slot;
 };
+
+#ifdef SIGNET_EDITOR
+/* Keep only successful judgments, in a private checker arena. */
+enum { J_DIM = 1, J_FACE, J_FORM, J_CUBE };
+int record_judgment(Kernel *k, const Term *t, unsigned kind, const void *value);
+#endif
 
 Dim endpoint(int one);
 int substitute(Kernel *k, Dim src, unsigned n, const Dim *images, Dim *out);

@@ -1,4 +1,4 @@
-# Working on signet-lang after S2
+# Working on signet-lang after S3
 
 Start with the [use table](README.md#when-to-use-signet-lang) and
 the [local safety profile](docs/SAFETY.md). Do not use private
@@ -19,7 +19,9 @@ language. See [PIN](PIN) and the [sample](README.md#try-the-sample).
 | `build/langc build test/s2/word.lang -o build/sample.wasm` | The compiler writes a Wasm module. |
 | `node test/run-wasm.mjs build/sample.wasm answer` | The export prints `42`. |
 | `build/langc check examples/entries.lang` | The checker refuses possible overflow with `SAFETY_RANGE`. |
-| `make check` | S2 checks and the separate kit gate exit with status 0. |
+| `make check` | The compiler, identity tests and separate kit gate exit with status 0. |
+| `make editor SQLITE_DIR=../sqlite` | TinyCC builds `build/signet-db` with the [pinned files](docs/EDITOR.md#build-the-editor). |
+| `make check SQLITE_DIR=../sqlite` | The full gate also tests the editor, recovery and transfer. |
 
 Keep the expected seed traps in the kit tests. Do not use the kit
 adapter for a checked build. Add cases to the S2 acceptance and
@@ -39,7 +41,8 @@ run errand-lang's `langc check --json` from PATH (matching
 [probe/RESULTS.md](probe/RESULTS.md), distinct from signet-lang's local
 `build/langc`) before and after the change.
 
-Run `make check` before handoff. Keep logs and build files out of Git.
+Run the full gate before handoff. Keep logs, database files and build
+files out of Git. Use a fresh local directory for each editor test.
 Stage only the requested work. Sign off approved commits. Ask before
 new publication, deployments, funding actions or service listings.
 
@@ -50,11 +53,11 @@ and the [open items](SPEC.md#9-open-items). Use the
 [specification](SPEC.md), [host checks](probe/CAPABILITY.md) and
 [local fixtures](probe/RESULTS.md#replay). Run the optional probe driver
 in an empty directory against the S1 export. Its proof flags and
-cost model are fixtures. S3 to S5 cover the database, base types
-and signatures. S6 to S9 add the executable, contract and proofs.
+cost model are fixtures. S4 and S5 cover base types and signatures.
+S6 to S9 add the executable, contract and proofs.
 The formatter, JSON checks, Skill and MCP server
-come in S10 and S11. For S3 use [the database plan](docs/DATABASE.md)
-and preserve the [safety rules](SPEC.md#8-host-and-target). Keep examples that must
+come in S10 and S11. Preserve the [database rules](docs/DATABASE.md)
+and [safety rules](SPEC.md#8-host-and-target). Keep examples that must
 trap in the seed separate from tests for refusal by the new checker.
 
 Support [MavenRain on GitHub Sponsors](https://github.com/sponsors/MavenRain).

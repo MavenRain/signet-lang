@@ -21,6 +21,82 @@ HEADERS = $(wildcard src/*.h src/front/*.h src/kernel/*.h src/safety/*.h)
 
 build: build/langc build/fronttool
 
+EDITOR = $(wildcard src/editor/*.c)
+EDITOR_HEADERS = $(wildcard src/editor/*.h)
+
+.PHONY: identity
+identity: build/identity
+	build/identity
+
+build/identity: test/s3/identity.c $(FRONT) $(HEADERS) $(EDITOR) $(EDITOR_HEADERS) build/domain.c
+	$(TCC) $(CFLAGS) -DSIGNET_EDITOR -o $@ test/s3/identity.c $(EDITOR) $(FRONT) build/domain.c
+
+# The local editor has a separate main and a pinned amalgamation.
+SQLITE_DIR ?=
+SQLITE_FLAGS = -DSQLITE_THREADSAFE=0 -DSQLITE_OMIT_LOAD_EXTENSION -DSQLITE_DQS=0 \
+               -DSQLITE_DEFAULT_MEMSTATUS=0 -DSQLITE_DISABLE_INTRINSIC
+DB = $(wildcard src/db/*.c)
+DB_HEADERS = $(wildcard src/db/*.h)
+DB_SRC = $(EDITOR) $(DB) $(FRONT) build/domain.c
+DB_DEPS = $(DB_SRC) $(HEADERS) $(EDITOR_HEADERS) $(DB_HEADERS) build/sqlite3.o
+DB_FLAGS = -DSIGNET_EDITOR -I"$(SQLITE_DIR)"
+
+.PHONY: sqlite-inputs storage
+sqlite-inputs:
+	$(if $(strip $(SQLITE_DIR)),,$(error set SQLITE_DIR to the pinned SQLite directory))
+	mkdir -p build
+	shasum -a 256 "$(SQLITE_DIR)/sqlite3.c" "$(SQLITE_DIR)/sqlite3.h" domain/domain.lang >build/inputs.txt
+	cut -c 1-64 build/inputs.txt >build/inputs.sha256
+	cmp test/s3/inputs.sha256 build/inputs.sha256
+
+build/sqlite3.o: sqlite-inputs
+	$(TCC) $(SQLITE_FLAGS) -c "$(SQLITE_DIR)/sqlite3.c" -o $@
+
+build/storage: test/s3/storage.c $(DB_DEPS)
+	$(TCC) $(CFLAGS) $(DB_FLAGS) -DSIGNET_DB_TEST -o $@ test/s3/storage.c $(DB_SRC) build/sqlite3.o
+
+storage: build/storage
+	build/storage
+
+build/editor-cli: test/s3/cli.c
+	mkdir -p build
+	$(TCC) $(CFLAGS) -o $@ test/s3/cli.c
+
+.PHONY: editor-cli editor check-s3 check-editor-clang
+editor: build/signet-db
+
+build/signet-db: src/editor_main.c $(DB_DEPS)
+	$(TCC) $(CFLAGS) $(DB_FLAGS) -o $@ src/editor_main.c $(DB_SRC) build/sqlite3.o
+
+editor-cli: build/editor-cli build/signet-db
+	build/editor-cli
+
+check-editor-clang: sqlite-inputs build/domain.c
+	$(CC) $(CLANG_FLAGS) $(DB_FLAGS) -DSIGNET_DB_TEST $(DB_SRC) test/s3/storage.c
+	$(CC) $(CLANG_FLAGS) $(DB_FLAGS) $(DB_SRC) src/editor_main.c test/s3/identity.c test/s3/cli.c
+
+check-s3: identity check-editor-clang storage editor-cli
+
+# The host linker cannot read the TinyCC relocatable object. Use
+# the same pinned input and options in a separate Clang test build.
+SAN_FLAGS = -g -O1 -fno-omit-frame-pointer -fsanitize=address,undefined -fno-sanitize-recover=all
+.PHONY: check-editor-sanitize check-editor-cross
+build/sqlite3-san.o: sqlite-inputs
+	$(CC) -std=c99 -O1 -g -fsanitize=address $(SQLITE_FLAGS) -c "$(SQLITE_DIR)/sqlite3.c" -o $@
+
+build/signet-db-san: src/editor_main.c $(DB_SRC) $(HEADERS) $(EDITOR_HEADERS) $(DB_HEADERS) build/sqlite3-san.o
+	$(CC) $(CFLAGS) $(SAN_FLAGS) $(DB_FLAGS) -o $@ src/editor_main.c $(DB_SRC) build/sqlite3-san.o
+
+check-editor-cross: build/editor-cli build/signet-db build/signet-db-san
+	build/editor-cli --cross
+
+check-editor-sanitize: check-editor-cross
+	build/editor-cli --bin build/signet-db-san
+	$(CC) $(CFLAGS) $(SAN_FLAGS) -DSIGNET_EDITOR -o build/identity-san test/s3/identity.c $(EDITOR) $(FRONT) build/domain.c
+	build/identity-san
+	$(CC) $(CFLAGS) $(SAN_FLAGS) $(DB_FLAGS) -DSIGNET_DB_TEST -o build/storage-san test/s3/storage.c $(DB_SRC) build/sqlite3-san.o
+	build/storage-san
+
 build/domain.c: domain/domain.lang gen/embed.c
 	mkdir -p build
 	$(TCC) -run gen/embed.c domain/domain.lang build/domain.c
@@ -118,7 +194,7 @@ cli: build/langc
 dashes:
 	@status=0; rg -n -g '!design/DESIGN.md' -g '!build/**' '\x{2013}|\x{2014}' . || status=$$?; test "$$status" -eq 1
 
-check: build/langc build/fronttool check-clang laws evidence replay cli dashes build/kit/build/langc build/kit/test build/kit/examples
+check: build/langc build/fronttool check-clang laws evidence replay cli dashes build/kit/build/langc build/kit/test build/kit/examples $(if $(strip $(SQLITE_DIR)),check-s3,identity)
 	$(MAKE) -C build/kit -f ../../Makefile kit-tests
 	build/fronttool
 

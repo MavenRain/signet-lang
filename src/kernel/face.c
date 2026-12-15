@@ -97,6 +97,9 @@ int read_face(Kernel *k, const Term *t, Dnf *out) {
   ++k->depth;
   ok = face(k, t, out);
   --k->depth;
+#ifdef SIGNET_EDITOR
+  if (ok) return record_judgment(k, t, J_FACE, out);
+#endif
   return ok;
 }
 

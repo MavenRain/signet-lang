@@ -90,6 +90,9 @@ typedef enum {
 
 typedef struct Core Core;
 struct Core {
+#ifdef SIGNET_EDITOR
+  const Core *inferred;
+#endif
   CoreKind kind;
   uint32_t index;
   uint64_t nat;
@@ -181,6 +184,10 @@ typedef struct {
   Arena *arena;
   Diag *diag;
   const char *def; /* the current definition, for diagnostics */
+#ifdef SIGNET_EDITOR
+  const Value *current_type;
+  const Decl *current_decl;
+#endif
   DefInfo *defs;
   uint32_t def_count;
   uint32_t def_cap;

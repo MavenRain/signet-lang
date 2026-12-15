@@ -24,6 +24,7 @@ void arena_release(Arena *arena);
 /* The first failure wins. Later failures do not overwrite it. */
 typedef struct {
   int set;
+  int def_truncated;
   const char *code;
   char def[64];
   char msg[512];

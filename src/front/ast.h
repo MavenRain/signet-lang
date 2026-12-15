@@ -24,6 +24,10 @@ struct Term {
   uint64_t nat;
   const Term *left;
   const Term *right;
+#ifdef SIGNET_EDITOR
+  unsigned position;
+  unsigned char *type_role;
+#endif
 };
 
 /* A named field of a constructor, or a parameter of a family. */
@@ -74,6 +78,9 @@ typedef struct {
   Decl *items;
   size_t count;
   size_t cap;
+#ifdef SIGNET_EDITOR
+  struct Revision *revision;
+#endif
 } DeclList;
 
 #endif
