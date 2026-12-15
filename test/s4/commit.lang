@@ -1,0 +1,22 @@
+-- Public, deterministic test bytes. Never use them to hide an artifact.
+def dataABC : Bytes 3 := bytes 3 (octets 97 98 99)
+def sample : Message := message dataABC
+def coins : Bytes 32 := bytes 32 (octets
+  255 254 253 252 251 250 249 248 247 246 245 244 243 242 241 240
+  239 238 237 236 235 234 233 232 231 230 229 228 227 226 225 224)
+def o : Opening := opening sample coins
+def sealed : Commitment := commit o
+def changed : Opening := opening (message (bytes 3 (octets 97 98 100))) coins
+def other : Opening := opening sample (bytes 32 (octets
+  255 254 253 252 251 250 249 248 247 246 245 244 243 242 241 240
+  239 238 237 236 235 234 233 232 231 230 229 228 227 226 225 225))
+def opens : Flag := checkOpening sealed o
+def changedBytes : Flag := checkOpening sealed changed
+def changedCoins : Flag := checkOpening sealed other
+def allChecks : Path (Prod Flag (Prod Flag (Prod Flag Flag)))
+  (pair opens (pair changedBytes (pair changedCoins
+    (sameDigest (commitDigest sealed) (messageDigest sample)))))
+  (pair flagYes (pair flagNo (pair flagNo flagNo))) := refl
+def vector : Path (Bytes 32) (digestBytes (commitDigest sealed))
+  (bytes 32 (octets 223 22 74 82 94 251 77 239 226 184 238 182 131 246 3 201
+    10 51 226 217 181 48 211 154 242 195 214 200 196 97 140 33)) := refl

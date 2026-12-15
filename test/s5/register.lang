@@ -1,0 +1,18 @@
+-- The registrar admits a single member at its only eligible index.
+def sampleA : KeyWitness := keyWitness (bytes 32 (octets
+  0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15
+  16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31))
+def pkA : Digest := publicKey sampleA
+def single : Policy := registerSet 5 5 7 0 1 (members (memberKey 0 pkA sampleA))
+def onlyRoot : Digest := rootDigest (treeRoot 1 0 (digests pkA))
+def shapeLaw : Path (Prod Digest (Prod Digest (Prod Nat Nat)))
+  (pair (policyRoot single) (pair (memberAt single (ix 1 0))
+    (pair (memberCount single) (thresholdOf single))))
+  (pair onlyRoot (pair pkA (pair 1 1))) := refl
+def issuerLaw : (i : Index 9) -> Path Flag
+  (allowsIssuer single (indexNat i)) (natEq (indexNat i) 7) :=
+  fun j => refl
+def line : Path Policy single single := path (fun i => single)
+def pull : (d : I) -> Path Digest (policyRoot (at line (rev d))) onlyRoot :=
+  fun e => refl
+def sizeOut : Nat := memberCount single

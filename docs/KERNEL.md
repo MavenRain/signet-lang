@@ -1,4 +1,4 @@
-# S2 kernel rules and limits
+# Kernel rules and limits
 
 [Design line 20](../design/DESIGN.md#L20) limits user type constructors.
 Q10 and Q11 select the admission test and the two twists. This note
@@ -7,7 +7,26 @@ gives the requirements. See [computation](COMPUTATION.md),
 [source safety](SAFETY.md) for the rules, arguments and limits.
 The [seed checker](../probe/CAPABILITY.md) used `Eq` alone.
 The [new checker](../src/kernel/kernel.c) also checks `Path`
-and `PathP`.
+and `PathP`. The [S4 rules](BASE.md#checked-terms) use the same
+path checker. See [fixed observations](ADMISSION.md#s4-fixed-observations),
+[conversion](COMPUTATION.md#base-values) and [bounds](SAFETY.md#base-computation).
+
+## Check a threshold result
+
+Run `build/langc check test/s5/threshold.lang`. The
+[program](../test/s5/threshold.lang) checks registration, a request,
+ordered combination and presentation. In `sameSecret`, the witness
+for A must open the key and give the bound response for A. A
+different witness or request gives a negative observation. In
+`direction`, changing the order of Issue and Abort changes the
+observed phase. In `reflect`, two dimensions vary independently.
+The same complete Step must give the same state under reversal.
+
+Use the [protocol products](ADMISSION.md#s5-protocol-products),
+[computation](COMPUTATION.md#protocol-computation) and
+[work bounds](RELATIONS.md#work-bounds). The kernel checks each
+relation on test values. A successful check gives no signing
+authority and no target entry for a witness.
 
 ## Check a transport
 

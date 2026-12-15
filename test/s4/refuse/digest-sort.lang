@@ -1,0 +1,1 @@
+def cast : Digest := bytes 32 (octets 0)

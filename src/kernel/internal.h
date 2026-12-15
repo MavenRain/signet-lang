@@ -8,6 +8,7 @@
 #define DIM_MAX 32
 #define DNF_MAX 256
 #define KERNEL_WORK UINT64_C(16000000)
+#define PROTOCOL_WORK UINT64_C(40000000)
 
 typedef struct Static Static;
 typedef struct Local {

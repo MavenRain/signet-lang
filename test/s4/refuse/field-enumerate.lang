@@ -1,0 +1,1 @@
+def invalid : (x : Goldilocks) -> Path Goldilocks x x := fun u => refl

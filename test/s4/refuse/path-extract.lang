@@ -1,0 +1,2 @@
+def a : Digest := messageDigest (message (bytes 0 octets))
+def bad : Flag := pathBit (checkPathBytes (treeRoot 1 0 (digests a)) a (bytes 0 octets))

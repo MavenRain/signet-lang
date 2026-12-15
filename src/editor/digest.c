@@ -1,8 +1,16 @@
-/* Keccak-256 for local object names. Rate 136, suffix 01.
-   The lane order and round schedule follow the S1 comparison. */
 #include "editor/digest.h"
 #include <string.h>
 
+#if defined(SIGNET_PROFILE_2) || defined(SIGNET_PROFILE_3)
+Digest identify(ObjectRole purpose, Bytes data) {
+  S4Digest value = s4_object((uint8_t)purpose,data.p,data.n);
+  Digest id;
+  memcpy(id.b,value.b,32);
+  return id;
+}
+#else
+/* Keccak-256 for format 1 object names. Rate 136, suffix 01.
+   The lane order and round schedule follow the S1 comparison. */
 typedef struct {
   uint64_t lane[25];
   unsigned used;
@@ -63,7 +71,7 @@ Digest keccak256(Bytes input) {
   return squeeze(&s);
 }
 
-Digest identify(unsigned purpose, Bytes data) {
+Digest identify(ObjectRole purpose, Bytes data) {
   Sponge s = {{0}, 0};
   unsigned char prefix[] = {
     SG_VERSION, SG_SUITE, (unsigned char)purpose, 4,
@@ -75,6 +83,7 @@ Digest identify(unsigned purpose, Bytes data) {
   absorb(&s, data);
   return squeeze(&s);
 }
+#endif
 
 int digest_eq(Digest a, Digest b) {
   return memcmp(a.b, b.b, 32) == 0;

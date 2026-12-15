@@ -1,0 +1,1 @@
+def bad : Goldilocks := fieldValue (decodeF (bytes 8 (octets 255 255 255 255 255 255 255 255)))

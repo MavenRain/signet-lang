@@ -1,0 +1,12 @@
+-- Public test values. Equality here checks only the KEY relation.
+def patternA : Bytes 32 := bytes 32 (octets
+  0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15
+  16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31)
+def sampleA : KeyWitness := keyWitness patternA
+def known : Digest := digestValue (decodeDigest (bytes 32 (octets
+  140 183 129 247 236 123 32 205 252 221 118 169 225 139 212 0
+  166 183 81 96 91 249 194 37 159 236 148 141 203 59 37 100)))
+def hasKey : Flag := holdsKey sampleA known
+def keyLaw : Path (Prod Flag Flag)
+  (pair hasKey (holdsKey sampleA (messageDigest (message patternA))))
+  (pair flagYes flagNo) := refl

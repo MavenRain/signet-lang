@@ -1,0 +1,22 @@
+def last : Bytes 8 := bytes 8 (octets 255 255 255 255 0 0 0 0)
+def decodedLast : FieldReply := decodeF last
+def exact : Path (Prod ReplyCode (Prod Goldilocks (Bytes 8)))
+  (pair (fieldStatus decodedLast) (pair (fieldValue decodedLast) (encodeF (fieldValue decodedLast))))
+  (pair Ok (pair (field 18446744069414584320) last)) := refl
+def half : Bytes 4 := bytes 4 (octets 1 2 3 4)
+def asBig : Bytes 8 := joinBytes half (bytes 4 (octets 5 6 7 8))
+def order : Path (Prod Goldilocks (Prod Nat (Index 256)))
+  (pair (fieldValue (decodeF asBig)) (pair (byteCount asBig) (byteAt asBig (ix 8 7))))
+  (pair (field 72623859790382856) (pair 8 (ix 256 8))) := refl
+def bad : Path (Prod ReplyCode (Prod ReplyCode (Prod ReplyCode ReplyCode)))
+  (pair (fieldStatus (decodeF (bytes 8 (octets 255 255 255 255 0 0 0 1))))
+    (pair (fieldStatus (decodeF (bytes 8 (octets 255 255 255 255 255 255 255 255))))
+      (pair (fieldStatus (decodeF (bytes 7 (octets 0 0 0 0 0 0 1))))
+            (fieldStatus (decodeF (bytes 9 (octets 0 0 0 0 0 0 0 0 1)))))))
+  (pair BadInput (pair BadInput (pair BadInput BadInput))) := refl
+def empty : Bytes 0 := bytes 0 octets
+def smallBytes : (x : Index 16) -> Path Goldilocks
+  (fieldValue (decodeF (encodeF (field (indexNat x))))) (field (indexNat x)) :=
+  fun y => refl
+def stay : Path (Bytes 8) (coe (fun i => Bytes 8) last) last := refl
+def atStart : Nat := indexNat (byteAt (at stay i0) (ix 8 0))

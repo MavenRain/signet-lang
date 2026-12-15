@@ -1,0 +1,2 @@
+def d : Digest := hashBytes 20 (bytes 0 octets)
+def bad : Site := first (pair (offlineSite d 1 1 1) (hasQuorum 1 1 d))

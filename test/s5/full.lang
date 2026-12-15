@@ -1,0 +1,85 @@
+-- Fixed public bytes. Check the last bit and the largest certificate.
+def suffix : Bytes 31 := bytes 31 (octets
+  1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16
+  17 18 19 20 21 22 23 24 25 26 27 28 29 30 31)
+def a : KeyWitness := keyWitness (joinBytes (bytes 1 (octets 0)) suffix)
+def b : KeyWitness := keyWitness (joinBytes (bytes 1 (octets 1)) suffix)
+def c : KeyWitness := keyWitness (joinBytes (bytes 1 (octets 2)) suffix)
+def d : KeyWitness := keyWitness (joinBytes (bytes 1 (octets 3)) suffix)
+def e : KeyWitness := keyWitness (joinBytes (bytes 1 (octets 4)) suffix)
+def f : KeyWitness := keyWitness (joinBytes (bytes 1 (octets 5)) suffix)
+def g : KeyWitness := keyWitness (joinBytes (bytes 1 (octets 6)) suffix)
+def h : KeyWitness := keyWitness (joinBytes (bytes 1 (octets 7)) suffix)
+def j : KeyWitness := keyWitness (joinBytes (bytes 1 (octets 8)) suffix)
+def k : KeyWitness := keyWitness (joinBytes (bytes 1 (octets 9)) suffix)
+def l : KeyWitness := keyWitness (joinBytes (bytes 1 (octets 10)) suffix)
+def m : KeyWitness := keyWitness (joinBytes (bytes 1 (octets 11)) suffix)
+def o : KeyWitness := keyWitness (joinBytes (bytes 1 (octets 12)) suffix)
+def q : KeyWitness := keyWitness (joinBytes (bytes 1 (octets 13)) suffix)
+def u : KeyWitness := keyWitness (joinBytes (bytes 1 (octets 14)) suffix)
+def v : KeyWitness := keyWitness (joinBytes (bytes 1 (octets 15)) suffix)
+def roster : Policy := registerSet 1 1 2 0 16 (members
+  (memberKey 0 (publicKey a) a) (memberKey 1 (publicKey b) b)
+  (memberKey 2 (publicKey c) c) (memberKey 3 (publicKey d) d)
+  (memberKey 4 (publicKey e) e) (memberKey 5 (publicKey f) f)
+  (memberKey 6 (publicKey g) g) (memberKey 7 (publicKey h) h)
+  (memberKey 8 (publicKey j) j) (memberKey 9 (publicKey k) k)
+  (memberKey 10 (publicKey l) l) (memberKey 11 (publicKey m) m)
+  (memberKey 12 (publicKey o) o) (memberKey 13 (publicKey q) q)
+  (memberKey 14 (publicKey u) u) (memberKey 15 (publicKey v) v))
+def vector : DigestVec 16 := digests
+  (publicKey a) (publicKey b) (publicKey c) (publicKey d)
+  (publicKey e) (publicKey f) (publicKey g) (publicKey h)
+  (publicKey j) (publicKey k) (publicKey l) (publicKey m)
+  (publicKey o) (publicKey q) (publicKey u) (publicKey v)
+def atLimit : Path (Prod Digest (Prod Digest (Prod Nat Nat)))
+  (pair (policyRoot roster) (pair (memberAt roster (ix 16 15))
+    (pair (memberCount roster) (thresholdOf roster))))
+  (pair (rootDigest (treeRoot 1 4 vector)) (pair (publicKey v) (pair 16 16))) := refl
+def place : Site := offlineSite (hashBytes 20 (bytes 0 octets)) 81 4 4
+def sample : Opening := opening (message suffix) (joinBytes suffix (bytes 1 (octets 32)))
+def request : Request := requestFor roster place 2 9 16 4 (commit sample)
+def sa : Share := shareRelation roster request 0 (treePath 1 4 vector (ix 16 0)) a
+def sb : Share := shareRelation roster request 1 (treePath 1 4 vector (ix 16 1)) b
+def sc : Share := shareRelation roster request 2 (treePath 1 4 vector (ix 16 2)) c
+def sd : Share := shareRelation roster request 3 (treePath 1 4 vector (ix 16 3)) d
+def se : Share := shareRelation roster request 4 (treePath 1 4 vector (ix 16 4)) e
+def sf : Share := shareRelation roster request 5 (treePath 1 4 vector (ix 16 5)) f
+def sg : Share := shareRelation roster request 6 (treePath 1 4 vector (ix 16 6)) g
+def sh : Share := shareRelation roster request 7 (treePath 1 4 vector (ix 16 7)) h
+def sj : Share := shareRelation roster request 8 (treePath 1 4 vector (ix 16 8)) j
+def sk : Share := shareRelation roster request 9 (treePath 1 4 vector (ix 16 9)) k
+def sl : Share := shareRelation roster request 10 (treePath 1 4 vector (ix 16 10)) l
+def sm : Share := shareRelation roster request 11 (treePath 1 4 vector (ix 16 11)) m
+def so : Share := shareRelation roster request 12 (treePath 1 4 vector (ix 16 12)) o
+def sq : Share := shareRelation roster request 13 (treePath 1 4 vector (ix 16 13)) q
+def su : Share := shareRelation roster request 14 (treePath 1 4 vector (ix 16 14)) u
+def sv : Share := shareRelation roster request 15 (treePath 1 4 vector (ix 16 15)) v
+def allParts : Certificate := combineSet roster request 65535 (partials
+  (usingShare sa a) (usingShare sb b) (usingShare sc c) (usingShare sd d)
+  (usingShare se e) (usingShare sf f) (usingShare sg g) (usingShare sh h)
+  (usingShare sj j) (usingShare sk k) (usingShare sl l) (usingShare sm m)
+  (usingShare so o) (usingShare sq q) (usingShare su u) (usingShare sv v))
+def everyPart : Flag := checksCertificate roster request allParts (partials
+  (usingShare sa a) (usingShare sb b) (usingShare sc c) (usingShare sd d)
+  (usingShare se e) (usingShare sf f) (usingShare sg g) (usingShare sh h)
+  (usingShare sj j) (usingShare sk k) (usingShare sl l) (usingShare sm m)
+  (usingShare so o) (usingShare sq q) (usingShare su u) (usingShare sv v))
+def lastChanged : Flag := checksCertificate roster request allParts (partials
+  (usingShare sa a) (usingShare sb b) (usingShare sc c) (usingShare sd d)
+  (usingShare se e) (usingShare sf f) (usingShare sg g) (usingShare sh h)
+  (usingShare sj j) (usingShare sk k) (usingShare sl l) (usingShare sm m)
+  (usingShare so o) (usingShare sq q) (usingShare su u) (usingShare sv a))
+def finalBit : Path (Prod Flag (Prod Flag Flag))
+  (pair everyPart (pair lastChanged (hasQuorum 16 16 (bytes 2 (octets 255 127)))))
+  (pair flagYes (pair flagNo flagNo)) := refl
+def inspectAll : View := offlineView place (policyDigest roster)
+  (messageDigest (message suffix)) (hashBytes 20 suffix) (hashBytes 20 (bytes 1 (octets 89)))
+def claimAll : Digest := presentationDigest inspectAll
+def joint : Flag := checksPresentation inspectAll inspectAll claimAll
+  (offlineWitness roster request sample allParts (partials
+    (usingShare sa a) (usingShare sb b) (usingShare sc c) (usingShare sd d)
+    (usingShare se e) (usingShare sf f) (usingShare sg g) (usingShare sh h)
+    (usingShare sj j) (usingShare sk k) (usingShare sl l) (usingShare sm m)
+    (usingShare so o) (usingShare sq q) (usingShare su u) (usingShare sv v)))
+def joined : Path Flag joint flagYes := refl

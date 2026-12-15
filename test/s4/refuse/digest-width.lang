@@ -1,0 +1,1 @@
+def short : Digest := digestValue (decodeDigest (bytes 32 (octets 1)))

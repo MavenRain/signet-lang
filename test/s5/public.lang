@@ -1,0 +1,23 @@
+-- Public definitions only. A bitmap says nothing about proof validity.
+def programTag : Digest := hashBytes 20 (bytes 3 (octets 97 98 99))
+def onChain : Site := chainSite programTag 11 12 4 2
+def offline : Site := offlineSite programTag 12 4 2
+def visible : Digest := instanceDigest onChain
+def disjoint : Flag := sameDigest visible (instanceDigest offline)
+def sitePath : Path Site onChain onChain := path (fun d => onChain)
+def transportSite : (d : I) -> Path (Prod Site Digest)
+  (pair (at sitePath (rev d)) (instanceDigest (at sitePath (rev (rev d)))))
+  (pair onChain visible) := fun i => refl
+def marker : Bytes 1 := bytes 1 (octets 5)
+def enough : Flag := hasQuorum 3 2 marker
+def casesLaw : Path (Prod Flag (Prod Flag (Prod Flag (Prod Flag Flag))))
+  (pair disjoint (pair enough (pair (hasQuorum 3 3 marker)
+    (pair (hasQuorum 3 2 (bytes 1 (octets 13))) (hasQuorum 3 0 marker)))))
+  (pair flagNo (pair flagYes (pair flagNo (pair flagNo flagNo)))) := refl
+def unitThreshold : (i : Index 5) -> Path Flag
+  (hasQuorum 3 (indexNat i) (bytes 1 (octets 1))) (natEq (indexNat i) 1) :=
+  fun j => refl
+def limitMask : Path (Prod Flag (Prod Flag Flag))
+  (pair (hasQuorum 16 16 (bytes 2 (octets 255 255)))
+    (pair (hasQuorum 16 1 (bytes 1 (octets 1))) (hasQuorum 17 1 (bytes 3 (octets 1 0 0)))))
+  (pair flagYes (pair flagNo flagNo)) := refl

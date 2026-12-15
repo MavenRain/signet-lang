@@ -1,0 +1,1 @@
+def invalid : KeyWitness := keyWitness (bytes 32 (octets 1))

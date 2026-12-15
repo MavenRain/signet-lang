@@ -1,0 +1,12 @@
+def a : Digest := messageDigest (message (bytes 0 octets))
+def many : DigestVec 16 := digests a a a a a a a a a a a a a a a a
+def r : Root 1 16 4 := treeRoot 1 4 many
+def p : MerklePath 1 16 4 := treePath 1 4 many (ix 16 15)
+def limit : Path (Prod PathReply (Prod Nat PathReply))
+  (pair (checkPath r a p)
+    (pair (byteCount (pathBytes p)) (checkPathBytes r a (pathBytes p))))
+  (pair Included (pair 160 Included)) := refl
+def sparse : Root 19 1 4 := treeRoot 19 4 (digests a)
+def witnessAt : MerklePath 19 1 4 := treePath 19 4 (digests a) (ix 1 0)
+def sparseLaw : Path PathReply (checkPath sparse a witnessAt) Included := refl
+def atLimit : Flag := pathBit (checkPath r a p)

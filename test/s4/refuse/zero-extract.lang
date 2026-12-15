@@ -1,0 +1,1 @@
+def invalid : Goldilocks := fieldValue (fInv (field 0))

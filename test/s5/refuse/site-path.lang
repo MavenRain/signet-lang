@@ -1,0 +1,2 @@
+def d : Digest := hashBytes 20 (bytes 0 octets)
+def bad : Path Site (chainSite d 1 2 3 4) (chainSite d 1 2 4 3) := refl

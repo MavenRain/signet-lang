@@ -10,7 +10,7 @@ static int extend(Kernel *k, const CType *leaf, unsigned i, unsigned start,
                   Point cap, Point *out) {
   const Perm *src;
   *out = cap;
-  if (leaf->tag == C_UNIVERSE || leaf->tag == C_OBSERVATION) return 1;
+  if (leaf->tag == C_UNIVERSE || leaf->tag == C_OBSERVATION || leaf->tag == C_BLOCK) return 1;
   src = change(k, leaf->family->points[i].map, leaf->family->points[start].map);
   if (!src) return 0;
   if (leaf->tag == C_DATA) {

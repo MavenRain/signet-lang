@@ -1,6 +1,7 @@
 /* Reify the equality tests in grid.c, quotient.c and table.c. */
 #include "editor/wire.h"
 #include "kernel/finite.h"
+#include "kernel/base.h"
 
 typedef struct Judgment {
   struct Judgment *prev;
@@ -158,6 +159,7 @@ static void family_type(Diagram *p, const CType *c, unsigned depth) {
   byte(p->w, c->tag);
   switch (c->tag) {
     case C_UNIVERSE: break;
+    case C_BLOCK: u32(p->w, c->shape); break;
     case C_DATA: diagram(p, c->family, depth + 1); break;
     case C_EQUIV:
       diagram(p, c->family, depth + 1);
@@ -433,6 +435,7 @@ int kernel_signature(Batch *b, const Term *type, Writer *w) {
   else if (w->d->set) return 1;
   else if (arity || named(head(t), "Path") || named(head(t), "PathP") ||
            named(head(t), "Index") || named(head(t), "Equiv") || named(t, "ReplyCode") ||
+           (BASE_ENABLED && (base_code(t) || block_form(t))) ||
            finite_form(t) || computed_set(&k, t)) s.kind = STATIC_CUBE;
   else return 0;
   byte(w, 128 + s.kind);

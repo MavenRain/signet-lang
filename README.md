@@ -10,6 +10,9 @@ assumptions for signatures and zero-knowledge proofs of execution.
 
 **The compiler checks proofs and runs a bounded scalar language.**
 It can check paths, finite data and observations of signer histories.
+It checks a [hash-based example](docs/BASE.md) on public test data.
+It also checks [bounded signature relations](docs/RELATIONS.md)
+and the results of eight commands in five phases.
 It can emit local Wasm for values and functions on 64-bit words and
 flags. A separate [local editor](docs/EDITOR.md) stores checked
 definitions in one SQLite file. The language cannot yet sign or
@@ -23,7 +26,9 @@ verify an artifact.
 | Find callers or change a definition and check its proofs | Use the [SQLite editor](docs/EDITOR.md#try-an-edit). |
 | Check transport through a change of type | Use the [univalence example](test/s2/ua.lang) and [kernel rules](docs/COMPUTATION.md). |
 | Check a user data type | Start with a [finite signature](test/s2/signature.lang) and the [admission rules](docs/ADMISSION.md). |
-| Check distinct signers, retries or failure results | See [histories](docs/HISTORY.md), [local requests](docs/SAFETY.md#local-request-format) and [protocol rules](docs/PROTOCOL.md#total-transitions). |
+| Check a hash, tree or commitment | See the [S4 terms](docs/BASE.md#checked-terms) and [vectors](test/s4/vectors.txt). The suite is provisional. |
+| Check distinct signers, retries or refusals | Start with the [two-of-three example](test/s5/threshold.lang), [histories](docs/HISTORY.md) and [protocol rules](docs/PROTOCOL.md#total-transitions). |
+| Check privacy requirements | Read the [party views and security obligations](docs/SECURITY.md). |
 | Repeat an S1 experiment | Use the [frozen S1 inputs](docs/VALIDATION.md#s1-local-checks) in a fresh directory. |
 | Sign a real artifact, verify a proof or deploy a contract | These features are planned. Keep real keys out of this sample. |
 | Script a file or process task | Use errand-lang. |
@@ -52,10 +57,41 @@ one to the maximum word would overflow. The checker reports
 `SAFETY_RANGE` before emission. The [gate](docs/VALIDATION.md)
 retains the original trap test in a separate kit comparison.
 
+To check a public artifact, run
+
+```text
+build/langc check test/s4/hash.lang
+build/langc eval test/s4/hash.lang firstByte
+build/langc check test/s4/keys.lang
+build/langc check test/s4/commit.lang
+```
+
+The checks print `ok`. The evaluator prints `167`, the first byte
+of the MESSAGE digest for the three ASCII bytes of abc. The checker
+computes these values before lowering. Use only public test inputs.
+
+To check the local approval example, run
+
+```text
+build/langc check test/s5/threshold.lang
+build/langc eval test/s5/threshold.lang summit
+build/langc check test/s5/full.lang
+make check-s5
+```
+
+Both checks print `ok`. The evaluator prints `3`. Bits 0 and 1
+are set. The [full example](test/s5/full.lang) needs all 16 keys.
+These programs check test witnesses. They cannot produce a signature
+or verify an execution proof.
+
 To include storage, recovery and transfer in the gate, supply the
 [pinned SQLite files](docs/EDITOR.md#build-the-editor). Run
-`make check SQLITE_DIR=../sqlite`. The compiler and the editor use
-the same source checker. Only the editor links SQLite.
+`make check SQLITE_DIR=../sqlite`. Only the editors link SQLite.
+Keep format 1 files with `signet-db`. Use a new format 2 file with
+`signet-db-s4` for the [public base terms](docs/EDITOR.md).
+Use `signet-db-s5` and a new format 3 file for the
+[public site and bitmap example](test/s5/public.lang).
+No editor accepts a signing request.
 
 ## Read further
 

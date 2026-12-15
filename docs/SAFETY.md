@@ -1,4 +1,4 @@
-# S2 source safety
+# Source safety
 
 ## Scope
 
@@ -19,13 +19,91 @@ failure. No such event can certify a program or a reply. Resource
 bounds below are in units of the abstract machine. They do not bound
 the compiler process or the native stack of a particular Wasm engine.
 
-The local machine has no signature, external call, transaction, event
-or persistent write. A result claim in this profile is checked by
+The local executable has no signature, external call, transaction,
+event or persistent write. Static Step values describe candidate
+effects on a copy of the state. A result claim in this profile is checked by
 recomputation. It gives no authority to accept a signature, a transition
 proof or an execution proof. Those need their own input and verifier.
 The local Wasm image is for comparison. The final T1 adapter, both
 target encodings, target equivalence, gas and verifier proofs remain
 open. A trap, a revert and gas exhaustion are errors.
+
+## Base computation
+
+Check the [base terms](BASE.md#checked-terms) during preparation.
+Check even a discarded operand and every case of an admitted
+finite binder. A failed projection stops the check. A typed
+refusal is a value. Use a closed `Nat` or `Flag` only after its
+computation succeeds. Give its literal the exact singleton range.
+All static data and paths stay outside the executable interface.
+Erasing them changes no scalar result. The usual source, erasure
+and lowering checks below still apply to the executable part.
+
+The base checker uses 16000000 work units (cumulative in formats 1 and 2;
+40000000 per declaration in the current protocol profile) and a nesting
+limit of 128 for cube checks. It charges for diagrams, comparison
+and primitive work. Charge 4 units for a field sum or difference,
+32 for a product and 64 times 68 for inverse. Each exponent bit
+needs at most two products. For each read or construction of n
+bytes charge 2n + 2. The middle split makes at most 128 leaves
+and 127 internal pairs at n <= 1024. At depth seven each part
+fits a word. A read allocates at most 1024 data bytes. The arena
+also holds the points, diagrams, types and checked subterms.
+Reject allocation failure. Check each index against the actual
+count. Check the bounds before adding sizes or narrowing a rank.
+
+Charge 32768 units per permutation. There are 118 seventh powers
+at four products each and 22 times 12 diagonal products. Count
+9 times 69 external additions, 22 times 24 internal additions,
+118 constants and 8 lane additions. At the field rates this costs
+736 times 32 plus 1275 times 4, or 28652 units. A frame of n bytes
+uses 1 + floor(n / 56) permutations. A commitment needs two.
+At width w <= 16, each leaf or pad takes one and each of the w - 1
+nodes takes two. The builder reserves 4w - 2. At depth d <= 4
+verification reserves 2 + 2d for a leaf and d nodes. Check the
+subterms before the tree workspace. Its row has at most 16 digests.
+The stack also needs the fixed hash state and scratch space.
+
+These are local work charges. They do not count machine cycles,
+compiler stack bytes, proof rows or contract gas. Test allocation
+failure, a low work budget, invalid shapes and changed evidence.
+The [S4 gate](VALIDATION.md#s4-gate) compares scalar lowering and
+execution. A file with no executable entry fails the build. There
+is no runtime interface for a field input, hash, path, opening or
+key. A new interface needs its own admission, bounds, lowering
+and execution proof before use.
+
+## Static protocol checks
+
+Use the [bounded operation charges](RELATIONS.md#work-bounds).
+The current checker starts a fresh 40000000-unit allowance at each
+declaration. It shares that allowance across all cases and both sides
+of a law. The previous checker used a cumulative 16000000-unit allowance.
+Preserve that rule when opening format 1 or 2. The [two declarations](../test/s5/work.lang)
+fit separately. The [single large law](../test/s5/refuse/work-limit.lang)
+must still fail with `KERNEL_WORK`.
+
+Keep the guest Bytes limit of 1024. Give only Ledger and Step
+the larger internal bounds of 2736 and 2752 bytes. At depth nine
+of the middle split, each part fits in eight bytes. There are
+at most 512 leaves and 511 internal pairs. A shape check precedes
+allocation, copying and projection. A fixed wire index is a
+number until the eligibility test. Each active slot and receipt
+is in a checked finite range. Check the remaining length before
+advancing a decoder. Perform the [state update](RELATIONS.md#state-argument)
+on a copy. Return the old observation on every refusal.
+
+The [kernel](../src/kernel/protocol.c) computes all protocol values
+statically. A closed scalar projection can become a literal after
+the complete relation check. Keep the branch, its exact result
+and resource obligations in the source check. No witness, draw
+history or reservation enters the scalar module. The
+[erasure controls](../test/s5/admit.c) change test witnesses and
+compare the entire Wasm image for equal exported results.
+Static equality checks give no right to discard a required target
+proof. A future runtime use needs a separate checked interface.
+Require evidence for every run, read and refusal as specified in
+the [proof boundary](PROTOCOL.md#statements-and-verification).
 
 ## Safety judgment
 

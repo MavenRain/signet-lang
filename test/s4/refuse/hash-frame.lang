@@ -1,0 +1,1 @@
+def bad : Digest := digestValue (hashFrame 5 (bytes 8 (octets 1 3 5 1 255 255 255 255)))

@@ -164,6 +164,34 @@ have the same set, but only the latter ends in a duplicate.
 the [independent transition loop](../test/s2/history.c) keep this
 difference visible.
 
+## Issue and abort
+
+The [S5 program](../test/s5/threshold.lang) also checks a small
+projection of the real transitions. Fix one authorized live
+request with room and valid evidence. Restrict the phases to
+Empty, Open and Aborted, in that order. Observe the final phase.
+For a refused operation keep the old phase. Use the following
+five actions in the supplied table.
+
+| Rank | Word | Images in phase order |
+|---|---|---|
+| 0 | Empty word | Empty, Open, Aborted |
+| 1 | Issue | Open, Open, Aborted |
+| 2 | Abort | Empty, Aborted, Aborted |
+| 3 | Issue then Abort | Aborted, Aborted, Aborted |
+| 4 | Abort then Issue | Open, Aborted, Aborted |
+
+Apply the left action first. Composition of these maps gives the
+five rows in `phases`. They differ on Empty or Open. From Empty
+reach Open with Issue. Thus a preceding context can distinguish
+any two maps. A right extension preserves equal maps. The forward
+scan of Issue then Abort gives Aborted. The opposite product
+prepends the next action and gives Open in the other direction.
+Compare both with the actual Step results. Separately compare the
+signer mask for A,B and the duplicate reply for A,A. These
+projections do not identify phases with signer sets. They omit
+other commands, the clock, storage and the evidence.
+
 ## Bounds
 
 For n raw elements, r readouts and l letters, checking the supplied

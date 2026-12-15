@@ -91,6 +91,7 @@ static void references(Arena *a) {
   refuse(a, "def a := b\ndef b := a", "REFUSE_REC");
 }
 
+#if SG_FORMAT == 1
 static void vector(Bytes input, const char *expect) {
   char hex[65];
   Digest out = keccak256(input);
@@ -158,6 +159,8 @@ static void hashes(Arena *a) {
   assert(digest_eq(x->type, identify(TYPE_ID, x->normal)));
   assert(x->inferred.n && y->inferred.n && z->inferred.n);
 }
+
+#endif
 
 static void kernel_types(Arena *a) {
   Batch *b = accept(a, "def x : Path Nat (natAdd 1 1) 2 := refl\n"
@@ -316,9 +319,14 @@ static void invalid_signature(Arena *a) {
 
 static void programs(void) {
   static char text[SOURCE_MAX_BYTES + 1];
-  FILE *list = fopen("test/s2/accept.txt", "r");
+  int trial = SG_FORMAT == 2;
+  int protocol = SG_FORMAT == 3;
+  const char *label = protocol ? "S5" : trial ? "S4" : "S3";
+  FILE *list = fopen(protocol ? "test/s5/accept.txt" :
+                     trial ? "test/s4/accept.txt" : "test/s2/accept.txt", "r");
   char name[256], path[280];
   unsigned files = 0, objects = 0, sections = 0, algebras = 0;
+  unsigned excluded = 0;
   int rc;
   assert(list);
   while (fscanf(list, "%255s", name) == 1) {
@@ -328,7 +336,7 @@ static void programs(void) {
     unsigned i;
     Batch *b;
     Diag d = {0};
-    snprintf(path, sizeof path, "test/s2/%s", name);
+    snprintf(path, sizeof path, "%s/%s", protocol ? "test/s5" : trial ? "test/s4" : "test/s2", name);
     file = fopen(path, "rb");
     assert(file);
     n = fread(text, 1, sizeof text, file);
@@ -338,6 +346,15 @@ static void programs(void) {
     text[n] = 0;
     arena_init(&a, (size_t)1 << 30);
     b = checked_text(&a, text, n, &d);
+    if ((trial && (!strcmp(name,"commit.lang") || !strcmp(name,"keys.lang"))) ||
+        (protocol && (!strcmp(name,"key.lang") || !strcmp(name,"register.lang") ||
+                      !strcmp(name,"issue.lang") || !strcmp(name,"threshold.lang") ||
+                      !strcmp(name,"full.lang")))) {
+      assert(!b && d.set && !strcmp(d.code,"DB_PRIVATE"));
+      ++excluded;
+      arena_release(&a);
+      continue;
+    }
     if (!b) diag_print(&d, stderr);
     assert(b && !d.set);
     shortage(path, a.used_bytes, text, n, NULL, 0);
@@ -360,12 +377,17 @@ static void programs(void) {
     ++files;
     arena_release(&a);
   }
-  assert(feof(list) && !ferror(list) && files == 65 && objects == 662);
-  assert(sections == 1 && algebras == 1);
+  assert(feof(list) && !ferror(list));
+  if (protocol) assert(files == 2 && objects == 14 && excluded == 5);
+  else if (trial) assert(files == 6 && objects == 85 && excluded == 2);
+  else {
+    assert(files == 65 && objects == 662);
+    assert(sections == 1 && algebras == 1);
+  }
   rc = fclose(list);
   assert(!rc);
-  printf("S3 source: %u programs, %u definitions\n", files, objects);
-  printf("S3 memory: %u source and %u stored arena refusals\n", shortages[0], shortages[1]);
+  printf("%s source: %u programs, %u definitions\n", label, files, objects);
+  printf("%s memory: %u source and %u stored arena refusals\n", label, shortages[0], shortages[1]);
 }
 
 static const Edge *edge(const Object *o, unsigned index) {
@@ -472,13 +494,18 @@ static void review_regressions(Arena *a) {
 
 int main(void) {
   Arena a;
+#ifdef SIGNET_PROFILE_3
+  assert(SG_FORMAT == 3 && SG_PROFILE == 3 && SG_CHECKER == 3 && SG_SUITE == 3 && SG_VERSION == 1);
+#endif
   arena_init(&a, (size_t)1 << 29);
   alpha(&a);
   inference(&a);
   bindings(&a);
   references(&a);
+#if SG_FORMAT == 1
   example(&a);
   hashes(&a);
+#endif
   kernel_types(&a);
   malformed(&a);
   graph(&a);
@@ -486,6 +513,7 @@ int main(void) {
   review_regressions(&a);
   arena_release(&a);
   programs();
-  puts("S3 identity: alpha, scope, inference, order, levels and refusals passed");
+  printf("%s identity: alpha, scope, inference, order, levels and refusals passed\n",
+         SG_FORMAT == 3 ? "S5" : SG_FORMAT == 2 ? "S4" : "S3");
   return 0;
 }

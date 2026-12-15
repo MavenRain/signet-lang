@@ -1,0 +1,1 @@
+def bad : Flag := checksRead flagYes flagYes (bytes 0 octets) flagYes

@@ -13,6 +13,23 @@ Goldilocks. Keep Keccak-256, Rescue Prime Optimized and Poseidon2 as
 candidates. Select no suite for real artifacts until the evidence in
 [SPEC section 9](../SPEC.md#9-open-items) is complete.
 
+S4 fixes a [local test profile](BASE.md) with frame version 1
+and suite 3. It uses public fixtures for key and commitment tests.
+Use CHANNEL only to test separation of transcript bytes here.
+Keep the live proof transcript and challenge sampler open.
+The [three editor formats](STORAGE.md#version-and-identity) have
+separate readers. Suite 243 belongs only to format 1. No editor
+action issues, signs, submits or verifies a protocol request.
+
+S5 fixes the [ordered fields](RELATIONS.md#encoding), local limits,
+[command products](RELATIONS.md#command-bytes) and
+[reply products](RELATIONS.md#public-replies) for this trial.
+Use policy, possession, instance, partial, offline presentation,
+slot, call part, call, event and draw purposes 28 through 37 in
+that order. Keep all existing purpose numbers. A proof format
+still needs its own checked transcript and lengths. The local
+statement digests cannot establish an authority or a proof.
+
 1. Encode a frame as version, suite, purpose and field count, then
    the ordered fields. Use one byte for each of the first four values.
    Prefix each field by its unsigned 32-bit byte length. Use big-endian
@@ -27,8 +44,10 @@ candidates. Select no suite for real artifacts until the evidence in
    OFFLINE. Include the tree purpose, index and leaf payload in LEAF,
    the tree purpose and leaf index in PAD, and the tree purpose, level
    and left then right child in NODE. Even a one-leaf tree (zero
-   siblings) keeps tree-purpose domain separation through LEAF, and
-   padded slots at different indices hash distinctly. Use a new suite
+   siblings) keeps tree-purpose domain separation through LEAF.
+   Give each padded index a distinct PAD input. Require different
+   PAD hashes in the tests. Treat equal hashes of distinct inputs
+   as a collision. Use a new suite
    or version for any change to a tag, layout, padding or transcript.
    Fix hash-specific byte absorption and final padding before S4 vectors.
 3. Bind the signer-set root K to an ordered policy with n unique
@@ -139,6 +158,10 @@ a new ID, fresh randomness and a new commitment. After completion read
 the receipt and present from it.
 
 ## Key use and public view
+
+See the [security obligations](SECURITY.md) for the games and
+trust assumptions. The [local draw comparison](RELATIONS.md#repeated-use)
+checks explicit examples only.
 
 Use a fresh, independent private random stream for every proof, including
 a retry. Refuse an unavailable or repeated randomness source. Never

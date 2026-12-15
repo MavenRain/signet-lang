@@ -1,0 +1,8 @@
+def a : Bytes 16 := bytes 16 (octets 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15)
+def b : Bytes 32 := joinBytes a a
+def c : Bytes 64 := joinBytes b b
+def d : Bytes 128 := joinBytes c c
+def e : Bytes 256 := joinBytes d d
+def f : Bytes 512 := joinBytes e e
+def g : Bytes 1024 := joinBytes f f
+def bad : Index 256 := byteAt g (ix 1024 1024)

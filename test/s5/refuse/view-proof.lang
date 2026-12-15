@@ -1,0 +1,3 @@
+def d : Digest := messageDigest (message (bytes 0 octets))
+def v : View := offlineView (offlineSite d 1 1 1) d d d d
+def bad : Flag := checksPresentation v v (presentationDigest v) flagYes

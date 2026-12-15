@@ -1,0 +1,2 @@
+def a : Digest := hashBytes 20 (bytes 0 octets)
+def bad : Opening := opening a (digestBytes a)

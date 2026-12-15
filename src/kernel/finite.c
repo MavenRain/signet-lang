@@ -30,6 +30,7 @@ unsigned rank_of(const Cube *v) {
 static int representative(Kernel *k, const Code *c, unsigned x) {
   switch (c->tag) {
   case SET_REPLY:
+  case SET_PATH_REPLY:
   case SET_FLAG:
   case SET_INDEX:
     return x < c->size;
@@ -58,6 +59,8 @@ static int representative(Kernel *k, const Code *c, unsigned x) {
   case SET_SECTION:
   case SET_SIGMA:
     return table_representative(c, x);
+  case SET_FIELD:
+  case SET_FIELD_REPLY:
   case SET_NAT:
     break;
   }
@@ -156,7 +159,8 @@ const CType *product_type(Kernel *k, const Term *x, const Term *y) {
   if (!right) return NULL;
   if (left->tag == C_DATA) a = fixed_grid(k, left->family);
   if (right->tag == C_DATA) b = fixed_grid(k, right->family);
-  if ((!a && left->tag != C_OBSERVATION) || (!b && right->tag != C_OBSERVATION)) {
+  if ((!a && left->tag != C_OBSERVATION && left->tag != C_BLOCK)
+      || (!b && right->tag != C_OBSERVATION && right->tag != C_BLOCK)) {
     KFAIL(k, "CUBE_LEVEL", "a product needs two fixed data sorts");
     return NULL;
   }

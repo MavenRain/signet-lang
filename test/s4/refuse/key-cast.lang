@@ -1,0 +1,1 @@
+def invalid : Digest := publicKey (bytes 32 octets)

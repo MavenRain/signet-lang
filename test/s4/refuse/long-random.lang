@@ -1,0 +1,2 @@
+def a : Message := message (bytes 0 octets)
+def bad : Opening := opening a (joinBytes (digestBytes (messageDigest a)) (bytes 1 (octets 1)))

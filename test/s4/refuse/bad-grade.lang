@@ -1,0 +1,1 @@
+def tiny : Bytes 1 := bytes 1 (octets 1 2)

@@ -1,0 +1,36 @@
+def a : Digest := messageDigest (message (bytes 0 octets))
+def b : Digest := messageDigest (message (bytes 1 (octets 1)))
+def c : Digest := messageDigest (message (bytes 1 (octets 2)))
+def three : DigestVec 3 := digests a b c
+def r : Root 1 3 2 := treeRoot 1 2 three
+def p : MerklePath 1 3 2 := treePath 1 2 three (ix 3 1)
+def allThree : (i : Index 3) -> Path PathReply
+  (checkPath r (digestAt three i) (treePath 1 2 three i)) Included := fun j => refl
+def wrong : Path (Prod PathReply (Prod PathReply PathReply))
+  (pair (checkPath r c p)
+    (pair (checkPath (rootFor 1 3 2 a) b p)
+          (checkPath (rootFor 13 3 2 (rootDigest r)) b p)))
+  (pair Excluded (pair Excluded WrongTree)) := refl
+def packet : Bytes 96 := pathBytes p
+def framed : Path (Prod PathReply (Prod PathReply PathReply))
+  (pair (checkPathBytes r b packet)
+    (pair (checkPathBytes r b (joinBytes packet (bytes 1 (octets 0))))
+          (checkPathBytes r b (bytes 0 octets))))
+  (pair Included (pair MalformedPath MalformedPath)) := refl
+def alleged : MerklePath 1 3 2 := merklePath 1 3 2 (ix 3 1) (digests a c)
+def checkChanged : Flag := pathBit (checkPath r b alleged)
+def actual : Flag := pathBit (checkPath r b p)
+def agree : Path (Prod Flag Flag) (pair actual checkChanged) (pair flagYes flagNo) := refl
+def one : Root 1 1 0 := treeRoot 1 0 (digests a)
+def lonely : MerklePath 1 1 0 := merklePath 1 1 0 (ix 1 0) digests
+def baseCase : Path (Prod PathReply (Prod Flag (Prod Flag Nat)))
+  (pair (checkPath one a lonely)
+    (pair (sameDigest (rootDigest one) a)
+      (pair (sameDigest (rootDigest one) (rootDigest (treeRoot 13 0 (digests a))))
+        (byteCount (pathBytes lonely)))))
+  (pair Included (pair flagNo (pair flagNo 32))) := refl
+def padded : Bytes 32 := bytes 32 (octets
+  1 3 1 4 0 0 0 4 0 0 0 1 0 0 0 4 0 0 0 0 0 0 0 4 0 0 0 1 0 0 0 0)
+def ineligible : Path PathReply (checkPathBytes one a padded) Ineligible := refl
+def corner : (i : I) -> Path (MerklePath 1 3 2)
+  (at (asTerm (Path (MerklePath 1 3 2) p p) refl) (meet i (rev i))) p := fun j => refl

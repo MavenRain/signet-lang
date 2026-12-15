@@ -1,0 +1,8 @@
+-- Each independent declaration fits the kernel allowance. Together
+-- these two declarations exceed the older 16000000 cumulative allowance.
+def dataLaw : (x : Index 128) -> Path Digest
+  (messageDigest (message (encodeF (field (indexNat x)))))
+  (messageDigest (message (encodeF (field (indexNat x))))) := fun a => refl
+def separateLaw : (y : Index 128) -> Path Digest
+  (hashBytes 20 (encodeF (field (indexNat y))))
+  (hashBytes 20 (encodeF (field (indexNat y)))) := fun b => refl

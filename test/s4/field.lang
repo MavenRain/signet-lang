@@ -1,0 +1,27 @@
+def endF : Goldilocks := field 18446744069414584320
+def carry : Path (Prod Goldilocks (Prod Goldilocks Goldilocks))
+  (pair (fAdd endF endF) (pair (fAdd endF (field 1)) (fSub (field 0) endF)))
+  (pair (field 18446744069414584319) (pair (field 0) (field 1))) := refl
+def wide : Path (Prod Goldilocks (Prod Goldilocks Goldilocks))
+  (pair (fMul endF endF) (pair (fMul (field 4294967296) (field 4294967296))
+    (fMul (field 4294967295) (field 4294967297))))
+  (pair (field 1) (pair (field 4294967295) (field 4294967294))) := refl
+def halfF : FieldReply := fInv (field 2)
+def invert : Path (Prod ReplyCode (Prod Goldilocks Goldilocks))
+  (pair (fieldStatus halfF) (pair (fieldValue halfF) (fMul (fieldValue halfF) (field 2))))
+  (pair Ok (pair (field 9223372034707292161) (field 1))) := refl
+def zeroCase : Path ReplyCode (fieldStatus (fInv (field 0))) ZeroDivisor := refl
+def cancelF : (i : Index 8) -> (j : Index 8) -> Path (Prod Goldilocks Goldilocks)
+  (pair (fSub (fAdd (field (indexNat i)) (field (indexNat j))) (field (indexNat j)))
+        (fAdd (fSub (field (indexNat i)) (field (indexNat j))) (field (indexNat j))))
+  (pair (field (indexNat i)) (field (indexNat i))) := fun u => fun v => refl
+def identityLine : Path Goldilocks endF endF := path (fun i => endF)
+def acrossF : (i : I) -> Path Goldilocks (fAdd (at identityLine (rev i)) (field 0)) endF :=
+  fun j => refl
+def wideOut : Nat := fieldWord (fMul endF endF)
+def both : Prod Goldilocks FieldReply := pair endF (fInv endF)
+def projection : Path (Prod Nat Nat)
+  (pair (fieldWord (first both)) (fieldWord (fieldValue (second both))))
+  (pair 18446744069414584320 18446744069414584320) := refl
+def lastWord : Nat := fieldWord (fSub (field 0) (field 1))
+def fullWidth : Path Nat lastWord 18446744069414584320 := refl

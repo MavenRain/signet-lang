@@ -1,6 +1,8 @@
 # Store and edit checked definitions
 
-Use `build/signet-db` for local work on signet-lang source. The editor
+Use `build/signet-db` for format 1. Use `build/signet-db-s4` for
+format 2 with the [local base profile](BASE.md). Use
+`build/signet-db-s5` for format 3. Each editor
 checks definitions with the [compiler](KERNEL.md). It stores immutable
 objects, their dependencies and the results of the checks. A namespace
 gives names to the objects in one program.
@@ -36,7 +38,62 @@ the editor in C99 mode. It builds SQLite with these options.
 On open, the editor checks the library version, the source ID in the
 header and library, and the options. Use a single thread per process.
 Use separate processes to run commands concurrently. See the
-[gate](VALIDATION.md#s3-gate) for the host, guard and full test.
+[gate](VALIDATION.md#s5-gate) for the host, guard and full test.
+
+## Check a public digest
+
+Use the same SQLite inputs for the second build. Start in an empty
+test directory or use a new file name under `build`. Run from the
+project root.
+
+```text
+make editor-s4 SQLITE_DIR=../sqlite
+build/signet-db-s4 init build/digest.db
+build/signet-db-s4 edit build/digest.db sample 0 test/s4/hash.lang
+build/signet-db-s4 type build/digest.db sample 1 dig
+build/signet-db-s4 match build/digest.db sample 1 Digest 4
+build/signet-db-s4 check build/digest.db
+```
+
+The edit checks the digest of three bytes. The signature search
+finds `dig`. All editors use the commands below. Keep their files
+separate. Each rejects the other formats. There is no migration
+command. Keep a format 1 file with its format 1 reader.
+
+Format 2 refuses key witness and opening operations with `DB_PRIVATE`,
+including their use inside a proof. Never enter private bytes under
+any other type. The checker cannot infer whether bytes are secret.
+The [synthetic commitment](../test/s4/commit.lang) and
+[key test](../test/s4/keys.lang) are for the compiler only.
+
+## Check a site
+
+For format 3 use the same pinned inputs and a new file. Replace
+`/path/to/sqlite` with the absolute directory of the two files.
+Run the commands separately from the project root.
+
+```text
+make editor-s5 SQLITE_DIR=/path/to/sqlite
+build/signet-db-s5 init build/site.db
+build/signet-db-s5 edit build/site.db sample 0 test/s5/public.lang
+build/signet-db-s5 type build/site.db sample 1 onChain --inferred
+build/signet-db-s5 match build/site.db sample 1 Site 4
+build/signet-db-s5 check build/site.db
+```
+
+The signature query finds `onChain` and `offline`. The
+[program](../test/s5/public.lang) checks different instance
+digests and the exact width and population of a public bitmap.
+The bitmap gives no evidence of approval.
+
+Of the new protocol operations, use only `Site`, `chainSite`,
+`offlineSite`, `instanceDigest` and `hasQuorum`. Format 3 rejects
+the other protocol operations, commitments, key and opening
+operations, and the local ticket operations. The editor checks
+the complete syntax before storage. It also checks query types.
+Expect `DB_PRIVATE` even under a projection, binder or proof.
+Keep arbitrary private bytes out of names and public data.
+An edit cannot issue a request, sign or call a contract.
 
 ## Try an edit
 

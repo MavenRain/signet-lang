@@ -8,7 +8,8 @@
 #define FINITE_MAX 256u
 typedef enum {
   SET_NAT, SET_FLAG, SET_INDEX, SET_QUOT, SET_TRUNC, SET_PROD, SET_SUM, SET_OPTION,
-  SET_LIST, SET_CO, SET_TABLE, SET_SECTION, SET_SIGMA, SET_CELL, SET_HIST, SET_REPLY
+  SET_LIST, SET_CO, SET_TABLE, SET_SECTION, SET_SIGMA, SET_CELL, SET_HIST, SET_REPLY,
+  SET_FIELD, SET_FIELD_REPLY, SET_PATH_REPLY
 } SetTag;
 typedef struct Code Code;
 struct Code {
@@ -55,10 +56,11 @@ typedef struct {
   Point *points;
 } Grid;
 
-typedef enum { C_DATA, C_UNIVERSE, C_PATH, C_EQUIV, C_OBSERVATION } CTypeTag;
+typedef enum { C_DATA, C_UNIVERSE, C_PATH, C_EQUIV, C_OBSERVATION, C_BLOCK } CTypeTag;
 typedef struct CType CType;
 struct CType {
   CTypeTag tag;
+  uint32_t shape;            /* Fixed bounded observations only. */
   const Grid *family;       /* C_DATA */
   const CType *over;        /* C_PATH, one more axis */
   const Cube *end[2];       /* C_PATH, in the original context */

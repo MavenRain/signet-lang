@@ -1,0 +1,2 @@
+def a : Digest := messageDigest (message (bytes 0 octets))
+def bad : Root 23 1 0 := treeRoot 13 0 (digests a)

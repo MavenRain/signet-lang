@@ -186,6 +186,8 @@ int main(int argc, char **argv) {
   assert(!c1 && !c2);
   controls(&prog);
   arena_release(&a);
-  printf("S2 replay: %s, %u observations\n", argv[1], comparisons);
+  printf("%s replay: %s, %u observations\n",
+         !strncmp(argv[1],"test/s5/",8) ? "S5" : !strncmp(argv[1], "test/s4/", 8) ? "S4" : "S2",
+         argv[1], comparisons);
   return 0;
 }

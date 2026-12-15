@@ -1,0 +1,1 @@
+def past : Index 256 := byteAt (bytes 3 (octets 1 2)) (ix 3 2)

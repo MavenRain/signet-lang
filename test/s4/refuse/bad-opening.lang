@@ -1,0 +1,4 @@
+def m : Message := message (bytes 0 octets)
+def r : Bytes 32 := digestBytes (messageDigest m)
+def c : Commitment := commit (opening m r)
+def bad : Path Flag (checkOpening c (opening (message (bytes 1 (octets 0))) r)) flagYes := refl

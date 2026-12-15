@@ -1,0 +1,1 @@
+def bad : Root 1 0 0 := treeRoot 1 0 digests

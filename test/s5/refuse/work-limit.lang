@@ -1,0 +1,5 @@
+def d : Digest := hashBytes 20 (bytes 0 octets)
+def tooMuch : (i : Index 256) -> Path Digest
+  (instanceDigest (offlineSite (instanceDigest (offlineSite d 1 1 1)) 1 1 1))
+  (instanceDigest (offlineSite (instanceDigest (offlineSite d 1 1 1)) 1 1 1)) :=
+  fun j => refl

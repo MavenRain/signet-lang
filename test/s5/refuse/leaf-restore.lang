@@ -1,0 +1,4 @@
+def namedLeaf : Ticket := slot 3
+def previous : WordState := wordState 1 8 0
+def rejected : WordReply := tryOnce previous namedLeaf
+def restored : WordReply := tryOnce previous namedLeaf

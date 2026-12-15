@@ -1,0 +1,1 @@
+def bad : Opening := opening (message (bytes 0 octets)) (bytes 32 (octets 1))

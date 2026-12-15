@@ -1,0 +1,1 @@
+def cast : Message := hashBytes 20 (bytes 0 octets)

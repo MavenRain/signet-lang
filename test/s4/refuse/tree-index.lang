@@ -1,0 +1,2 @@
+def a : Digest := messageDigest (message (bytes 0 octets))
+def bad : MerklePath 1 3 2 := treePath 1 2 (digests a a a) (ix 3 3)

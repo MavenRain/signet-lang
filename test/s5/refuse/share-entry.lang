@@ -1,0 +1,1 @@
+def bad : Share -> Digest := fun x => shareDigest x

@@ -74,12 +74,28 @@ static int group(const char *list, const char *dir, int refusal) {
   }
   if (ferror(f)) failures++;
   if (fclose(f)) failures++;
-  printf("S2 %s: %d files, %d failures\n", refusal ? "refusals" : "laws", n, failures);
+  printf("%s %s: %d files, %d failures\n", !strncmp(dir, "test/s5", 7) ? "S5" :
+         !strncmp(dir, "test/s4", 7) ? "S4" : "S2",
+         refusal ? "refusals" : "laws", n, failures);
   return n > 0 && !failures;
 }
 
-int main(void) {
-  int ok = group("test/s2/accept.txt", "test/s2", 0);
+int main(int argc, char **argv) {
+  int ok;
+  if (argc == 2 && !strcmp(argv[1], "s5")) {
+    ok = group("test/s5/accept.txt", "test/s5", 0);
+    if (!group("test/s5/refuse/expect.txt", "test/s5/refuse", 1)) ok = 0;
+    printf("S5 memory: %u checked arena refusals\n", shortages);
+    return !ok;
+  }
+  if (argc == 2 && !strcmp(argv[1], "s4")) {
+    ok = group("test/s4/accept.txt", "test/s4", 0);
+    if (!group("test/s4/refuse/expect.txt", "test/s4/refuse", 1)) ok = 0;
+    printf("S4 memory: %u checked arena refusals\n", shortages);
+    return !ok;
+  }
+  if (argc != 1) return 2;
+  ok = group("test/s2/accept.txt", "test/s2", 0);
   if (!group("test/s2/refuse/expect.txt", "test/s2/refuse", 1)) ok = 0;
   printf("S2 memory: %u checked arena refusals\n", shortages);
   return !ok;

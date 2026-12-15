@@ -47,6 +47,111 @@ by projection. A pair of component lines with matching endpoints
 gives the pair line by formation. No rule converts this judgment into
 an oversized data table. See [finite.c](../src/kernel/finite.c).
 
+## S4 fixed observations
+
+Use the [local base profile](BASE.md) for the exact bounds and
+operations. Derive Goldilocks from Index p with its own type tag.
+Keep the canonical rank in a full 64-bit word. A FieldReply has the
+p success ranks, then BadInput and ZeroDivisor. Decode the eight-byte
+representation of a rank to represent each success. A short input
+and inverse at zero represent the two refusals. Use the five
+PathReply constants as ranks 0 to 4. The finite audit can enumerate
+PathReply. It refuses a table over Goldilocks or FieldReply before
+converting any rank to a table index.
+
+Derive a bounded string from a length in Index (k+1) and one
+Index 256 per position below that length. It has at most
+1 + 256 + ... + 256^k observations. A digest has p^4 canonical
+encodings. A vector of k digests has at most p^(4k) observations.
+A path at fixed purpose, k and d has at most k p^(4d). A key test
+witness has 256^32 values. Bound an opening by p^4 times 256^32.
+Use the image of the actual constructors for each role. In
+particular, no argument assumes that every digest is a hash of
+some artifact.
+
+Use a fixed product of observations for each of these large data
+types. The type records its role, bound and tree parameters. The
+value records its length, reply tag and bytes. The lengths for
+vectors, roots, paths, digests, openings and key witnesses are exact.
+Only the refused DigestReply has no digest bytes. An Ok digest of
+all zeros remains a separate observation. Check the grammar before
+packing and again after reading a value. The caller cannot supply
+a type tag, result bit or byte pointer to the kernel.
+
+Split each string at its middle down to blocks of at most eight
+bytes. At a leaf, pack the bytes high byte first. The length fixes
+the number of bytes to extract and preserves leading zeros. For the
+empty string use the word zero. For a longer string the split fixes
+both child lengths. By induction, unpack after pack gives the same
+string. The inverse holds on canonical trees. Compare all words
+and the length, including the reply tag. Reject a nonzero unused
+bit. No digest or address replaces this comparison.
+
+For closed terms use equality of these typed observations as the
+quotient. Every retained class has a checked term as representative.
+For a product, concatenate the component observations. For a vector,
+take the entries at the eligible indices. For a path, take the index
+and ordered siblings at the fixed context. The decoders above and
+the exact frame grammar recover the entire tuple. The status and
+successful projection recover a reply. Equality of observations
+implies the same input to each operation, including the complete
+input to each hash. The field, byte, tree and commitment rules are
+deterministic on those inputs. Thus they preserve the quotient.
+This implication needs no collision assumption. The converse for
+a hash is unavailable. These constructions do not add a guest
+signature, a new recursive former or a new explicit table rule.
+
+Use [blocks.c](../test/s4/blocks.c) for the representation controls
+and [the S4 laws](../test/s4/accept.txt) for the guest rules.
+They include joint products, projections with high bits, finite
+binders, transport, path application and typed refusals. Recheck
+this argument before adding operations or an input grammar.
+
+## S5 protocol products
+
+Use the S4 fixed-observation construction with a separate shape
+for each row. Each range below gives an upper bound in bytes.
+Use only the image of the checked constructors. The
+[layouts](RELATIONS.md) fix all lengths, field order and roles.
+
+| Type | Bytes | Checks that recover the observation |
+|---|---|---|
+| Policy | 84 + 32n | n, registrar, one or two issuers, t, K, policy digest and n ordered keys. Check unique keys, root and policy. |
+| Site | 52 | Program, mode, chain, instance ID and two positive caps. |
+| Request | 204 | Site, policy, K, n, t, terms and B. Check the request hash again. |
+| Share | 196 to 324 | Index, B, ISSUE, key, response, challenge and the exact indexed KEY path. |
+| Certificate | 205 + 32k or 206 + 32k | Counts, bitmap, six digests and k ordered receipts. Check all three final bindings. |
+| View | 180 or 216 | Mode selects the fields. Only the chain case has a count and checkpoint. |
+| Ledger | 200 to 2736 | Header, u active slots and one receipt per set bit. Check the slots, positions, counts and roots. |
+| Step | 216 to 2752 | Four words followed by a ledger. Recover the event from the selected completion. Refusals have no selection, write or event. |
+
+Derive a four-byte number from four Index 256 ranks in order.
+Use Index 14 for a reply code and Index 5 for a phase. For each
+variable part, first take the checked size and then the finite
+product at that size. A bitmap is a sequence of n bits, with zero
+spare bits in its encoding. A conditional part uses a finite sum.
+For example, a ledger consists of a fixed header and at most four
+slots. Each slot has a product indexed by its set bits. Thus even
+the Step observation lies in the union of byte products of lengths
+0 through 2752. No runtime address contributes an observation.
+
+Check the whole product on construction and at each projection.
+Treat the path witnesses of a law as static. The equations for
+registration and each share check the corresponding private test
+inputs before projection to public data. A decoding check alone
+cannot establish possession, a valid signature or a reachable
+state. Keep relation checks and the externally authenticated
+prefix of the history as separate premises.
+
+The middle split argument above applies to all these bounds. Equal
+typed observations give identical operands, including order, to
+the [deterministic rules](COMPUTATION.md#protocol-computation).
+Thus each rule respects the quotient. Retain a checked expression
+as the representative of each inhabited class. No enumeration of
+the byte products, cast between roles or general recursion rule
+follows from this construction. See the [admission controls](../test/s5/admit.c)
+and [expected refusals](../test/s5/refuse/expect.txt).
+
 ## Cells and substitution
 
 For a family X of variables indexed by sorts, T(X) consists of the
@@ -398,7 +503,7 @@ arbitrary kit domain as a source constructor.
 ## Limits of the judgment
 
 - The static checker limits each explicit sort and operation table
-  to 256 entries and each grade to 64. A supplied signature has at
+  to 256 entries and each list or cocell grade to 64. A supplied signature has at
   most 16 sorts, 64 cells with up to 8 inputs each, and 64 observers.
   Check size increments before a new multiplication. Each factor
   and preceding nonzero partial product is at most 256. A label

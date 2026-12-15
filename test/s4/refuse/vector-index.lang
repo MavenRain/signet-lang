@@ -1,0 +1,2 @@
+def a : Digest := messageDigest (message (bytes 0 octets))
+def bad : Digest := digestAt (digests a) (ix 2 1)

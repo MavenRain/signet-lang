@@ -2,12 +2,25 @@
 
 [Design lines 28 to 40](../design/DESIGN.md#L28) and Q1 require checked
 signet-lang definitions. Use SQLite built with TinyCC under Q9.
-This is the S3 contract. The [editor guide](EDITOR.md) gives the build,
-commands and limits. The [S3 gate](VALIDATION.md#s3-gate) uses the
+These rules apply to all three local editor formats. The [editor guide](EDITOR.md)
+gives the build, commands and limits. The [gate](VALIDATION.md#s5-gate) uses the
 source checker. The [S1 database probe](../probe/RESULTS.md#database)
 uses symbolic keys and a supplied graph for comparison.
 
 ## Identity and storage
+
+Bind the [format, suite, checker and profile](STORAGE.md#version-and-identity).
+Reject an incompatible file before use. Do not import a hash, proof
+or safety verdict from another format. A future migration must
+check all objects and their references under the new rules. No
+editor accepts a migration. Use public definitions only. Keep keys,
+private randomness, openings and signing state out of every table.
+
+In format 3 store only the [public part](EDITOR.md#check-a-site)
+of the new terms. An editor receipt identifies a change to a set
+of definitions. It gives no signer receipt, caller authority,
+chain checkpoint or proof of a protocol operation. An edit rollback
+cannot restore a private capability.
 
 - Use a versioned, canonical, length-delimited binary tree. Encode
   constructor tags, arities, ordered children, binder domains, universe

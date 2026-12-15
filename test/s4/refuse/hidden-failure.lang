@@ -1,0 +1,4 @@
+def invalid : Path Goldilocks
+  (first (asTerm (Prod Goldilocks Goldilocks)
+    (pair (field 1) (fieldValue (fInv (field 0))))))
+  (field 1) := refl

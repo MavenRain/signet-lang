@@ -1,0 +1,1 @@
+def invalid : Table (Index 1) Goldilocks := table (rows (field 1))

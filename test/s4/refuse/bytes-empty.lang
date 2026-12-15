@@ -1,0 +1,1 @@
+def bad : Index 256 := byteAt (bytes 0 octets) (ix 0 0)

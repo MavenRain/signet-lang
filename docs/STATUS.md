@@ -1,6 +1,7 @@
 # signet-lang status
 
-S3 adds a local SQLite editor for checked definitions. Start with
+S5 checks [signature relations and command results](RELATIONS.md)
+on public examples. Start with
 the [compiler sample](../README.md#try-the-sample) or the
 [editor sample](EDITOR.md#try-an-edit). The
 [specification](../SPEC.md) and [decisions](PLAN.md#12-s1-questions)
@@ -8,6 +9,17 @@ also describe work for later slices.
 
 ## What works
 
+- Check registration and public key order for 1 to 16 members.
+  Bind the request to its policy, instance and abort authority.
+  Check each share and combine all accepted indices in order.
+  Check a presentation against a separate expected view. The
+  [S5 gate](VALIDATION.md#s5-gate) checks both modes, five phases,
+  eight commands, public replies, proposal replay and verified reads.
+  Use the [threshold example](../test/s5/threshold.lang).
+- Use canonical Goldilocks words, a trial Poseidon2 digest,
+  bounded bytes and vectors, typed Merkle paths and an opening
+  check. The [S4 gate](VALIDATION.md#s4-gate) compares independent
+  arithmetic, framed vectors, refusals and scalar Wasm results.
 - Store a checked program. Query its types, signatures, callers and
   dependents. Rename a definition or submit changes and repairs in
   one edit. The [editor tests](VALIDATION.md#s3-gate) cover a failed
@@ -40,18 +52,27 @@ fragment. Only checked scalar observations and scalar functions run.
 The Wasm module needs a runner. The kit tests keep their old behavior
 under a separate test adapter.
 
-The [editor profile](EDITOR.md) uses one local hash suite. It has
-one tested host. Transfer to a second system, power loss, libSQL and
-Turso remain open. Never store keys or private signing data.
+Each [editor profile](EDITOR.md) uses one hash suite. Keep formats
+1, 2 and 3 separate. There is no migration.
+Transfer to a second system, power loss, libSQL and Turso remain
+open. Never store keys, openings or private signing data.
 
-The signature base, signing protocol, standalone executable, contract
-and execution proofs are future work.
+The [comparison](BASE.md#candidate-comparison) measures local
+calculations. It gives no final suite, proof parameter set, secrecy
+guarantee or right to sign. The local checker evaluates synthetic
+witnesses. It cannot issue a signature. The standalone executable,
+contract, proof system and [security arguments](SECURITY.md)
+remain open.
 Local result checks do not establish actual-call verification.
 No gas limit, live chain or deployment has approval here.
 
 ## Next step
 
-S4 covers the field, hash, digest, Merkle paths and commitment.
+S6 must supply T1 as one executable file with embedded Wasm.
+Compare the evaluator with Node and Deno. Check the same inputs,
+replies, state changes, events and refusals. Keep private data
+outside public results. S7 must check and combine in a local EVM.
+S8 and S9 must prove every run and call and check the proofs.
 See the [protocol](PROTOCOL.md) and [slices](PLAN.md#11-slices).
 Keep the [open items](../SPEC.md#9-open-items)
 until their acceptance checks pass.

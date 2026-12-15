@@ -1,0 +1,1 @@
+def otherGrade : Bytes 2 := bytes 1 (octets 0)

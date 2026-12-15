@@ -1,0 +1,1 @@
+def bad : Site := chainSite (hashBytes 20 (bytes 0 octets)) 4294967296 3 2 1

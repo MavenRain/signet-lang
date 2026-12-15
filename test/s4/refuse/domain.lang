@@ -1,0 +1,2 @@
+def a : Bytes 0 := bytes 0 octets
+def wrong : Path Digest (messageDigest (message a)) (hashBytes 20 a) := refl

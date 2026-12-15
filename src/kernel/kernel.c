@@ -1,4 +1,5 @@
 #include "kernel/finite.h"
+#include "kernel/base.h"
 
 int charge(Kernel *k, uint64_t work) {
   if (work > k->work)
@@ -57,7 +58,7 @@ int kernel_name(const Machine *m, const char *name) {
   };
   const Static *s;
   size_t i;
-  if (command_name(name)) return 1;
+  if (command_name(name) || (BASE_ENABLED && base_name(name))) return 1;
   for (i = 0; i < sizeof words / sizeof *words; ++i)
     if (!strcmp(name, words[i])) return 1;
   for (s = m->kernel ? m->kernel->defs : NULL; s; s = s->prev)
@@ -125,13 +126,23 @@ int kernel_type_form(const Machine *m, const Term *type) {
       || (finite_form(type) && contains_static(m, type)) || static_head(m, type);
 }
 
+static int is_proj(const Term *t) {
+  return named(t, "payload") || named(t, "witness")
+      || named(t, "first") || named(t, "second");
+}
+
+static int projected_static(const Machine *m, const Term *t) {
+  if (t->kind != TERM_APP || !is_proj(t->left)) return 0;
+  while (t->kind == TERM_APP && is_proj(t->left)) t = t->right;
+  return static_head(m, t);
+}
+
 int kernel_handles(const Machine *m, const Decl *d) {
   return d->type && d->body && (kernel_type_form(m, d->type)
       || (d->type->kind == TERM_UNIV && finite_form(d->body))
       || (d->type->kind == TERM_VAR && word_head(m, head(d->body))
           && contains_static(m, d->body))
-      || ((named(head(d->body), "payload") || named(head(d->body), "witness"))
-          && d->body->kind == TERM_APP && static_head(m, d->body->right))
+      || projected_static(m, d->body)
       || static_head(m, d->body));
 }
 
@@ -209,6 +220,7 @@ static int judgment(Kernel *k, const Term *type, const Term *body, Static *s) {
   }
   if (named(head(type), "Path") || named(head(type), "PathP")
       || word_sort(k->m, type) || named(type, "ReplyCode") || named(head(type), "Index")
+      || (BASE_ENABLED && (base_code(type) || block_form(type)))
       || named(head(type), "Equiv") || type->kind == TERM_UNIV
       || finite_form(type) || computed_set(k, type)) {
     const CType *ty = read_type(k, type);
@@ -256,6 +268,10 @@ int kernel_check(Machine *m, const Decl *d, const Term **word) {
   Kernel *k = m->kernel;
   Static *s;
   const Code *sort;
+#ifdef SIGNET_WORK_TEST
+  extern void s5_account(const char *, uint64_t);
+  s5_account(NULL,0);
+#endif
   *word = NULL;
   if (!k) {
     k = arena_alloc(m->arena, sizeof *k);
@@ -264,6 +280,9 @@ int kernel_check(Machine *m, const Decl *d, const Term **word) {
     k->m = m;
     k->work = KERNEL_WORK;
   }
+  /* The current profile gives each declaration its own allowance.
+     Retain the cumulative check when reading the two older formats. */
+  if (PROTOCOL_ENABLED) k->work = PROTOCOL_WORK;
   s = kalloc(k, sizeof *s);
 #ifdef SIGNET_EDITOR
   k->checking = s;
@@ -293,5 +312,8 @@ int kernel_check(Machine *m, const Decl *d, const Term **word) {
   s->decl = d;
   s->prev = k->defs;
   k->defs = s;
+#ifdef SIGNET_WORK_TEST
+  s5_account(d->name,(PROTOCOL_ENABLED ? PROTOCOL_WORK : KERNEL_WORK)-k->work);
+#endif
   return 1;
 }

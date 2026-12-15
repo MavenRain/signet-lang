@@ -1,0 +1,1 @@
+def big : Bytes 1024 := joinBytes (bytes 1024 octets) (bytes 1 octets)

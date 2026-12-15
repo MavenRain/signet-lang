@@ -1,0 +1,2 @@
+def d : Digest := messageDigest (message (bytes 0 octets))
+def bad : Index 256 := byteAt (digestBytes d) (ix 32 32)

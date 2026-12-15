@@ -191,7 +191,7 @@ const Grid *pull_grid(Kernel *k, const Grid *g, const Pull *p) {
 const CType *pull_type(Kernel *k, const CType *t, const Pull *p) {
   CType *r;
   if (!t || !p) return NULL;
-  if (t->tag == C_UNIVERSE) return t;
+  if (t->tag == C_UNIVERSE || t->tag == C_BLOCK) return t;
   if (t->tag == C_DATA) return element(k, pull_grid(k, t->family, p));
   if (t->tag == C_EQUIV)
     return equivalence(k, pull_grid(k, t->family, p), pull_grid(k, t->target, p));
@@ -237,6 +237,7 @@ int same_grid(Kernel *k, const Grid *a, const Grid *b) {
 int same_type(Kernel *k, const CType *a, const CType *b) {
   if (!a || !b || a->tag != b->tag || !charge(k, 1)) return 0;
   if (a == b || a->tag == C_UNIVERSE) return 1;
+  if (a->tag == C_BLOCK) return a->shape == b->shape;
   if (a->tag == C_DATA) return same_grid(k, a->family, b->family);
   if (a->tag == C_EQUIV)
     return same_grid(k, a->family, b->family) && same_grid(k, a->target, b->target);

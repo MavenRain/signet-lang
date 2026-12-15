@@ -6,12 +6,14 @@ sign without learning the release contents? Can a contract check the
 two approvals without holding a signing key? These questions give us
 one example to use from the checker through both targets.
 
-**S3 stores checked definitions in SQLite.** See [status](STATUS.md) and
+**S5 checks bounded signature relations and the eight commands.**
+See [status](STATUS.md) and
 [validation](VALIDATION.md). The [design](../design/DESIGN.md) contains
 the original request and the answers of 2026-12-13. It controls the
 choice of core types and operations. The [specification](../SPEC.md)
 maps R1 to R9 to decisions, limits and [local probes](../probe/RESULTS.md).
-See the [editor guide](EDITOR.md). Start S4 with the [protocol](PROTOCOL.md).
+See the [editor guide](EDITOR.md). Use the [protocol](PROTOCOL.md)
+and the [local relations](RELATIONS.md) for the S6 comparison.
 
 ## 1. Settled choices
 
@@ -156,7 +158,16 @@ counts nonlinear work in an algebraic intermediate representation
 (AIR) model. Keep each candidate provisional. Require complete cost
 and security evidence before selection. No second hash is approved.
 
+S4 uses [one provisional suite](BASE.md) for checked examples.
+Compare the [measurements](BASE.md#candidate-comparison) with S1.
+Keep the original editor profile separate. Use [the S4 gate](VALIDATION.md#s4-gate)
+to repeat the vector, admission, refusal and editor checks.
+
 ## 5. R5. Blind threshold signature
+
+S5 checks [witness equations and state changes](RELATIONS.md)
+with public data. The following requirements also cover later
+targets and proofs. See the [security obligations](SECURITY.md).
 
 Fix a signer set of size `n` and a threshold `1 <= t <= n`. Bind its
 Merkle root, policy, version and request context to the statement.
@@ -353,8 +364,8 @@ until the user requests a commit. Sign off each approved commit.
 | S1 | Decisions, specification and local probes | [Q1 to Q14](#12-s1-questions), [host limits](../probe/CAPABILITY.md), [former table](../formers/tcc-wasm.md#signet-lang-admission) and [open items](../SPEC.md#9-open-items). |
 | S2 | Cubical kernel, twisted interval, finite quotients and safety checker | [Reduction and observation laws](KERNEL.md), [rejected traps and formers](VALIDATION.md#s2-gate) and [source bounds](SAFETY.md). |
 | S3 | Portable codebase database | [Local checks](VALIDATION.md#s3-gate) of identity, query, update, rollback, recovery and transfer. A second system remains open. |
-| S4 | Field, hash, digest, Merkle paths and commitment | Vectors, invalid encodings and boundary cases. |
-| S5 | Keys, partial signatures, blind request, combine and verify | Path laws for distinct signers, key use, binding, abort and retry. |
+| S4 | Field, hash, digest, Merkle paths and commitment | [Vectors](../test/s4/vectors.txt), [refusals](../test/s4/refuse/expect.txt) and [bounds](BASE.md). O4 remains open. |
+| S5 | Keys, partial signatures, blind request, combine and verify | [Path laws](../test/s5/threshold.lang), [full batch](../test/s5/full.lang), [refusals](../test/s5/refuse/expect.txt) and [gate](VALIDATION.md#s5-gate). O5 remains open. |
 | S6 | T1 executable | Compare Wasm and evaluator results with the same inputs. |
 | S7 | T2 contract in a local EVM | Check creation, ABI, storage, events, replies and gas on success and refusal. |
 | S8 | Execution and signature proofs | AIR, masks, prover, verifier and invalid proof cases. |

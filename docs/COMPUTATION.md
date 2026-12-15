@@ -332,6 +332,73 @@ The results must agree. Taking their common value satisfies every
 point and path equation and does not inspect the hidden witness.
 These rules have no effect on paths in the universe.
 
+## Base values
+
+Use the [S4 admission argument](ADMISSION.md#s4-fixed-observations)
+for the sets of observations. A field word and a scalar reply have
+fixed data codes. A block has a fixed shape. There is no universe
+path constructor for block shapes. Use the identity arrow for a
+block at every pair of points. Compare the entire shape before
+comparing values. A product of fixed observations takes the
+component arrows and compares the ordered components.
+
+Fix a case of each finite binder. In a fixed type with identity
+arrows, the section equation says that every point has the same
+value. Thus the evaluator can read any one point. Each primitive
+checks its operands, computes a deterministic result and returns
+the constant section. This also applies to decoding a refusal.
+There is no projection rule for the missing value. For a case
+split, check the rule at each assignment. A failure at any case
+prevents the declaration.
+
+The restriction of a constant section has the same value.
+Transport copies the value. For a fill, extend the cap by this
+constant section. A side must agree at the cap and then agrees
+everywhere by the section equation. The same argument applies to
+the two endpoints of a path in a fixed type. Check both endpoints
+and all inner boundaries. This adds no new dimension, face or
+history equation. See [the field line](../test/s4/field.lang)
+and [byte transport](../test/s4/bytes.lang).
+
+At a closed base type the observed words determine the value.
+Equality of digest values proves only equality of their bytes.
+It does not identify two preimages. No hash test changes source
+conversion. A database hash selects candidates for a byte check.
+This argument covers the fixed operations and accepted terms.
+It gives no new rule for dependent elimination on large sets.
+
+## Protocol computation
+
+Use the same identity arrows for the [S5 products](ADMISSION.md#s5-protocol-products).
+Normalize earlier definitions before use. Reduce each operation
+on its checked operands at each finite assignment. Check the role
+and shape before taking a field. A malformed constructor or an
+unsupported argument fails the judgment. A well-typed predicate
+can compute a negative result. A decoded command can compute a
+typed refusal. Preserve those two values during conversion.
+
+For substitution, fix a finite assignment and restrict a section
+to the selected face. Projection gives the same complete components
+as projecting before restriction. Each hash uses the same frame.
+The checks of policy, membership and certificate use the same
+ordered operands. Induction on the loop index gives identical
+receipts and state. The command dispatcher tests the same conditions
+in the same order. It returns the same reply, fields and event.
+Thus evaluation after substitution agrees with substitution in
+the result. The argument uses equality of operands in the forward
+direction only. It needs no inverse of a hash.
+
+Normalization ends by the earlier term, binder and work bounds
+and the [finite loop bounds](RELATIONS.md#work-bounds). For a
+closed term compare the entire normal observation. A state digest
+does not replace the ledger in a conversion check. Transport,
+filling and reversal use the constant-section rule above. The
+[registration path](../test/s5/register.lang) checks finite
+substitution and reversal. The [threshold laws](../test/s5/threshold.lang)
+compare projected replies and states, including a refused change,
+and apply a path to two independent coordinates. Keep the opposite
+history product in the [order calculation](HISTORY.md#issue-and-abort).
+
 ## Preservation, conversion and closed results
 
 Fix the earlier checked declarations, a list of dimensions, a face

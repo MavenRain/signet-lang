@@ -1,0 +1,1 @@
+def truncated : Path Goldilocks (fMul (field 4294967296) (field 4294967296)) (field 0) := refl

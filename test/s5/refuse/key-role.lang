@@ -1,0 +1,2 @@
+def fake : Message := message (bytes 0 octets)
+def bad : Flag := holdsKey fake (messageDigest fake)

@@ -1,8 +1,81 @@
 # Validation
 
+## S5 gate
+
+Use a fresh export of the tree under test and the [pinned tools](../PIN).
+Set `SQLITE_DIR` on the make command line. Replace `/path/to/sqlite`
+with the absolute path to the [two read-only files](EDITOR.md#build-the-editor).
+On macOS start at the root and run these commands one at a time.
+
+```text
+python3 -P probe/guard.py --rss-mb 3600 --timeout 2400 -- make -B check SQLITE_DIR=/path/to/sqlite
+python3 -P probe/guard.py --rss-mb 3600 --timeout 3600 -- make check-editor-sanitize check-base-sanitize check-protocol-sanitize SQLITE_DIR=/path/to/sqlite
+python3 -P probe/guard.py --rss-mb 3600 --timeout 600 -- make base-evm
+```
+
+Require an exit verdict, child status 0 and command status 0 for
+each run. Check the counters below and in S2 to S4. The first
+command includes all three editor formats, the compiler, kit and S5.
+Without `SQLITE_DIR` it omits the database and editor process tests
+for all formats. The second runs the address and undefined behavior
+checks and uses files from both TinyCC and Clang. The third is a
+separate, local comparison. It needs Geth evm 1.14.12. Use no node
+or network. Check all 66 child verdicts and replies. Each child
+uses the same 3600 MiB limit and a 60 s timeout.
+
+| Target | Required check |
+|---|---|
+| `protocol-laws` | Check 7 [programs](../test/s5/accept.txt), 21 [exact refusals](../test/s5/refuse/expect.txt) and 75 arena refusals on arm64 Darwin. |
+| `protocol-policy` and `protocol-issue` | Test all 136 thresholds, 136 eligible paths, registration, possession and the issuer rules. Change message, opening, claim, site and request fields. |
+| `protocol-share` and `protocol-combine` | Test 136 positions and 58 sets. Check all subsets and thresholds at n = 3. Compare 136 batch paths with the individual paths. Change siblings, witnesses, evidence and order. |
+| `protocol-present` | Check offline mode and four checkpoint sizes. Change each public byte, opening, private path and record. |
+| `protocol-state` and `protocol-collect` | Test the 32 pairs of mode and capacity settings, two issuers, all six orders and 28 completions. Check both caps, conflicts, deadline, abort, expiry and terminal IDs. |
+| `protocol-phases` and `protocol-wire` | Compare 80 command and phase cases in the two modes. Check refusal order, prefixes, high indices, the 6190-byte call, 70 public reply cases and 10 local exclusions. |
+| `protocol-proposal` | Check 10 writes and 10 authenticated reads. Require correct height, caller, root, effect and event. Check reviewer inputs, absence, stale state and invalid proposals. |
+| `protocol-capacity` | Use two 2736-byte states with 128 partial deliveries. Complete in order 3, 1, 0, 2. Check four inclusion paths, a 727-byte certificate reply and a 2749-byte read reply. |
+| `protocol-bindings` | Check each frame with the S4 independent hash. Compare both [aggregate vectors](../test/s5/vectors.txt). Do not output witness bytes. |
+| `protocol-use` and `protocol-durable` | Check independent trial draws and retries. Require one winner of four, both interruption points and quarantine of stale copies. Reproduce reuse after an isolated restore. |
+| `protocol-admission` | Change ledger bytes and grades. Change two witness inputs and compare the emitted bytes. Count the actual permutations in 257 kernel declarations, 194 with hashes. Require the charge to cover each count. |
+| `protocol-evidence` and `protocol-replay` | Check 19 scalar entries and 152 changed claim bytes. Validate 6 Wasm modules. Compare 6, 5, 6, 64, 12 and 18 observations, 111 in all. |
+| `protocol-identity` and `protocol-storage` | Recheck 14 signatures in 2 programs. Check 44 source and 42 stored arena refusals. Refuse the other five programs. Check 40 independent identities, 8 damaged stores, 13 private inputs and a private query. Test proof and bound repairs, rollback, rename and transfer. |
+| `protocol-cli` and `check-protocol-cross` | Require 35 processes in each group. Check each pair of formats in both directions and refuse private examples after readback. |
+
+The [full batch](../test/s5/full.lang) adds a sixth scalar module.
+The other accepted file checks the work limit and exports no entry.
+In the cost build the largest declaration used 479 permutations
+and 15924502 work units. See the [bounds](RELATIONS.md#work-bounds).
+All inputs are test values. The scalar checks cannot prove a Wasm
+run or a contract call. The local EVM comparison below measures S4
+only. Keep the [security obligations](SECURITY.md) separate.
+
+## S4 gate
+
+For S4 on its own use the same three commands. Omit
+`check-protocol-sanitize` on a tree that predates S5.
+
+| Target | Required check |
+|---|---|
+| `base-field` | Check the order of 7. Compare 289 boundary pairs and 16384 generated pairs with a separate long division. Check 512 degree 64 evaluations at each of three field sizes. |
+| `base-vectors` | Regenerate the 118 constants and all 84 [vector lines](../test/s4/vectors.txt). Compare both files byte for byte. |
+| `base-hash` | Use the independent reference on all 513 artifact lengths. Check the purposes, padding boundaries, openings, frame parser and each residue. |
+| `base-merkle` | Use separate rows for 109 shapes and check 694 eligible positions. Change the index, context, depth, sibling, payload and root. Separate a wrong answer from a refusal. |
+| `base-blocks` | Reject damaged nodes, words, lengths, results, path data and grades. Check work limits. |
+| `base-laws` | Check all 8 [programs](../test/s4/accept.txt), 53 [refusals](../test/s4/refuse/expect.txt) with their exact codes and 38 arena refusals on arm64 Darwin. |
+| `base-evidence` and `base-replay` | Check 12 entries, 96 changed claims and changed evidence. Validate 7 Wasm modules and compare 68 observations. These entries export closed scalar results, including p - 1. |
+| `base-compare` and `base-evm` | Check all three suites on the [same operations](BASE.md#candidate-comparison). Compare bytes, execution gas and errors. Record times separately from the product model. |
+| `base-identity` | Recheck 85 signatures from 6 public programs. Force 58 source and 54 stored arena refusals on arm64 Darwin. |
+| `base-storage` | Compare 40 identifier cases. Check edits, repair, proof and safety replay, rollback, readback and 8 damaged stores. Refuse witness and opening operations. |
+| `base-cli` and `check-base-cross` | Run 29 processes per group. Test format separation in both directions and transfer files between compiler builds. |
+
+See [the local profile](BASE.md) for the invariants and assumptions.
+Keep [the S1 replay](../probe/RESULTS.md#replay) in its own export
+at the specified commit. Require exactly 179 passes and 179 child
+exit verdicts for its full driver. The adapter, synthetic costs,
+sample data and proof flags have no admission authority.
+
 ## S3 gate
 
-Start with a fresh tree. Prepare the [read-only inputs](EDITOR.md#build-the-editor).
+For a replay of S3 start with a fresh S3 tree. Prepare the [read-only inputs](EDITOR.md#build-the-editor).
 Use the [pinned tools](../PIN). On macOS run each command separately.
 
 ```text
@@ -55,7 +128,7 @@ See [the format and limits](STORAGE.md).
 
 ## S2 gate
 
-Use `make check` in a fresh tree. On macOS the supplied guard can
+For a replay of S2 use `make check` in a fresh S2 tree. On macOS the supplied guard can
 bound this run. Start at the repository root.
 
 ```text

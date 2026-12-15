@@ -1,17 +1,24 @@
 # SQLite format and edit checks
 
 The [editor](EDITOR.md) implements the [database rules](DATABASE.md)
-for the bounded [S2 checker](KERNEL.md). This page gives the argument
-for each check. The [tests](VALIDATION.md#s3-gate) check consequences
+for the bounded [checker](KERNEL.md). This page gives the argument
+for each check. The [tests](VALIDATION.md#s5-gate) check consequences
 of the argument on one host.
 
 ## Version and identity
 
 The [schema](../src/db/schema.c) has application ID 1397175041 and
-user version 1. The file format, schema, frame version, checker and
-profile each start at 1. Suite 243 is a local experiment with
-Keccak-256. The input uses the [protocol frame](PROTOCOL.md#bindings).
-The first four bytes are `1, 243, purpose, 4`. The four fields are
+user version 1 for all formats. Fix the [profile](../src/editor/digest.h)
+at build time. Each build uses one hash.
+
+| File format | Frame | Suite | Checker | Profile | Executable |
+|---|---|---|---|---|---|
+| 1 | 1 | 243, Keccak-256 | 1 | 1 | signet-db |
+| 2 | 1 | 3, Poseidon2 | 2 | 2 | signet-db-s4 |
+| 3 | 1 | 3, Poseidon2 | 3 | 3 | signet-db-s5 |
+
+The input uses the [protocol frame](PROTOCOL.md#bindings).
+The first four bytes are `1, suite, purpose, 4`. The four fields are
 format, checker, profile and payload. The first three values each
 take one byte. Each field starts with its length in bytes. Lengths,
 counts, positions and indices use unsigned 32-bit big-endian integers
@@ -25,15 +32,30 @@ unless specified otherwise. A hash takes 32 bytes.
 | CHECKPOINT | 13 | Edit manifest, cursor or diagnostic input |
 | STATE | 23 | Content root or name check |
 
-The [hash](../src/editor/digest.c) absorbs 136 bytes per block. The
+The [format 1 hash](../src/editor/digest.c) absorbs 136 bytes per block. The
 first byte of a lane has the lowest weight. Use suffix `01` in hex,
 set the last padding bit and apply the 24 rounds. A full block needs
 another block for padding. Take the first 32 output bytes in lane
-order. Test the raw hash and both framed purposes. No S4 suite
-decision follows. A change to a tag, field, checker rule, domain,
+order. Keep the raw and framed vectors below for format 1 only.
+Formats 2 and 3 use the [base rules](BASE.md#permutations-and-padding)
+and a separate [identity check](../test/s4/editor.c). Each object
+uses the editor payload limit. The guest artifact limit applies
+only to the guest interface. All formats are local.
+A change to a tag, field, checker rule, domain,
 encoding, padding or profile requires a new version and a checked
 migration. This editor refuses other versions. It has no migration
 command.
+
+Format 3 admits the public Site and bitmap operations and uses
+the per-declaration work limit. These rules change the checker.
+Keep separate readers for formats 1 and 2. Each uses the original
+language and cumulative work allowance for its version. An unchanged
+source still needs new checks under a different profile. Reject a
+version mismatch on open and on a cached read. The [format tests](../test/s5/store_cases.h)
+change a site under a dependent law. They also change a byte bound
+under a scalar declaration. Check the new proof and the full
+safety judgment. Require explicit repairs of affected dependents.
+Retain the old definitions and receipts on failure.
 
 For `def n : Nat := 41` the [byte fixture](../test/s3/identity.c)
 has 125 bytes of CODE input and 20 bytes of TYPE input. With the
@@ -46,6 +68,16 @@ calculation with the S1 EVM test gave the same two results.
 | TYPE | `dcaa88d0d854a3706cb879746766b9feeda441b94d10392c82647631b2647618` |
 
 ### Definition bytes
+
+Format 2 adds field and reply codes and a fixed block shape to
+the [type diagram](../src/editor/diagram.c). Encode the shape as
+four bytes. Use a kind byte, a two-byte bound or count, then five
+bits for the purpose and three for depth. Use zero for unused parts.
+Check the full normal value, including status, length and data.
+The [reader](../src/editor/checked.c) checks the syntax again.
+Refuse key and opening operations before constructing an object.
+An edit can change a digest without changing its type. Recheck the
+affected definitions, proofs and safety results at their new inputs.
 
 The [encoder](../src/editor/checked.c) writes the format byte, a byte
 for an explicit annotation, a field for the resolved type, a body
@@ -104,7 +136,7 @@ checked domains and leaf types in rank order. For a type diagram,
 express each chart relative to chart zero. A common change of
 coordinates then cancels as in [grid equality](../src/kernel/grid.c).
 Retain the data and maps for values and equivalences. Closed `Nat`,
-`Flag` and `Type 0` use the same representation in both checkers.
+`Flag` and `Type 0` use the same representation in all three checkers.
 The checker must form a query type in the selected context. The
 signature index selects TYPE candidates. Compare the actual normal
 bytes. A query cannot supply a proof or install a definition.
@@ -200,7 +232,7 @@ body or incorrect version cannot justify reuse.
 |---|---|
 | Source, name, page | 1 MiB per input, 63 bytes per name, 64 results |
 | Snapshot | 2048 definitions, 65536 distinct dependency rows before storage |
-| Tree | Depth 256, 262144 visits per bounded traversal, 4 MiB per encoded buffer |
+| Tree | Depth 256 (each argument in a curried application spine counts as one level; use `joinBytes` for long byte literals), 262144 visits per bounded traversal, 4 MiB per encoded buffer |
 | Graph | 16000000 work units per bounded dependency pass |
 | History | 256 code edits, 8192 member rows, 131072 edges across namespaces |
 | SQLite | 32768 pages of 4096 bytes, 16 MiB row limit, 4096 KiB cache setting |

@@ -1,0 +1,55 @@
+-- The three bytes of abc and two public patterns stand for private inputs.
+def sampleA : KeyWitness := keyWitness (bytes 32 (octets
+  0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15
+  16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31))
+def single : Policy := registerSet 5 5 7 9 1 (members (memberKey 0 (publicKey sampleA) sampleA))
+def codeId : Digest := hashBytes 20 (bytes 2 (octets 12 34))
+def here : Site := chainSite codeId 11 12 4 2
+def there : Site := offlineSite codeId 12 4 2
+def artifact : Message := message (bytes 3 (octets 97 98 99))
+def patternR : Bytes 32 := bytes 32 (octets
+  255 254 253 252 251 250 249 248 247 246 245 244 243 242 241 240
+  239 238 237 236 235 234 233 232 231 230 229 228 227 226 225 224)
+def viewABC : Opening := opening artifact patternR
+def wrong : Opening := opening (message (bytes 2 (octets 97 98))) patternR
+def cABC : Commitment := commit viewABC
+def ask : Request := requestFor single here 7 101 10 31 cABC
+def localAsk : Request := requestFor single there 7 101 10 31 cABC
+def changed : Request := requestFor single here 7 101 10 32 cABC
+def statement : Digest := issueDigest ask
+def accepted : Flag := checksIssue single here ask 7 viewABC statement
+def issueLaw : Path (Prod Flag (Prod Flag (Prod Flag (Prod Flag Flag))))
+  (pair accepted (pair (checksIssue single here ask 9 viewABC statement)
+    (pair (checksIssue single here ask 7 wrong statement)
+      (pair (checksIssue single there ask 7 viewABC statement)
+            (checksIssue single here ask 7 viewABC (requestDigest ask))))))
+  (pair flagYes (pair flagNo (pair flagNo (pair flagNo flagNo)))) := refl
+def scopeLaw : Path (Prod Flag (Prod Flag Flag))
+  (pair (sameDigest (requestDigest ask) (requestDigest localAsk))
+    (pair (sameDigest (requestDigest ask) (requestDigest changed))
+          (sameDigest (abortDigest ask) (abortDigest changed))))
+  (pair flagNo (pair flagNo flagNo)) := refl
+def callerLaw : (i : Index 10) -> Path Flag
+  (checksIssue single here ask (indexNat i) viewABC statement) (natEq (indexNat i) 7) :=
+  fun j => refl
+def draw1 : Bytes 32 := bytes 32 (octets
+  10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25
+  26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41)
+def draw2 : Bytes 32 := bytes 32 (octets
+  50 51 52 53 54 55 56 57 58 59 60 61 62 63 64 65
+  66 67 68 69 70 71 72 73 74 75 76 77 78 79 80 81)
+def retryPatterns : Path (Prod Flag (Prod Flag (Prod Flag Flag)))
+  (pair (freshTrials (trials (blindTrial ask viewABC draw1) (blindTrial ask viewABC draw2)))
+    (pair (freshTrials (trials (blindTrial ask viewABC draw1) (blindTrial ask viewABC draw1)))
+      (pair (freshTrials (trials (blindTrial ask viewABC draw1) (blindTrial changed viewABC draw2)))
+            (freshTrials (trials (blindTrial ask viewABC patternR))))))
+  (pair flagYes (pair flagNo (pair flagNo flagNo))) := refl
+def streamPatterns : Path (Prod Flag (Prod Flag Flag))
+  (pair (freshTrials (trials (proofTrial draw1) (proofTrial draw2)))
+    (pair (freshTrials (trials (proofTrial draw1) (proofTrial draw1)))
+          (freshTrials (trials (proofTrial (bytes 32 octets))))))
+  (pair flagYes (pair flagNo flagNo)) := refl
+def once : Ticket := slot 0
+def noAuthority : WordReply := tryOnce (wordState 5 1 0) once
+def failClosed : Path (Prod ReplyCode Nat)
+  (pair (replyCode noAuthority) (afterMask noAuthority)) (pair KeyUnavailable 0) := refl

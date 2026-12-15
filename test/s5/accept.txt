@@ -1,0 +1,7 @@
+key.lang
+register.lang
+issue.lang
+work.lang
+threshold.lang
+full.lang
+public.lang

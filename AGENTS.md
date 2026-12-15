@@ -1,4 +1,4 @@
-# Working on signet-lang after S3
+# Working on signet-lang after S5
 
 Start with the [use table](README.md#when-to-use-signet-lang) and
 the [local safety profile](docs/SAFETY.md). Do not use private
@@ -15,17 +15,23 @@ language. See [PIN](PIN) and the [sample](README.md#try-the-sample).
 |---|---|
 | `make build` | TinyCC builds `build/langc` and `build/fronttool`. |
 | `build/langc check test/s2/ua.lang` | The checker prints `ok`. |
+| `build/langc check test/s4/keys.lang` | Check the public KEY, root and path examples. |
+| `build/langc check test/s5/threshold.lang` | Check the two-of-three relations, command results and refusals. |
+| `make check-s5` | Test the bounded relations, computation and scalar replay. |
+| `build/langc eval test/s4/hash.lang firstByte` | The first byte of the MESSAGE example is `167`. |
 | `build/langc eval test/s2/word.lang answer` | The evaluator prints `42`. |
 | `build/langc build test/s2/word.lang -o build/sample.wasm` | The compiler writes a Wasm module. |
 | `node test/run-wasm.mjs build/sample.wasm answer` | The export prints `42`. |
 | `build/langc check examples/entries.lang` | The checker refuses possible overflow with `SAFETY_RANGE`. |
 | `make check` | The compiler, identity tests and separate kit gate exit with status 0. |
 | `make editor SQLITE_DIR=../sqlite` | TinyCC builds `build/signet-db` with the [pinned files](docs/EDITOR.md#build-the-editor). |
-| `make check SQLITE_DIR=../sqlite` | The full gate also tests the editor, recovery and transfer. |
+| `make editor-s4 SQLITE_DIR=../sqlite` | Build `build/signet-db-s4` for a separate format 2 file. |
+| `make editor-s5 SQLITE_DIR=../sqlite` | Build `build/signet-db-s5` for a separate format 3 file. |
+| `make check SQLITE_DIR=../sqlite` | The full gate also tests all three editors, recovery and transfer. |
 
 Keep the expected seed traps in the kit tests. Do not use the kit
-adapter for a checked build. Add cases to the S2 acceptance and
-refusal lists for the public checker. Report the input, expected
+adapter for a checked build. Add cases to the relevant acceptance
+and refusal lists for the public checker. Report the input, expected
 result and observed result for each failure.
 Keep [status](docs/STATUS.md) and
 [validation](docs/VALIDATION.md) current.
@@ -53,8 +59,12 @@ and the [open items](SPEC.md#9-open-items). Use the
 [specification](SPEC.md), [host checks](probe/CAPABILITY.md) and
 [local fixtures](probe/RESULTS.md#replay). Run the optional probe driver
 in an empty directory against the S1 export. Its proof flags and
-cost model are fixtures. S4 and S5 cover base types and signatures.
-S6 to S9 add the executable, contract and proofs.
+cost model are fixtures. S4 checks a [local base](docs/BASE.md).
+Read the [protocol](docs/PROTOCOL.md), [S5 relations](docs/RELATIONS.md)
+and [security obligations](docs/SECURITY.md) before work on a target.
+Keep the suite provisional. Keep all private data out of test files.
+S6 to S9 add the executable, contract and proofs. Keep the local
+witness checks out of any live proof interface.
 The formatter, JSON checks, Skill and MCP server
 come in S10 and S11. Preserve the [database rules](docs/DATABASE.md)
 and [safety rules](SPEC.md#8-host-and-target). Keep examples that must

@@ -1,6 +1,9 @@
 #include "kernel/finite.h"
+#include "kernel/base.h"
 
 static const Code *primitive(Kernel *k, const Term *t) {
+  const Code *base = BASE_ENABLED ? base_code(t) : NULL;
+  if (base) return base;
   if (named(t, "ReplyCode")) return &reply_code;
   return word_sort(k->m, t);
 }
@@ -49,6 +52,7 @@ static const CType *form(Kernel *k, const Term *t) {
   CType *ty;
   const Code *code = primitive(k, t);
   if (code) return element(k, constant(k, object(code)));
+  if (BASE_ENABLED && block_form(t)) return block_type(k, t);
   if (args(t, "Prod", 2, a)) return product_type(k, a[0], a[1]);
   if (finite_form(t)) {
     code = form_code(k, t);
@@ -234,6 +238,8 @@ static const Cube *evaluate(Kernel *k, const Term *t, const CType *ty) {
     return NULL;
   }
   if (code) return cube(k, &universe, constant(k, object(code)));
+  if (BASE_ENABLED && head(t)->kind == TERM_VAR && base_name(head(t)->name))
+    return base_term(k, t);
   if (head(t)->kind == TERM_VAR && command_name(head(t)->name)) return command_observation(k, t);
   if (t->kind == TERM_NAT || named(t, "flagYes") || named(t, "flagNo")) {
     uint64_t x = t->kind == TERM_NAT ? t->nat : (uint64_t)named(t, "flagYes");

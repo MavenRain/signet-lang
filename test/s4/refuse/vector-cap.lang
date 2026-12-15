@@ -1,0 +1,2 @@
+def a : Digest := messageDigest (message (bytes 0 octets))
+def bad : DigestVec 16 := digests a a a a a a a a a a a a a a a a a

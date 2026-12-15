@@ -171,10 +171,10 @@ int coherent(Kernel *k, const Cube *v) {
   unsigned i, n = v->data->count;
   if (!charge(k, n)) return 0;
   while (ty->tag == C_PATH) ty = ty->over;
-  if (ty->tag == C_OBSERVATION) {
+  if (ty->tag == C_OBSERVATION || ty->tag == C_BLOCK) {
     for (i = 0; i < n; ++i)
       if (!p[i].parts || !same_value(k, p[0], p[i]))
-        return KFAIL(k, "CUBE_SECTION", "expected a fixed pair of observations");
+        return KFAIL(k, "CUBE_SECTION", "expected fixed observations");
     return 1;
   }
   if (ty->tag == C_UNIVERSE) {

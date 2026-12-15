@@ -121,7 +121,13 @@ static void reports(Machine *m, const IrProgram *prog) {
   }
 }
 
-static void checked(const char *path) {
+typedef struct {
+  const char *name;
+  uint64_t value;
+  int flag;
+} Expected;
+
+static void checked_entries(const char *path, const Expected *entries, size_t count) {
   static char text[SOURCE_MAX_BYTES + 1];
   FILE *file = fopen(path, "rb");
   Arena arena;
@@ -150,6 +156,7 @@ static void checked(const char *path) {
   assert(ok);
   ok = lower_program(&m, &prog);
   assert(ok && prog.func_count && !d.set);
+  if (entries) assert(prog.func_count == count);
   reports(&m, &prog);
   for (i = 0; i < prog.func_count; ++i) {
     IrFunc f = prog.funcs[i];
@@ -167,6 +174,35 @@ static void checked(const char *path) {
     assert(p.envelope_bytes == 4 + p.input_bytes + p.witness_bytes);
     assert(p.live_bytes >= f.local_count * 8 + p.output_bytes && p.stack_words > 0);
     assert(p.live_bytes <= 65536 && !p.heap_bytes && p.code_bytes);
+    if (entries) {
+      char packet[] = "010801000000000000000000";
+      static const char digits[] = "0123456789abcdef";
+      uint64_t v = entries[i].value;
+      assert(!strcmp(entries[i].name, f.name));
+      unsigned j;
+      assert(!f.param_count && p.low == v && p.high == v);
+      assert((f.result == IR_SCALAR_FLAG) == entries[i].flag);
+      if (!strcmp(f.name,"lastWord")) assert(v == UINT64_C(18446744069414584320));
+      else assert(v <= 255);
+      for (j = 0; j < 8; ++j) {
+        unsigned byte = (unsigned)(v >> (8*j)) & 255u;
+        packet[8+2*j] = digits[byte >> 4];
+        packet[9+2*j] = digits[byte & 15];
+      }
+      request(&f, packet, REPLY_OK, v);
+      for (j = 0; j < 8; ++j) {
+        char save = packet[9+2*j];
+        packet[9+2*j] = digits[((v >> (8*j)) ^ 1) & 15];
+        request(&f, packet, entries[i].flag && j ? BAD_INPUT : BAD_PROOF, 0);
+        packet[9+2*j] = save;
+      }
+      p = *f.evidence;
+      p.low = p.high = v ^ 1;
+      f.evidence = &p;
+      refusal(&f);
+      f.evidence = prog.funcs[i].evidence;
+      p = *f.evidence;
+    }
     if (!strcmp(f.name, "same")) exact_body(f);
     if (!strcmp(f.name, "widest")) widest(&f);
     if (!strcmp(f.name, "answer")) assert(p.low == 42 && p.high == 42);
@@ -218,11 +254,45 @@ static void checked(const char *path) {
     invalid.expr = &operand;
     refusal(&f);
   }
-  printf("S2 evidence: %s, %zu entries and refusal controls\n", path, prog.func_count);
+  printf("%s evidence: %s, %zu entries and refusal controls\n",
+         !strncmp(path,"test/s5/",8) ? "S5" : entries ? "S4" : "S2",
+         path, prog.func_count);
   arena_release(&arena);
 }
 
-int main(void) {
+static void checked(const char *path) {
+  checked_entries(path, NULL, 0);
+}
+
+int main(int argc, char **argv) {
+  if (argc == 2 && !strcmp(argv[1],"s5")) {
+    checked_entries("test/s5/key.lang",(Expected[]){{"hasKey",1,1}},1);
+    checked_entries("test/s5/register.lang",(Expected[]){{"sizeOut",1,0}},1);
+    checked_entries("test/s5/issue.lang",(Expected[]){{"accepted",1,1}},1);
+    checked_entries("test/s5/threshold.lang",(Expected[]){
+      {"acceptsA",1,1},{"inOrder",1,1},{"allMask",7,0},{"acceptedPresentation",1,1},
+      {"otherRecord",0,1},{"switched",0,1},{"badSecret",0,1},{"acceptedOffline",1,1},
+      {"wrongMode",0,1},{"badOpen",0,1},{"summit",3,0}
+    },11);
+    checked_entries("test/s5/public.lang",(Expected[]){{"disjoint",0,1},{"enough",1,1}},2);
+    checked_entries("test/s5/full.lang",(Expected[]){
+      {"everyPart",1,1},{"lastChanged",0,1},{"joint",1,1}
+    },3);
+    return 0;
+  }
+  if (argc == 2 && !strcmp(argv[1], "s4")) {
+    checked_entries("test/s4/field.lang",
+      (Expected[]){{"wideOut", 1, 0}, {"lastWord", UINT64_C(18446744069414584320), 0}}, 2);
+    checked_entries("test/s4/bytes.lang", (Expected[]){{"atStart", 255, 0}}, 1);
+    checked_entries("test/s4/hash.lang", (Expected[]){{"firstByte", 167, 0}, {"sameHash", 1, 1}}, 2);
+    checked_entries("test/s4/tree.lang", (Expected[]){{"checkChanged", 0, 1}, {"actual", 1, 1}}, 2);
+    checked_entries("test/s4/depth.lang", (Expected[]){{"atLimit", 1, 1}}, 1);
+    checked_entries("test/s4/commit.lang",
+                    (Expected[]){{"opens", 1, 1}, {"changedBytes", 0, 1}, {"changedCoins", 0, 1}}, 3);
+    checked_entries("test/s4/keys.lang", (Expected[]){{"atKey", 1, 1}}, 1);
+    return 0;
+  }
+  assert(argc == 1);
   checked("test/s2/word.lang");
   checked("test/s2/bounded.lang");
   checked("test/s2/algebra.lang");
