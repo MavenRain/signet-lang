@@ -1,0 +1,19 @@
+-- Chain-mode T1 manifest bound to a 3-of-2 checked policy, plus dynamic scalar entries.
+def progHash : Digest := hashBytes 20 (bytes 5 (octets 84 49 67 72 78))
+def chainPlace : Site := chainSite progHash 11 12 4 4
+def verFixture : Digest := hashBytes 20 (bytes 6 (octets 83 54 70 73 88 49))
+def polHash : Digest := hashBytes 20 (bytes 3 (octets 11 22 33))
+def keyRoot : Digest := hashBytes 20 (bytes 3 (octets 44 55 66))
+def t1Chain : Manifest := publicManifest targetT1 chainPlace polHash keyRoot 3 2 verFixture 8192 8192 131072 16000000 1024
+def t2Chain : Manifest := publicManifest targetT2 chainPlace polHash keyRoot 3 2 verFixture 8192 8192 131072 16000000 1024
+def chainLaw : Path (Prod Target (Prod Nat (Prod Nat (Prod Flag (Prod Flag Flag)))))
+  (pair (manifestTarget t1Chain)
+    (pair (manifestMembers t1Chain)
+      (pair (manifestThreshold t1Chain)
+        (pair (checksManifest targetT1 chainPlace polHash keyRoot 3 2 verFixture t1Chain)
+          (pair (checksManifest targetT2 chainPlace polHash keyRoot 3 2 verFixture t1Chain)
+            (sameDigest (manifestDigest t1Chain) (manifestDigest t2Chain)))))))
+  (pair targetT1 (pair 3 (pair 2 (pair flagYes (pair flagNo flagNo))))) := refl
+def quorumOk : Nat -> Flag := fun k => natLe 2 k
+def boundCheck : Nat -> Nat -> Flag := fun a b => natLe a b
+def sampleQuorum : Eq Flag (quorumOk 2) flagYes := refl

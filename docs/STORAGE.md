@@ -2,7 +2,7 @@
 
 The [editor](EDITOR.md) implements the [database rules](DATABASE.md)
 for the bounded [checker](KERNEL.md). This page gives the argument
-for each check. The [tests](VALIDATION.md#s5-gate) check consequences
+for each check. The [tests](VALIDATION.md#s6-gate) check consequences
 of the argument on one host.
 
 ## Version and identity
@@ -16,6 +16,7 @@ at build time. Each build uses one hash.
 | 1 | 1 | 243, Keccak-256 | 1 | 1 | signet-db |
 | 2 | 1 | 3, Poseidon2 | 2 | 2 | signet-db-s4 |
 | 3 | 1 | 3, Poseidon2 | 3 | 3 | signet-db-s5 |
+| 4 | 1 | 3, Poseidon2 | 4 | 4 | signet-db-s6 |
 
 The input uses the [protocol frame](PROTOCOL.md#bindings).
 The first four bytes are `1, suite, purpose, 4`. The four fields are
@@ -37,7 +38,7 @@ first byte of a lane has the lowest weight. Use suffix `01` in hex,
 set the last padding bit and apply the 24 rounds. A full block needs
 another block for padding. Take the first 32 output bytes in lane
 order. Keep the raw and framed vectors below for format 1 only.
-Formats 2 and 3 use the [base rules](BASE.md#permutations-and-padding)
+Formats 2, 3 and 4 use the [base rules](BASE.md#permutations-and-padding)
 and a separate [identity check](../test/s4/editor.c). Each object
 uses the editor payload limit. The guest artifact limit applies
 only to the guest interface. All formats are local.
@@ -47,15 +48,18 @@ migration. This editor refuses other versions. It has no migration
 command.
 
 Format 3 admits the public Site and bitmap operations and uses
-the per-declaration work limit. These rules change the checker.
-Keep separate readers for formats 1 and 2. Each uses the original
-language and cumulative work allowance for its version. An unchanged
+the per-declaration work limit. Format 4 adds the public `Target`
+and `Manifest` operations (including public `targetT2` manifests used
+in S7) while keeping `policyManifest` and all private witness forms
+excluded with `DB_PRIVATE`. S7 adds no kernel rule change and requires
+no format 5. These rules change
+the checker and bump format, checker and profile to 4.
+Keep separate readers for formats 1, 2, 3 and 4. Each uses the original
+language and work allowance for its version. An unchanged
 source still needs new checks under a different profile. Reject a
-version mismatch on open and on a cached read. The [format tests](../test/s5/store_cases.h)
-change a site under a dependent law. They also change a byte bound
-under a scalar declaration. Check the new proof and the full
-safety judgment. Require explicit repairs of affected dependents.
-Retain the old definitions and receipts on failure.
+version mismatch on open and on a cached read. The [format tests](../test/s6/store_cases.h)
+change a site under a dependent manifest proof and verify rollback,
+explicit repair, replay, rename and transfer.
 
 For `def n : Nat := 41` the [byte fixture](../test/s3/identity.c)
 has 125 bytes of CODE input and 20 bytes of TYPE input. With the

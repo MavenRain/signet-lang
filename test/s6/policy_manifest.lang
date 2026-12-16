@@ -1,0 +1,17 @@
+-- Synthetic witness check tying a registered Policy directly to policyManifest.
+-- Not for public editor storage (contains synthetic KeyWitness).
+def witA : KeyWitness := keyWitness (bytes 32 (octets
+  1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16
+  17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32))
+def pkA : Digest := publicKey witA
+def pol : Policy := registerSet 5 5 7 0 1 (members (memberKey 0 pkA witA))
+def progHash : Digest := hashBytes 20 (bytes 4 (octets 80 79 76 49))
+def place : Site := chainSite progHash 11 12 4 4
+def verFixture : Digest := hashBytes 20 (bytes 4 (octets 83 54 80 77))
+def fromPolicy : Manifest := policyManifest targetT1 place pol verFixture 8192 8192 131072 16000000 1024
+def fromPublic : Manifest := publicManifest targetT1 place (policyDigest pol) (policyRoot pol) (memberCount pol) (thresholdOf pol) verFixture 8192 8192 131072 16000000 1024
+def eqManifestLaw : Path (Prod Manifest (Prod Digest Flag))
+  (pair fromPolicy (pair (manifestDigest fromPolicy)
+    (checksManifest targetT1 place (policyDigest pol) (policyRoot pol) 1 1 verFixture fromPolicy)))
+  (pair fromPublic (pair (manifestDigest fromPublic) flagYes)) := refl
+def membersOut : Nat := manifestMembers fromPolicy

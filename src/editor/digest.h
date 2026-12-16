@@ -4,14 +4,18 @@
 #include <stdint.h>
 
 /* Private to the local editor profile. See docs/PROTOCOL.md for tags. */
-#if defined(SIGNET_PROFILE_2) && defined(SIGNET_PROFILE_3)
+#if (defined(SIGNET_PROFILE_2) + defined(SIGNET_PROFILE_3) + defined(SIGNET_PROFILE_4)) > 1
 #error "select only one editor profile"
 #endif
-#if defined(SIGNET_PROFILE_2) || defined(SIGNET_PROFILE_3)
+#if defined(SIGNET_PROFILE_2) || defined(SIGNET_PROFILE_3) || defined(SIGNET_PROFILE_4)
 #include "base/hash.h"
 #define SG_VERSION S4_VERSION
 #define SG_SUITE S4_SUITE
-#ifdef SIGNET_PROFILE_3
+#if defined(SIGNET_PROFILE_4)
+#define SG_CHECKER S6_CHECKER
+#define SG_PROFILE S6_PROFILE
+#define SG_FORMAT S6_FORMAT
+#elif defined(SIGNET_PROFILE_3)
 #define SG_CHECKER S5_CHECKER
 #define SG_PROFILE S5_PROFILE
 #define SG_FORMAT S5_FORMAT

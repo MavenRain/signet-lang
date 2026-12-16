@@ -1,0 +1,9 @@
+manifest-target.lang CUBE_TYPE
+manifest-threshold.lang MANIFEST_BOUND
+manifest-members.lang MANIFEST_BOUND
+manifest-input-cap.lang MANIFEST_BOUND
+manifest-output-cap.lang MANIFEST_BOUND
+manifest-memory-cap.lang MANIFEST_BOUND
+manifest-perm-cap.lang MANIFEST_BOUND
+manifest-perm-over.lang MANIFEST_BOUND
+manifest-step-cap.lang MANIFEST_BOUND

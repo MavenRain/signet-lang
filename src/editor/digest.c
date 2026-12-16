@@ -1,7 +1,7 @@
 #include "editor/digest.h"
 #include <string.h>
 
-#if defined(SIGNET_PROFILE_2) || defined(SIGNET_PROFILE_3)
+#if defined(SIGNET_PROFILE_2) || defined(SIGNET_PROFILE_3) || defined(SIGNET_PROFILE_4)
 Digest identify(ObjectRole purpose, Bytes data) {
   S4Digest value = s4_object((uint8_t)purpose,data.p,data.n);
   Digest id;

@@ -1,6 +1,10 @@
 tcc -v: tcc version 0.9.28rc 2026-09-04 mob@0fb54300 (AArch64 Darwin)
 cc --version: Apple clang version 21.0.0 (clang-2100.0.123.102)
 node --version: v23.10.0
+deno --version: deno 2.9.8 (stable, release, aarch64-apple-darwin)
+wasmtime --version: wasmtime 48.0.1 (7bac2c277 2026-08-24)
 wasm-validate --version: 1.0.39
 wasm-objdump --version: 1.0.39
+evm --version: evm version 1.14.12-stable
+python3 --version: Python 3.15.2
 Use the tools on PATH. See docs/VALIDATION.md for the S0 checks.

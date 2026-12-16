@@ -287,7 +287,11 @@ int kernel_check(Machine *m, const Decl *d, const Term **word) {
 #ifdef SIGNET_EDITOR
   k->checking = s;
 #endif
-  if (!s || !judgment(k, d->type, d->body, s)) return 0;
+  if (!s || !judgment(k, d->type, d->body, s)) {
+    k->axes = 0;
+    return 0;
+  }
+  k->axes = 0;
 #ifdef SIGNET_EDITOR
   k->checking = NULL;
 #endif

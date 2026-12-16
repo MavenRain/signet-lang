@@ -11,6 +11,9 @@ const Code *base_code(const Term *t) {
   if (named(t, "Goldilocks")) return &field_code;
   if (named(t, "FieldReply")) return &field_reply;
   if (named(t, "PathReply")) return &path_reply;
+#if T1_ENABLED
+  if (named(t, "Target")) return &target_code;
+#endif
   return NULL;
 }
 
@@ -23,7 +26,13 @@ int base_name(const char *name) {
   for (i = 0; i < sizeof words / sizeof *words; ++i)
     if (!strcmp(name, words[i])) return 1;
   return byte_name(name) || hash_name(name) || merkle_name(name)
-    || (PROTOCOL_ENABLED && protocol_name(name));
+#if PROTOCOL_ENABLED
+    || protocol_name(name)
+#endif
+#if T1_ENABLED
+    || manifest_name(name)
+#endif
+    ;
 }
 
 static const Cube *result(Kernel *k, GoldReply r) {
@@ -38,7 +47,12 @@ const Cube *base_term(Kernel *k, const Term *t) {
   if (byte_name(h->name)) return byte_term(k, t);
   if (hash_name(h->name)) return hash_term(k, t);
   if (merkle_name(h->name)) return merkle_term(k, t);
-  if (PROTOCOL_ENABLED && protocol_name(h->name)) return protocol_term(k, t);
+#if T1_ENABLED
+  if (manifest_name(h->name)) return manifest_term(k, t);
+#endif
+#if PROTOCOL_ENABLED
+  if (protocol_name(h->name)) return protocol_term(k, t);
+#endif
   if (args(t, "encodeF", 1, a)) {
     uint8_t buf[8];
     x = at_code(k, &field_code, a[0]);

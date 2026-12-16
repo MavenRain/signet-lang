@@ -234,9 +234,62 @@ static void protocol_profiles(char *old, char *base, char *current, int cross_bu
          cross_build ? "cross" : "CLI",calls);
 }
 
+static void t1_profiles(char *f1, char *f2, char *f3, char *f4, int cross_build) {
+  static char saved[sizeof output];
+  char *newer = "build/signet-db-s6";
+  char *other = cross_build ? "build/signet-db-s6-san" : newer;
+  char *files[] = {f1, f2, f3, f4};
+  char *bins[] = {"build/signet-db", "build/signet-db-s4", "build/signet-db-s5", newer};
+  char *private_cases[] = {"test/s6/policy_manifest.lang", "test/s5/key.lang",
+                           "test/s5/register.lang", "test/s5/full.lang"};
+  unsigned i, j;
+  for (i = 0; i < 4; ++i) {
+    editor_bin = bins[i];
+    run(0, "init", files[i]);
+    run(0, "edit", files[i], "common", "0", "probe/s1/before.lang");
+    if (i < 3) run(1, "edit", files[i], "t1", "0", "test/s6/t1_chain.lang");
+  }
+  /* Reject all 12 incompatible cross-format pairs on both read and edit! */
+  for (i = 0; i < 4; ++i) {
+    editor_bin = bins[i];
+    for (j = 0; j < 4; ++j) if (i != j) {
+      run(1, "version", files[j], "common");
+      contains("DB_PROFILE");
+      run(1, "edit", files[j], "common", "1", "probe/s1/same.lang");
+      contains("DB_PROFILE");
+    }
+    run(0, "version", files[i], "common");
+    assert(!strcmp(output, "1\n"));
+  }
+  editor_bin = newer;
+  run(0, "edit", f4, "t1", "0", "test/s6/t1_chain.lang");
+  run(0, "type", f4, "t1", "1", "t1Chain", "--inferred");
+  strcpy(saved, output);
+  editor_bin = other;
+  run(0, "type", f4, "t1", "1", "t1Chain", "--inferred");
+  assert(!strcmp(saved, output));
+  run(0, "match", f4, "t1", "1", "Manifest", "4");
+  contains("hit t1Chain ");
+  contains("hit t2Chain ");
+  run(0, "edit", f4, "off", "0", "test/s6/t1_offline.lang");
+  editor_bin = newer;
+  run(0, "version", f4, "off");
+  assert(!strcmp(output, "1\n"));
+  for (i = 0; i < sizeof private_cases / sizeof *private_cases; ++i) {
+    editor_bin = i % 2 ? other : newer;
+    run(1, "edit", f4, "t1", "1", private_cases[i]);
+    contains("DB_PRIVATE");
+  }
+  run(0, "version", f4, "t1");
+  assert(!strcmp(output, "1\n"));
+  assert(!unlink(f3) && !unlink(f4));
+  printf("S6 %s: %u processes, four profiles, 12 cross-format refusals, public manifest readback and private refusals\n",
+         cross_build ? "cross" : "CLI", calls);
+}
+
 int main(int argc, char **argv) {
   char tmp[] = "build/commands-XXXXXX";
-  char path[128], dest[128], missing[128], journal[144], old[65], current[65], id[65], cursor[96];
+  char path[128], dest[128], missing[128], extra[128], journal[144], old[65], current[65], id[65], cursor[96];
   char failure[65];
   char *where = mkdtemp(tmp);
   FILE *jf;
@@ -246,9 +299,12 @@ int main(int argc, char **argv) {
   snprintf(path, sizeof path, "%s/test.db", where);
   snprintf(dest, sizeof dest, "%s/copy.db", where);
   snprintf(missing, sizeof missing, "%s/no-such.db", where);
+  snprintf(extra, sizeof extra, "%s/extra.db", where);
   snprintf(journal, sizeof journal, "%s-journal", path);
   if (argc == 2) {
     if (!strcmp(argv[1], "--cross")) cross(path, dest);
+    else if (!strcmp(argv[1], "--s6") || !strcmp(argv[1], "--s6-cross"))
+      t1_profiles(path, dest, missing, extra, !strcmp(argv[1], "--s6-cross"));
     else if (!strcmp(argv[1],"--s5") || !strcmp(argv[1],"--s5-cross"))
       protocol_profiles(path,dest,missing,!strcmp(argv[1],"--s5-cross"));
     else {

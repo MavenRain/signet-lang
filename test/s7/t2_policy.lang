@@ -1,0 +1,24 @@
+-- Synthetic witness check tying a registered 3-of-2 Policy to policyManifest targetT2.
+-- Compiler only: excluded from public Format 4 editor storage (contains synthetic KeyWitness).
+def wit0 : KeyWitness := keyWitness (bytes 32 (octets
+  11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26
+  27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42))
+def wit1 : KeyWitness := keyWitness (bytes 32 (octets
+  43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58
+  59 60 61 62 63 64 65 66 67 68 69 70 71 72 73 74))
+def wit2 : KeyWitness := keyWitness (bytes 32 (octets
+  75 76 77 78 79 80 81 82 83 84 85 86 87 88 89 90
+  91 92 93 94 95 96 97 98 99 100 101 102 103 104 105 106))
+def pk0 : Digest := publicKey wit0
+def pk1 : Digest := publicKey wit1
+def pk2 : Digest := publicKey wit2
+def pol3 : Policy := registerSet 5 5 5 7 2 (members (memberKey 0 pk0 wit0) (memberKey 1 pk1 wit1) (memberKey 2 pk2 wit2))
+def progHash : Digest := hashBytes 20 (bytes 5 (octets 84 50 80 79 76))
+def place : Site := chainSite progHash 11 12 4 4
+def verFixture : Digest := hashBytes 20 (bytes 6 (octets 83 55 80 79 76 49))
+def t2FromPolicy : Manifest := policyManifest targetT2 place pol3 verFixture 8192 8192 131072 16000000 1024
+def t2FromPublic : Manifest := publicManifest targetT2 place (policyDigest pol3) (policyRoot pol3) (memberCount pol3) (thresholdOf pol3) verFixture 8192 8192 131072 16000000 1024
+def policyT2Law : Path (Prod Manifest (Prod Digest (Prod Target Flag)))
+  (pair t2FromPolicy (pair (manifestDigest t2FromPolicy) (pair (manifestTarget t2FromPolicy)
+    (checksManifest targetT2 place (policyDigest pol3) (policyRoot pol3) 3 2 verFixture t2FromPolicy))))
+  (pair t2FromPublic (pair (manifestDigest t2FromPublic) (pair targetT2 flagYes))) := refl

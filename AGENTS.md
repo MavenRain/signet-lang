@@ -1,4 +1,4 @@
-# Working on signet-lang after S5
+# Working on signet-lang with experimental off-chain proofs
 
 Start with the [use table](README.md#when-to-use-signet-lang) and
 the [local safety profile](docs/SAFETY.md). Do not use private
@@ -13,11 +13,18 @@ language. See [PIN](PIN) and the [sample](README.md#try-the-sample).
 
 | Command | Expected result |
 |---|---|
+| `make check-s8` | Test masked authorization, batch presentation and bounded execution proofs. |
+| `make check-s8-sanitize` | Repeat under ASan and UBSan and compare authorization proof bytes. |
 | `make build` | TinyCC builds `build/langc` and `build/fronttool`. |
 | `build/langc check test/s2/ua.lang` | The checker prints `ok`. |
 | `build/langc check test/s4/keys.lang` | Check the public KEY, root and path examples. |
 | `build/langc check test/s5/threshold.lang` | Check the two-of-three relations, command results and refusals. |
 | `make check-s5` | Test the bounded relations, computation and scalar replay. |
+| `build/langc manifest test/s6/t1_chain.lang --manifest t1Chain` | Print the checked target T1 manifest and digest. |
+| `build/langc build test/s6/t1_chain.lang --protocol --manifest t1Chain -o build/t1_chain.mjs` | Write one movable T1 executable with embedded validated Wasm. |
+| `make check-s6` | Test T1 manifests, scalar/base/protocol Wasm on Node, Deno and WASI, `t1-verify` and format 4 identity. |
+| `build/langc build test/s7/t2_policy.lang --t2 --manifest t2FromPolicy --policy-def pol3 -o build/t2.json` | Write one audited T2 local EVM bundle (creation + runtime bytecode, ABI, storage map, event schema, Cancun gas bounds). |
+| `make check-s7` | Test T2 laws/refusals, static bytecode audit, local Geth `evm` Cancun execution, T1/C99/`H_ACTUAL` parity and 16-of-16 gas bounds. |
 | `build/langc eval test/s4/hash.lang firstByte` | The first byte of the MESSAGE example is `167`. |
 | `build/langc eval test/s2/word.lang answer` | The evaluator prints `42`. |
 | `build/langc build test/s2/word.lang -o build/sample.wasm` | The compiler writes a Wasm module. |
@@ -27,7 +34,8 @@ language. See [PIN](PIN) and the [sample](README.md#try-the-sample).
 | `make editor SQLITE_DIR=../sqlite` | TinyCC builds `build/signet-db` with the [pinned files](docs/EDITOR.md#build-the-editor). |
 | `make editor-s4 SQLITE_DIR=../sqlite` | Build `build/signet-db-s4` for a separate format 2 file. |
 | `make editor-s5 SQLITE_DIR=../sqlite` | Build `build/signet-db-s5` for a separate format 3 file. |
-| `make check SQLITE_DIR=../sqlite` | The full gate also tests all three editors, recovery and transfer. |
+| `make editor-s6 SQLITE_DIR=../sqlite` | Build `build/signet-db-s6` for a separate format 4 file. |
+| `make check SQLITE_DIR=../sqlite` | The full gate also tests all four editors, recovery and transfer. |
 
 Keep the expected seed traps in the kit tests. Do not use the kit
 adapter for a checked build. Add cases to the relevant acceptance
@@ -60,11 +68,13 @@ and the [open items](SPEC.md#9-open-items). Use the
 [local fixtures](probe/RESULTS.md#replay). Run the optional probe driver
 in an empty directory against the S1 export. Its proof flags and
 cost model are fixtures. S4 checks a [local base](docs/BASE.md).
-Read the [protocol](docs/PROTOCOL.md), [S5 relations](docs/RELATIONS.md)
-and [security obligations](docs/SECURITY.md) before work on a target.
+Read the [protocol](docs/PROTOCOL.md), [S5 relations](docs/RELATIONS.md),
+[target T1](docs/T1.md), [target T2](docs/T2.md) and
+[security obligations](docs/SECURITY.md) before work on proofs or targets.
 Keep the suite provisional. Keep all private data out of test files.
-S6 to S9 add the executable, contract and proofs. Keep the local
-witness checks out of any live proof interface.
+Read the [S8 limits](docs/PROOFS.md) before changing the verifier. Keep the local
+witness checks and S6/S7 fixture proof interfaces out of any live proof
+interface.
 The formatter, JSON checks, Skill and MCP server
 come in S10 and S11. Preserve the [database rules](docs/DATABASE.md)
 and [safety rules](SPEC.md#8-host-and-target). Keep examples that must

@@ -1,5 +1,97 @@
 # Validation
 
+## S8 gate
+
+Keep the complete S7 gate below. The main check also runs `make check-s8`.
+Run this additional group in the same fresh export.
+
+```text
+python3 -P probe/guard.py --rss-mb 3600 --timeout 3600 -- make check-s8-sanitize
+```
+
+Require guard exit and status zero. `check-clang` compiles S8 library
+and test sources with `-Werror`; `check-s8` and `check-s8-sanitize`
+check cubic arithmetic, 1024 coset points, all 16 key positions,
+positive and negative authorization CLI calls (`t1-verify` and
+`t1-verify-san` on `--s8-issue` and `--s8-share`), mutations, failed
+constructor output invalidation, batch presentation, state replay,
+proposal and gas-cap rejection, and byte-identical authorization proofs
+across compilers. See [proof costs](PROOFS.md).
+The four editor formats and the frozen S1 comparison stay separate.
+
+## S7 gate
+
+Use a fresh export of the tree under test and the [pinned tools](../PIN).
+Set `SQLITE_DIR` on the make command line. Replace `/path/to/sqlite`
+with the absolute path to the [two read-only files](EDITOR.md#build-the-editor).
+On macOS start at the root and run these commands one at a time.
+
+```text
+python3 -P probe/guard.py --rss-mb 3600 --timeout 2400 -- make -B check SQLITE_DIR=/path/to/sqlite
+python3 -P probe/guard.py --rss-mb 3600 --timeout 3600 -- make check-editor-sanitize check-base-sanitize check-protocol-sanitize check-t1-sanitize check-t2-sanitize SQLITE_DIR=/path/to/sqlite
+python3 -P probe/guard.py --rss-mb 3600 --timeout 600 -- make base-evm
+```
+
+Require an exit verdict, child status 0 and command status 0 for each
+run. The first command includes all four unchanged editor formats, the
+compiler, kit, S2 to S6 and S7 (`check-s7`: `t2-laws`, `t2-audit` and
+`t2-evm`). The second runs Clang ASan and UBSan across all five groups,
+including TinyCC-vs-Clang byte-identical emission of `signet-t2-v1` JSON
+bundles and `--runtime` hex. The third runs the separate S4 local EVM
+comparison (66 exact cases). Keep the frozen S1 replay in its own export
+at commit `33670fbba11693b52e59326ed06ca0ae0834dbe2` with 179 passes and
+179 child exit verdicts.
+
+| Target | Required check |
+|---|---|
+| `t2-laws` | Check 5 [S7 programs](../test/s7/accept.txt), 8 [exact refusals](../test/s7/refuse/expect.txt) and 18 arena refusals on arm64 Darwin, including twisted interval and forward/reverse `signerHistory 3 6` laws. |
+| `t2-audit` | Verify 25 static bytecode auditor rejections (`REVERT`, `INVALID`, `SELFDESTRUCT`, `CALL`/`STATICCALL`/`DELEGATECALL`/`CREATE`, `BALANCE`, `EXTCODESIZE`, unassigned opcodes, EIP-170/EIP-3860 caps, truncated `PUSH`, dynamic/invalid jumps, recursive cycles, stack underflow/overflow) and 29 live Cancun Geth `evm` checks of the EVM Poseidon2, Merkle, `H_CALL` and fixture-proof engine (`6,313` B harness, `39,996` gas/perm, `1,985,447` gas `merkle_all_keys(16)`, `5,143,109` gas `H_CALL(6190)`). |
+| `t2-evm` | Verify 14 CLI pre-emission refusals (uncovered scalar entries, `targetT1`, `offlineSite`, conflicting flags, missing/unreadable/mismatched policy, unproven caps, gas > 30M), deterministic bundle + `--runtime` emission, zero-secret scan, `evm run --create` (including `--value 1` empty-code refusal) and `evm t8n` CREATE deployment (`15,833` B runtime, `15,928` B creation, `824` audited states, 0 reverts/ext-calls/dynamic-jumps), full 3-of-2 lifecycle differentially matched against C99 and Node T1 `NAME.mjs` with `build/t1-verify --t2-actual` (including 14-field `H_ACTUAL` tamper refusal), asymmetric caps (`retained=2, leaves=1`) and deadlines (`Abort`/`Expire`/`Early`/`Late`/`Denied`/`Full`/`Closed` plus `block.number >= 2^32` refusal), 23 malformed and non-zero `msg.value` calldata cases (0 reverts, 0 writes, 0 logs), 4-slot 16-of-16 worst-case gas (`combine_tx=21,322,808 <= 25,981,872`, max-envelope `BadInput`, worst-case `BadProof`, stubbed and direct-EOA insufficient-gas OOG controls) and Format 4 public storage of `t2_chain.lang` with `DB_PRIVATE` refusal of `t2_policy.lang` across 155 Geth `evm` calls, 5 Node T1 calls and 21 `t1-verify` calls (205 guarded children). |
+| `check-t2-sanitize` | Run Clang ASan+UBSan on `t2-laws`, `t2-audit`, `t2-evm` (with `t1-verify-san` and Format 4 `signet-db-s6` when `SQLITE_DIR` is set) and `langc-t2-san`, confirming byte-identical T2 JSON bundle and `--runtime` hex against TinyCC `build/langc`. |
+
+All S7 inputs are public synthetic values. Target T2 uses a clearly
+marked fixture proof tag (`s7_fixture_pending_s8_s9`) pending S8 and S9
+STARK/FRI verification. See [T2](T2.md) for the ABI, storage map,
+event schema, Cancun gas table and open items.
+
+## S6 gate
+
+Use a fresh export of the tree under test and the [pinned tools](../PIN).
+Set `SQLITE_DIR` on the make command line. Replace `/path/to/sqlite`
+with the absolute path to the [two read-only files](EDITOR.md#build-the-editor).
+On macOS start at the root and run these commands one at a time.
+
+```text
+python3 -P probe/guard.py --rss-mb 3600 --timeout 2400 -- make -B check SQLITE_DIR=/path/to/sqlite
+python3 -P probe/guard.py --rss-mb 3600 --timeout 3600 -- make check-editor-sanitize check-base-sanitize check-protocol-sanitize check-t1-sanitize SQLITE_DIR=/path/to/sqlite
+python3 -P probe/guard.py --rss-mb 3600 --timeout 600 -- make base-evm
+```
+
+Require an exit verdict, child status 0 and command status 0 for each
+run. The first command includes all four editor formats, the compiler,
+kit, S2 to S5 and S6. Without `SQLITE_DIR` it omits database and
+editor process tests for all formats. The second runs Clang ASan and
+UBSan across all four groups, TinyCC-vs-Clang editor interoperability
+and byte-identical TinyCC-vs-Clang emission of `NAME.mjs` and `--wasi`
+`.wasm`. The third runs the separate local EVM comparison (66 exact
+cases and 66 child exit verdicts). Keep the frozen S1 replay in its
+own export at commit `33670fbba11693b52e59326ed06ca0ae0834dbe2` with
+179 passes and 179 child exit verdicts.
+
+| Target | Required check |
+|---|---|
+| `t1-laws` | Check 5 [S6 programs](../test/s6/accept.txt), 9 [exact refusals](../test/s6/refuse/expect.txt) and 18 arena refusals on arm64 Darwin. |
+| `t1-scalar` | Build scalar and base T1 `.mjs` and `--wasi` modules, audit Wasm binaries (plus 11 negative `t1_wasm_audit` rejections covering section order, non-canonical LEB128, imports, memory limits, blocktypes, floating-point/trapping ops, `i64.div_s`/`i64.rem_s` and out-of-scope `i64.div_u`), move `.mjs` to a fresh directory and compare Node, Deno, Wasmtime, `build/langc eval` and C99 across 28 scalar cases, 2116 base crypto checks (289 field pairs, 513 MESSAGE lengths, 109 Merkle shapes / 694 paths, 7000-byte multi-block `H_CALL`), 25 host refusals (pre-narrowing checks, uncovered entries, WASI framing and `SIGKILL` interruption) and 61 WASI matches in 269 subprocesses. |
+| `t1-protocol` | Build `t1_chain.mjs`, `t1_offline.mjs`, `t1_full16.mjs` and WASI modules, audit zero-trap Wasm (29,376 bytes, 112 funcs, max call depth 17, 2 fixed pages, 0 unreachables, 0 `memory.grow`, 0 `call_indirect`), move `.mjs` to a fresh directory and verify 100 checked protocol ops (Ops 5 to 19 across both modes and 16-of-16 capacity), 34 WASI matches, 63 `build/t1-verify` passes, 13 tamper refusals (including `selected`), 3322 secret scans (including blind-phase message secrecy and zero-witness `Op 18`), volatile draw freshness plus rollback counterexample, peak 841 perms / 27,557,888 steps, in 266 subprocesses. |
+| `t1-identity` and `t1-storage` | Recheck 54 definitions in 4 public S6 programs with 30 source and 27 stored arena refusals; refuse `policy_manifest.lang` (`DB_PRIVATE`). Verify 40 independent identities, 8 damaged stores, 13 private S5 forms, private `policyManifest`, proof repair, rollback, rename and transfer in format 4. |
+| `t1-cli` and `check-t1-cross` | Run 50 processes per group across all four editor profiles (`signet-db`, `signet-db-s4`, `signet-db-s5`, `signet-db-s6` and `signet-db-s6-san`), rejecting all 12 cross-format pairs on read and edit. |
+| `check-t1-sanitize` | Run Clang ASan+UBSan on `t1-laws`, `t1-verify`, `t1-scalar`, `t1-protocol`, `t1-identity`, `check-t1-cross` and `langc-san`, confirming byte-identical `.mjs` and `--wasi` `.wasm` against TinyCC `build/langc`. |
+
+All S6 inputs are public synthetic values. Target T1 uses a clearly
+marked fixture verifier ID (`s6_fixture_pending_s8`) for the
+unfinished S8 and S9 proof interfaces. See [T1](T1.md) for the
+Node/Deno/WASI comparison, resource bounds and open items.
+
 ## S5 gate
 
 Use a fresh export of the tree under test and the [pinned tools](../PIN).

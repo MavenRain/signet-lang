@@ -1,0 +1,17 @@
+-- Full 16-of-16 bounded capacity T1 manifest (16384 input cap, 4096 perm cap).
+def progHash : Digest := hashBytes 20 (bytes 5 (octets 84 49 70 49 54))
+def chainPlace : Site := chainSite progHash 11 12 4 4
+def verFixture : Digest := hashBytes 20 (bytes 6 (octets 83 54 70 73 88 54))
+def polHash : Digest := hashBytes 20 (bytes 3 (octets 16 16 16))
+def keyRoot : Digest := hashBytes 20 (bytes 3 (octets 32 32 32))
+def t1Full16 : Manifest := publicManifest targetT1 chainPlace polHash keyRoot 16 16 verFixture 16384 8192 131072 134217728 4096
+def full16Law : Path (Prod Nat (Prod Nat (Prod Nat (Prod Nat (Prod Nat Flag)))))
+  (pair (manifestMembers t1Full16)
+    (pair (manifestThreshold t1Full16)
+      (pair (manifestInputCap t1Full16)
+        (pair (manifestOutputCap t1Full16)
+          (pair (manifestPermCap t1Full16)
+            (checksManifest targetT1 chainPlace polHash keyRoot 16 16 verFixture t1Full16))))))
+  (pair 16 (pair 16 (pair 16384 (pair 8192 (pair 4096 flagYes))))) := refl
+def capWord : Nat -> Nat := fun x => natDiv x 16
+def sampleCap : Eq Nat (capWord 256) 16 := refl

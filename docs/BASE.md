@@ -328,3 +328,7 @@ less than 256 bits of capacity. Output length alone gives no
 security level. Include classical and quantum collision, preimage,
 multi-target and lifetime bounds. The two comparisons and the
 legacy editor give no authority to fix a production suite.
+
+The [S8 experiments](PROOFS.md) use the cubic candidate and suite 3
+in the host only. The numbers above remain permutation comparisons.
+The proof measurements include the transcript and authentication trees.

@@ -1,0 +1,12 @@
+-- T2 manifest paired with certified scalar entries to test entry coverage checks.
+def progHash : Digest := hashBytes 20 (bytes 5 (octets 84 50 83 67 76))
+def chainPlace : Site := chainSite progHash 11 14 4 4
+def verFixture : Digest := hashBytes 20 (bytes 6 (octets 83 55 83 67 76 49))
+def polHash : Digest := hashBytes 20 (bytes 3 (octets 31 32 33))
+def keyRoot : Digest := hashBytes 20 (bytes 3 (octets 41 42 43))
+def t2Scalar : Manifest := publicManifest targetT2 chainPlace polHash keyRoot 3 2 verFixture 8192 8192 131072 16000000 1024
+def quorumOk : Nat -> Flag := fun k => natLe 2 k
+def capRoom : Nat -> Flag := fun u => natLe u 4
+def scalarT2Law : Path (Prod Target (Prod Flag Flag))
+  (pair (manifestTarget t2Scalar) (pair (quorumOk 2) (capRoom 4)))
+  (pair targetT2 (pair flagYes flagYes)) := refl

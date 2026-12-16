@@ -2,7 +2,8 @@
 
 Use `build/signet-db` for format 1. Use `build/signet-db-s4` for
 format 2 with the [local base profile](BASE.md). Use
-`build/signet-db-s5` for format 3. Each editor
+`build/signet-db-s5` for format 3. Use `build/signet-db-s6` for
+format 4 with public [target T1 manifests](T1.md). Each editor
 checks definitions with the [compiler](KERNEL.md). It stores immutable
 objects, their dependencies and the results of the checks. A namespace
 gives names to the objects in one program.
@@ -38,7 +39,7 @@ the editor in C99 mode. It builds SQLite with these options.
 On open, the editor checks the library version, the source ID in the
 header and library, and the options. Use a single thread per process.
 Use separate processes to run commands concurrently. See the
-[gate](VALIDATION.md#s5-gate) for the host, guard and full test.
+[gate](VALIDATION.md#s6-gate) for the host, guard and full test.
 
 ## Check a public digest
 
@@ -94,6 +95,25 @@ the complete syntax before storage. It also checks query types.
 Expect `DB_PRIVATE` even under a projection, binder or proof.
 Keep arbitrary private bytes out of names and public data.
 An edit cannot issue a request, sign or call a contract.
+
+## Check a manifest
+
+For format 4 use the same pinned inputs and a new file. Run the
+commands separately from the project root.
+
+```text
+make editor-s6 SQLITE_DIR=/path/to/sqlite
+build/signet-db-s6 init build/manifest.db
+build/signet-db-s6 edit build/manifest.db sample 0 test/s6/t1_chain.lang
+build/signet-db-s6 match build/manifest.db sample 1 Manifest 4
+build/signet-db-s6 check build/manifest.db
+```
+
+Format 4 adds the public target and manifest forms (`Target`,
+`targetT1`, `targetT2`, `Manifest`, `publicManifest`, `manifestDigest`
+and `checksManifest`). It refuses `policyManifest` and every private
+S4 and S5 form with `DB_PRIVATE`. Keep formats 1, 2, 3 and 4 separate.
+Each build rejects the other three formats without migration.
 
 ## Try an edit
 

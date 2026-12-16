@@ -5,6 +5,12 @@ security verdict. The [local relations](RELATIONS.md) use fixed
 public examples. Do not sign, issue a real credential or use the
 trial suite for a real artifact.
 
+The [off-chain proof experiment](PROOFS.md) checks a bounded public
+batch and a local replay. Its conditional field bounds leave the
+aggregate game budgets open. Never accept an untrusted claim structure
+as an authenticated view. Obtain issuer, manifest, policy, checkpoint
+and host facts independently and verify every batch member.
+
 ## Boundary of the argument
 
 Use only the selected hash as a cryptographic primitive. Specify

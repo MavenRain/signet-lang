@@ -1,0 +1,17 @@
+-- Full 16-of-16 bounded capacity T2 contract manifest within the Cancun gas cap.
+def progHash : Digest := hashBytes 20 (bytes 5 (octets 84 50 70 49 54))
+def chainPlace : Site := chainSite progHash 11 16 4 4
+def verFixture : Digest := hashBytes 20 (bytes 6 (octets 83 55 70 73 88 54))
+def polHash : Digest := hashBytes 20 (bytes 3 (octets 61 62 63))
+def keyRoot : Digest := hashBytes 20 (bytes 3 (octets 71 72 73))
+def t2Full16 : Manifest := publicManifest targetT2 chainPlace polHash keyRoot 16 16 verFixture 16384 8192 131072 30000000 2048
+def full16T2Law : Path (Prod Target (Prod Nat (Prod Nat (Prod Nat (Prod Nat (Prod Nat (Prod Nat Flag)))))))
+  (pair (manifestTarget t2Full16)
+    (pair (manifestMembers t2Full16)
+      (pair (manifestThreshold t2Full16)
+        (pair (manifestInputCap t2Full16)
+          (pair (manifestOutputCap t2Full16)
+            (pair (manifestStepCap t2Full16)
+              (pair (manifestPermCap t2Full16)
+                (checksManifest targetT2 chainPlace polHash keyRoot 16 16 verFixture t2Full16))))))))
+  (pair targetT2 (pair 16 (pair 16 (pair 16384 (pair 8192 (pair 30000000 (pair 2048 flagYes))))))) := refl

@@ -9,7 +9,9 @@
 #include <string.h>
 #include <unistd.h>
 
-#ifdef SIGNET_PROFILE_3
+#if defined(SIGNET_PROFILE_4)
+#define SLICE "S6"
+#elif defined(SIGNET_PROFILE_3)
 #define SLICE "S5"
 #else
 #define SLICE "S4"
@@ -22,7 +24,9 @@ static void identities(void) {
   Parameters p;
   Octet data[1024];
   unsigned i,j;
-#ifdef SIGNET_PROFILE_3
+#if defined(SIGNET_PROFILE_4)
+  assert(SG_VERSION == 1 && SG_SUITE == 3 && SG_FORMAT == 4 && SG_PROFILE == 4 && SG_CHECKER == 4);
+#elif defined(SIGNET_PROFILE_3)
   assert(SG_VERSION == 1 && SG_SUITE == 3 && SG_FORMAT == 3 && SG_PROFILE == 3 && SG_CHECKER == 3);
 #else
   assert(SG_VERSION == 1 && SG_SUITE == 3 && SG_FORMAT == 2 && SG_PROFILE == 2 && SG_CHECKER == 2);
@@ -233,8 +237,11 @@ static void damage(const char *file) {
   puts(SLICE " editor: 8 profile and verdict changes refused on read and reopen");
 }
 
-#ifdef SIGNET_PROFILE_3
+#if defined(SIGNET_PROFILE_3) || defined(SIGNET_PROFILE_4)
 #include "../s5/store_cases.h"
+#endif
+#ifdef SIGNET_PROFILE_4
+#include "../s6/store_cases.h"
 #endif
 
 int main(void) {
@@ -244,8 +251,11 @@ int main(void) {
   identities();
   edits(path);
   damage(path);
-#ifdef SIGNET_PROFILE_3
+#if defined(SIGNET_PROFILE_3) || defined(SIGNET_PROFILE_4)
   protocol_cases(path,dir);
+#endif
+#ifdef SIGNET_PROFILE_4
+  t1_store_cases(path,dir);
 #endif
   assert(!rmdir(dir));
   return 0;

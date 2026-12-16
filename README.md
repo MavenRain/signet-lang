@@ -8,15 +8,22 @@ and records the approval. The holder can then prove that the approval
 covers the release. The [plan](docs/PLAN.md) uses only hash-based
 assumptions for signatures and zero-knowledge proofs of execution.
 
-**The compiler checks proofs and runs a bounded scalar language.**
+**The compiler checks proofs and emits standalone T1 and local T2 targets.**
 It can check paths, finite data and observations of signer histories.
 It checks a [hash-based example](docs/BASE.md) on public test data.
 It also checks [bounded signature relations](docs/RELATIONS.md)
 and the results of eight commands in five phases.
-It can emit local Wasm for values and functions on 64-bit words and
-flags. A separate [local editor](docs/EDITOR.md) stores checked
-definitions in one SQLite file. The language cannot yet sign or
-verify an artifact.
+It emits one movable [T1 executable](docs/T1.md) (`NAME.mjs`) with
+embedded validated Wasm for Node and Deno, a separate WASI module for
+comparison, and audited [T2 EVM contract bundles](docs/T2.md) tested in
+local offline Geth `evm` (`Cancun`), alongside local scalar Wasm
+modules. A separate [local editor](docs/EDITOR.md) stores checked
+definitions in one SQLite file. Experimental off-chain
+[STARK/FRI proofs](docs/PROOFS.md) check authorization, batch
+presentation and bounded S5 protocol steps in C, while guest targets
+still use fixture proof interfaces; the language cannot yet prove
+arbitrary target traces, verify proofs on chain, sign a real artifact
+or deploy to a live chain.
 
 ## When to use signet-lang
 
@@ -28,15 +35,22 @@ verify an artifact.
 | Check a user data type | Start with a [finite signature](test/s2/signature.lang) and the [admission rules](docs/ADMISSION.md). |
 | Check a hash, tree or commitment | See the [S4 terms](docs/BASE.md#checked-terms) and [vectors](test/s4/vectors.txt). The suite is provisional. |
 | Check distinct signers, retries or refusals | Start with the [two-of-three example](test/s5/threshold.lang), [histories](docs/HISTORY.md) and [protocol rules](docs/PROTOCOL.md#total-transitions). |
+| Run a movable T1 executable on Node, Deno or WASI | Build a checked [T1 executable](docs/T1.md) with `build/langc build ... --protocol --manifest NAME -o build/out.mjs`. |
+| Build and run a local offline T2 EVM contract | Build an audited [T2 bundle](docs/T2.md) with `build/langc build ... --t2 --manifest NAME --policy-def POL -o build/out.json` and run `make check-s7`. |
 | Check privacy requirements | Read the [party views and security obligations](docs/SECURITY.md). |
 | Repeat an S1 experiment | Use the [frozen S1 inputs](docs/VALIDATION.md#s1-local-checks) in a fresh directory. |
 | Sign a real artifact, verify a proof or deploy a contract | These features are planned. Keep real keys out of this sample. |
 | Script a file or process task | Use errand-lang. |
 
+Run `make check-s8` for experimental [off-chain proofs](docs/PROOFS.md)
+on public test data. The guest targets still use their fixture interfaces.
+
 ## Try the sample
 
 Use a shell at the repository root. The build needs Make and TinyCC.
-The Wasm runner uses Node.js. The compiler gate also uses Clang, WABT
+The Wasm runner uses Node.js. Target T1 checks also use Deno and
+Wasmtime. Target T2 checks use local offline Geth `evm` (`Cancun`) and
+Python 3 (`probe/guard.py`). The compiler gate also uses Clang, WABT
 (`wasm-validate` and `wasm-objdump`), ripgrep and the kit's shell
 utilities. See [PIN](PIN) for the tested versions.
 
@@ -84,6 +98,36 @@ are set. The [full example](test/s5/full.lang) needs all 16 keys.
 These programs check test witnesses. They cannot produce a signature
 or verify an execution proof.
 
+To build and inspect a movable T1 executable on public test data, run
+
+```text
+build/langc manifest test/s6/t1_chain.lang --manifest t1Chain
+build/langc build test/s6/t1_chain.lang --protocol --manifest t1Chain -o build/t1_chain.mjs
+node build/t1_chain.mjs manifest
+deno run build/t1_chain.mjs manifest
+make check-s6
+```
+
+`build/t1_chain.mjs` embeds validated zero-trap Wasm 1.0 with zero
+external imports and runs identically from any empty directory on Node
+and Deno. It uses a fixture verifier ID for the unfinished S8 and S9
+proof interfaces and cannot sign a real artifact.
+
+To build and test a local offline T2 EVM contract on public test data, run
+
+```text
+build/langc manifest test/s7/t2_policy.lang --t2 --manifest t2FromPolicy --policy-def pol3
+build/langc abi test/s7/t2_policy.lang --t2 --manifest t2FromPolicy
+build/langc build test/s7/t2_policy.lang --t2 --manifest t2FromPolicy --policy-def pol3 -o build/t2.json
+make check-s7
+```
+
+`build/t2.json` contains deterministic audited creation and runtime
+bytecode, JSON ABI, explicit storage layout, `Completed` event schema
+and Cancun worst-case gas bounds for local offline Geth `evm`. It uses
+a clearly marked fixture proof tag (`s7_fixture_pending_s8_s9`) pending
+S8 and S9 STARK/FRI verification.
+
 To include storage, recovery and transfer in the gate, supply the
 [pinned SQLite files](docs/EDITOR.md#build-the-editor). Run
 `make check SQLITE_DIR=../sqlite`. Only the editors link SQLite.
@@ -91,6 +135,8 @@ Keep format 1 files with `signet-db`. Use a new format 2 file with
 `signet-db-s4` for the [public base terms](docs/EDITOR.md).
 Use `signet-db-s5` and a new format 3 file for the
 [public site and bitmap example](test/s5/public.lang).
+Use `signet-db-s6` and a new format 4 file for public `Target` and
+`Manifest` definitions.
 No editor accepts a signing request.
 
 ## Read further

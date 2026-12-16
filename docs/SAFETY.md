@@ -19,14 +19,27 @@ failure. No such event can certify a program or a reply. Resource
 bounds below are in units of the abstract machine. They do not bound
 the compiler process or the native stack of a particular Wasm engine.
 
-The local executable has no signature, external call, transaction,
-event or persistent write. Static Step values describe candidate
+The local executable has no signature authority, external call,
+transaction or persistent write. Static Step values describe candidate
 effects on a copy of the state. A result claim in this profile is checked by
-recomputation. It gives no authority to accept a signature, a transition
-proof or an execution proof. Those need their own input and verifier.
-The local Wasm image is for comparison. The final T1 adapter, both
-target encodings, target equivalence, gas and verifier proofs remain
-open. A trap, a revert and gas exhaustion are errors.
+recomputation. Target T1 ([T1 guide](T1.md)) compiles checked scalar
+and protocol manifests into one movable `NAME.mjs` (and a separate
+`--wasi` module) with fixed 2-page linear memory, zero `unreachable`,
+zero `memory.grow`, zero `call_indirect`, acyclic call graph,
+pre-narrowing host checks and `H_RUN`/`H_ACTUAL` evidence digests.
+Target T2 ([T2 guide](T2.md)) compiles checked `targetT2` chain
+manifests and public policies into deterministic Cancun EVM creation
+and runtime bytecode audited before emission for EIP-170/EIP-3860 caps,
+fixed `20,480`-byte linear memory, zero `REVERT`/`INVALID`/
+`SELFDESTRUCT`/external calls/dynamic jumps, zero secrets on chain,
+typed refusals on every reachable invalid input and proved worst-case
+gas bounds without reliance on refunds.
+Target T1, Target T2 and the T1/T2 modes of `build/t1-verify` still
+use fixture proof tags pending full S8 execution coverage and S9
+on-chain STARK verification (`build/t1-verify` adds separate
+experimental `--s8-issue` and `--s8-share` off-chain authorization
+checks; see [PROOFS.md](PROOFS.md)). Neither target grants live signing
+authority. A trap, a revert and gas exhaustion are errors.
 
 ## Base computation
 
@@ -403,6 +416,12 @@ ZeroDivisor, BadIndex, NotMember, Duplicate, KeyUnavailable, BadProof
 and NoSpace. The scalar module uses codes 0, 1 and 8. It contains
 no decoder for arbitrary byte streams. Use the request driver to
 test the source decoder.
+
+The [S8 host verifier](PROOFS.md) requires independently checked public
+inputs and exact proof lengths. Keep prover workspace and random tapes
+outside the guest, contract and editor. No production entropy source,
+secure erasure, execution completeness or side-channel guarantee is
+provided. Use synthetic inputs only.
 
 Run `make check` for [guest cases](../test/s2/accept.txt),
 [refusals](../test/s2/refuse/expect.txt), [byte and state

@@ -366,9 +366,9 @@ until the user requests a commit. Sign off each approved commit.
 | S3 | Portable codebase database | [Local checks](VALIDATION.md#s3-gate) of identity, query, update, rollback, recovery and transfer. A second system remains open. |
 | S4 | Field, hash, digest, Merkle paths and commitment | [Vectors](../test/s4/vectors.txt), [refusals](../test/s4/refuse/expect.txt) and [bounds](BASE.md). O4 remains open. |
 | S5 | Keys, partial signatures, blind request, combine and verify | [Path laws](../test/s5/threshold.lang), [full batch](../test/s5/full.lang), [refusals](../test/s5/refuse/expect.txt) and [gate](VALIDATION.md#s5-gate). O5 remains open. |
-| S6 | T1 executable | Compare Wasm and evaluator results with the same inputs. |
-| S7 | T2 contract in a local EVM | Check creation, ABI, storage, events, replies and gas on success and refusal. |
-| S8 | Execution and signature proofs | AIR, masks, prover, verifier and invalid proof cases. |
+| S6 | T1 executable | [Target T1](T1.md), [manifest laws](../test/s6/accept.txt), [refusals](../test/s6/refuse/expect.txt), Node/Deno/WASI/evaluator differential replay, `t1-verify` and [S6 gate](VALIDATION.md#s6-gate). O2 (T2) and O6 remain open. |
+| S7 | T2 contract in a local EVM | [Target T2](T2.md), [S7 laws](../test/s7/accept.txt), [refusals](../test/s7/refuse/expect.txt), static bytecode audit, local Geth `evm` Cancun execution, T1/C99/`H_ACTUAL` parity, 16-of-16 gas bounds and [S7 gate](VALIDATION.md#s7-gate). O4, O5 and O6 remain open. |
+| S8 | Execution and signature proofs | [Bounded off-chain prototype](PROOFS.md), masks, FRI and negative cases. Complete the target traces and security analysis before release. |
 | S9 | On-chain verifier in a local EVM | Compare with the C99 verifier. Check state binding, size and gas. |
 | S10 | Formatter and JSON checks | Round trips, fix hints and progress counts. |
 | S11 | Skill, MCP server and token comparison | Reproduce the examples, tool results and measurements. |

@@ -27,4 +27,31 @@ int target_abi_line(const IrFunc *fn, FILE *out, FILE *err);
 /* Writes PART of the target for PROG. Returns 1, or 0 after a message on ERR. */
 int target_write(const IrProgram *prog, TargetPart part, FILE *out, FILE *err);
 
+/* Prints the checked T1 manifest summary. Returns 0 ok, 1 refused, 2 IO error. */
+int target_manifest(const void *m, const IrProgram *prog,
+                    const uint8_t *source, size_t source_len,
+                    const char *manifest_name, int include_protocol,
+                    FILE *out, FILE *err);
+
+/* Validates and emits a standalone T1 NAME.mjs or WASI .wasm before touching
+   OUT_PATH. Returns 0 ok, 1 refused, 2 IO error. */
+int target_build_t1(const void *m, const IrProgram *prog,
+                    const uint8_t *source, size_t source_len,
+                    const char *manifest_name, int include_protocol,
+                    int for_wasi, const char *out_path, FILE *err);
+
+/* Target T2 (local offline EVM): manifest summary, 7-entry ABI selectors,
+   and deterministic audited creation+runtime JSON bundle or raw runtime hex.
+   Returns 0 ok, 1 refused, 2 IO error. */
+int target_manifest_t2(const void *m, const IrProgram *prog,
+                       const char *manifest_name,
+                       const char *policy_path, const char *policy_def,
+                       FILE *out, FILE *err);
+int target_abi_t2(const void *m, const IrProgram *prog,
+                  const char *manifest_name, FILE *out, FILE *err);
+int target_build_t2(const void *m, const IrProgram *prog,
+                    const char *manifest_name,
+                    const char *policy_path, const char *policy_def,
+                    int runtime_only, const char *out_path, FILE *err);
+
 #endif

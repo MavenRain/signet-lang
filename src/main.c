@@ -17,6 +17,7 @@ typedef enum {
   CMD_REQUEST,
   CMD_IR,
   CMD_ABI,
+  CMD_MANIFEST,
   CMD_BUILD
 } Command;
 
@@ -27,7 +28,14 @@ typedef struct {
   char **args;
   int arg_count;
   const char *out_path;
+  const char *manifest_name;
+  const char *policy_path;
+  const char *policy_def;
   int runtime;
+  int t1;
+  int t2;
+  int wasi;
+  int protocol;
 } Options;
 
 static const struct {
@@ -39,6 +47,7 @@ static const struct {
   {"request", CMD_REQUEST},
   {"ir", CMD_IR},
   {"abi", CMD_ABI},
+  {"manifest", CMD_MANIFEST},
   {"build", CMD_BUILD},
 };
 
@@ -47,9 +56,18 @@ static int usage(FILE *err) {
         "       langc eval PROG NAME [ARGS...]\n"
         "       langc request PROG NAME HEX\n"
         "       langc ir PROG\n"
-        "       langc abi PROG\n"
-        "       langc build PROG -o OUT [--runtime]\n", err);
+        "       langc abi PROG [--t2] [--manifest NAME]\n"
+        "       langc manifest PROG [--manifest NAME] [--protocol|--t2] [--policy FILE|--policy-def NAME]\n"
+        "       langc build PROG -o OUT [--runtime] [--t1|--wasi|--t2] [--protocol] [--manifest NAME] [--policy FILE|--policy-def NAME]\n", err);
   return 2;
+}
+
+static int ends_with(const char *s, const char *suffix) {
+  size_t sl, fl;
+  if (!s || !suffix) return 0;
+  sl = strlen(s);
+  fl = strlen(suffix);
+  return sl >= fl && memcmp(s + sl - fl, suffix, fl) == 0;
 }
 
 static int find_command(const char *word, Command *out) {
@@ -62,16 +80,81 @@ static int find_command(const char *word, Command *out) {
   return 0;
 }
 
+static int parse_abi_options(int argc, char **argv, Options *opt, Diag *diag) {
+  for (int i = 3; i < argc; i++) {
+    if (strcmp(argv[i], "--t2") == 0) {
+      opt->t2 = 1;
+    } else if (strcmp(argv[i], "--manifest") == 0 && i + 1 < argc) {
+      opt->manifest_name = argv[++i];
+    } else {
+      return diag_fail(diag, "USAGE", NULL, "unknown abi argument '%s'", argv[i]);
+    }
+  }
+  if (opt->manifest_name && !opt->t2)
+    return diag_fail(diag, "USAGE", NULL, "--manifest on abi requires --t2");
+  return 1;
+}
+
+static int parse_manifest_options(int argc, char **argv, Options *opt, Diag *diag) {
+  for (int i = 3; i < argc; i++) {
+    if (strcmp(argv[i], "--manifest") == 0 && i + 1 < argc) {
+      opt->manifest_name = argv[++i];
+    } else if (strcmp(argv[i], "--protocol") == 0) {
+      opt->protocol = 1;
+    } else if (strcmp(argv[i], "--t2") == 0) {
+      opt->t2 = 1;
+    } else if (strcmp(argv[i], "--policy") == 0 && i + 1 < argc) {
+      opt->policy_path = argv[++i];
+    } else if (strcmp(argv[i], "--policy-def") == 0 && i + 1 < argc) {
+      opt->policy_def = argv[++i];
+    } else {
+      return diag_fail(diag, "USAGE", NULL, "unknown manifest argument '%s'", argv[i]);
+    }
+  }
+  if (opt->t2 && opt->protocol)
+    return diag_fail(diag, "USAGE", NULL, "cannot combine --t2 and --protocol");
+  if ((opt->policy_path || opt->policy_def) && !opt->t2)
+    return diag_fail(diag, "USAGE", NULL, "--policy and --policy-def require --t2");
+  if (opt->policy_path && opt->policy_def)
+    return diag_fail(diag, "USAGE", NULL, "cannot combine --policy and --policy-def");
+  return 1;
+}
+
 static int parse_build_options(int argc, char **argv, Options *opt, Diag *diag) {
   for (int i = 3; i < argc; i++) {
-    int is_out = strcmp(argv[i], "-o") == 0 && i + 1 < argc;
-    int is_runtime = strcmp(argv[i], "--runtime") == 0;
-    if (!is_out && !is_runtime) return diag_fail(diag, "USAGE", NULL, "unknown build argument '%s'", argv[i]);
-    opt->out_path = is_out ? argv[i + 1] : opt->out_path;
-    opt->runtime |= is_runtime;
-    i += is_out;
+    if (strcmp(argv[i], "-o") == 0 && i + 1 < argc) {
+      opt->out_path = argv[++i];
+    } else if (strcmp(argv[i], "--runtime") == 0) {
+      opt->runtime = 1;
+    } else if (strcmp(argv[i], "--t1") == 0) {
+      opt->t1 = 1;
+    } else if (strcmp(argv[i], "--t2") == 0) {
+      opt->t2 = 1;
+    } else if (strcmp(argv[i], "--wasi") == 0) {
+      opt->wasi = 1;
+    } else if (strcmp(argv[i], "--protocol") == 0) {
+      opt->protocol = 1;
+    } else if (strcmp(argv[i], "--manifest") == 0 && i + 1 < argc) {
+      opt->manifest_name = argv[++i];
+    } else if (strcmp(argv[i], "--policy") == 0 && i + 1 < argc) {
+      opt->policy_path = argv[++i];
+    } else if (strcmp(argv[i], "--policy-def") == 0 && i + 1 < argc) {
+      opt->policy_def = argv[++i];
+    } else {
+      return diag_fail(diag, "USAGE", NULL, "unknown build argument '%s'", argv[i]);
+    }
   }
-  return opt->out_path != NULL ? 1 : diag_fail(diag, "USAGE", NULL, "build needs -o OUT");
+  if (!opt->out_path) return diag_fail(diag, "USAGE", NULL, "build needs -o OUT");
+  if (opt->t1 && opt->wasi) return diag_fail(diag, "USAGE", NULL, "cannot combine --t1 and --wasi");
+  if (opt->t2 && (opt->t1 || opt->wasi || opt->protocol || ends_with(opt->out_path, ".mjs")))
+    return diag_fail(diag, "USAGE", NULL, "cannot combine --t2 with T1 options");
+  if ((opt->policy_path || opt->policy_def) && !opt->t2)
+    return diag_fail(diag, "USAGE", NULL, "--policy and --policy-def require --t2");
+  if (opt->policy_path && opt->policy_def)
+    return diag_fail(diag, "USAGE", NULL, "cannot combine --policy and --policy-def");
+  if (opt->runtime && !opt->t2)
+    return diag_fail(diag, "USAGE", NULL, "--runtime requires --t2");
+  return 1;
 }
 
 static int parse_options(int argc, char **argv, Options *opt, Diag *diag) {
@@ -83,8 +166,11 @@ static int parse_options(int argc, char **argv, Options *opt, Diag *diag) {
   switch (opt->command) {
     case CMD_CHECK:
     case CMD_IR:
-    case CMD_ABI:
       return argc == 3 ? 1 : diag_fail(diag, "USAGE", NULL, "too many arguments");
+    case CMD_ABI:
+      return parse_abi_options(argc, argv, opt, diag);
+    case CMD_MANIFEST:
+      return parse_manifest_options(argc, argv, opt, diag);
     case CMD_REQUEST:
       if (argc != 5) return diag_fail(diag, "USAGE", NULL, "request needs NAME and HEX");
       opt->entry = argv[3];
@@ -117,8 +203,9 @@ static int read_source(Arena *arena, const char *path, char **out, size_t *len, 
   return 1;
 }
 
-/* Lowers the entries, then runs the ir, abi or build command. */
-static int run_target(const Options *opt, Machine *machine, Diag *diag) {
+/* Lowers the entries, then runs the ir, abi, manifest or build command. */
+static int run_target(const Options *opt, Machine *machine,
+                      const char *text, size_t len, Diag *diag) {
   IrProgram prog;
   FILE *out;
   size_t i;
@@ -131,6 +218,7 @@ static int run_target(const Options *opt, Machine *machine, Diag *diag) {
         return diag_fail(diag, "IO", NULL, "cannot write IR") + 2;
       return 0;
     case CMD_ABI:
+      if (opt->t2) return target_abi_t2(machine, &prog, opt->manifest_name, stdout, stderr);
       if (prog.func_count && prog.funcs[0].evidence && !target_ready(&prog, stderr)) return 1;
       if (prog.func_count && prog.funcs[0].evidence && puts(".status") == EOF)
         return diag_fail(diag, "IO", NULL, "cannot write ABI") + 2;
@@ -139,11 +227,28 @@ static int run_target(const Options *opt, Machine *machine, Diag *diag) {
       if (ferror(stdout) || fflush(stdout) != 0)
         return diag_fail(diag, "IO", NULL, "cannot write ABI") + 2;
       return 0;
+    case CMD_MANIFEST:
+      if (opt->t2)
+        return target_manifest_t2(machine, &prog, opt->manifest_name,
+                                  opt->policy_path, opt->policy_def, stdout, stderr);
+      return target_manifest(machine, &prog, (const uint8_t *)text, len,
+                             opt->manifest_name, opt->protocol, stdout, stderr);
     case CMD_CHECK:
     case CMD_EVAL:
     case CMD_REQUEST:
     case CMD_BUILD:
       break;
+  }
+  if (opt->t2) {
+    return target_build_t2(machine, &prog, opt->manifest_name,
+                           opt->policy_path, opt->policy_def, opt->runtime,
+                           opt->out_path, stderr);
+  }
+  if (opt->t1 || opt->wasi || opt->protocol || opt->manifest_name
+      || ends_with(opt->out_path, ".mjs")) {
+    return target_build_t1(machine, &prog, (const uint8_t *)text, len,
+                           opt->manifest_name, opt->protocol, opt->wasi,
+                           opt->out_path, stderr);
   }
   if (!target_ready(&prog, stderr)) return 1;
   out = fopen(opt->out_path, "wb");
@@ -177,10 +282,11 @@ static int run(const Options *opt, Arena *arena, Diag *diag) {
       return request_command(&machine, opt->entry, opt->args[0], stdout);
     case CMD_IR:
     case CMD_ABI:
+    case CMD_MANIFEST:
     case CMD_BUILD:
       break;
   }
-  return run_target(opt, &machine, diag);
+  return run_target(opt, &machine, text, len, diag);
 }
 
 int main(int argc, char **argv) {

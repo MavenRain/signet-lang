@@ -1,0 +1,15 @@
+-- Asymmetric retained-ID cap (2) and completion-leaf cap (1) for T2 contract tests.
+def progHash : Digest := hashBytes 20 (bytes 5 (octets 84 50 67 65 80))
+def capPlace : Site := chainSite progHash 11 13 2 1
+def altPlace : Site := chainSite progHash 11 13 4 4
+def verFixture : Digest := hashBytes 20 (bytes 6 (octets 83 55 67 65 80 49))
+def polHash : Digest := hashBytes 20 (bytes 3 (octets 21 32 43))
+def keyRoot : Digest := hashBytes 20 (bytes 3 (octets 54 65 76))
+def t2Caps : Manifest := publicManifest targetT2 capPlace polHash keyRoot 3 2 verFixture 8192 8192 131072 16000000 1024
+def t2Alt : Manifest := publicManifest targetT2 altPlace polHash keyRoot 3 2 verFixture 8192 8192 131072 16000000 1024
+def capsLaw : Path (Prod Flag (Prod Flag (Prod Flag Flag)))
+  (pair (checksManifest targetT2 capPlace polHash keyRoot 3 2 verFixture t2Caps)
+    (pair (checksManifest targetT2 altPlace polHash keyRoot 3 2 verFixture t2Caps)
+      (pair (sameDigest (instanceDigest capPlace) (instanceDigest altPlace))
+        (sameDigest (manifestDigest t2Caps) (manifestDigest t2Alt)))))
+  (pair flagYes (pair flagNo (pair flagNo flagNo))) := refl

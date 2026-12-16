@@ -1,6 +1,6 @@
 # signet-lang specification
 
-S5, 2026-12-14 Pacific. This specification sets acceptance conditions.
+S8 (experimental off-chain proofs), 2026-12-15 Pacific. This specification sets acceptance conditions.
 The [status](docs/STATUS.md) lists the features that work today.
 
 ## 1. Purpose
@@ -192,14 +192,19 @@ carries no deployment authority.
 | Sums and replies | One byte for the case. Use 0 for success and distinct nonzero refusal tags. Allow only the exact payload of that case. |
 | Products and vectors | Fields in declared order. Frame lengths as in [bindings](docs/PROTOCOL.md#bindings). Check the remaining bytes before each read. Reject trailing bytes. |
 | Digests, bitmap, paths | Fixed digest width, ceil(n/8) bitmap bytes with zero spare bits, exact sibling count. Check the tree purpose and index. |
-| Proofs | Suite-specific canonical lengths, domain tags, commitments, query indices, openings and last degree. Reject unknown versions and duplicate or unused data. |
+| Proofs | [Trial encoding](docs/PROOFS.md) with fixed lengths by role, domain tags, commitments, query indices, openings and last degree. Reject unknown versions and duplicate or unused data. |
 
 T1 must give one `NAME.mjs` containing the Wasm module for Node and
 Deno. Check arguments before conversion to i64. The executable issues
 requests, signs shares, checks and combines shares, presents and
-verifies. It also proves its runs. Include a stable typed output and
-bounded host reads. The [packaging test](probe/RESULTS.md#executable-and-field)
-uses a sample adapter only.
+verifies. It also computes `H_RUN` and `H_ACTUAL` run evidence
+(experimental off-chain STARK/FRI proofs for bounded S5 transitions live
+in [PROOFS.md](docs/PROOFS.md); full target trace proofs and S9 on-chain
+verification remain open). Include a stable typed output and
+bounded host reads. S6 delivers [target T1](docs/T1.md) with an
+independent binary audit and separate `--wasi` comparison; the S1
+[packaging test](probe/RESULTS.md#executable-and-field) remains a
+separate sample adapter comparison.
 
 T2 must give creation and runtime code, ABI, code identity, initial
 root, storage map, event schema and bounds. Bind immutable policy,
@@ -210,6 +215,10 @@ digests. Commit completion records and maintain the checkpoint root.
 Expose issue, share, combine, abort, expire, read and verify. Check
 the current state and proof before a write. Store and emit the
 completion record once. No success log may precede a failed branch.
+S7 delivers [target T2](docs/T2.md) in local offline Geth `evm`
+(`Cancun`, `1.14.12-stable`) with an independent static bytecode audit,
+zero-revert typed refusals, Cancun worst-case gas bounds and differential
+T1/C99/`H_ACTUAL` parity using a fixture proof tag pending S8 and S9.
 
 Erase static universe, type and proof data only after checking that
 no executable value, branch, refusal, required proof or resource
@@ -276,25 +285,25 @@ found during the local checks.
 | Item | Decision and evidence | Still required |
 |---|---|---|
 | O1 | Q10, Q11. S2 checks [computation](docs/COMPUTATION.md), [F1 to F15](docs/ADMISSION.md) and [histories](docs/HISTORY.md) in a bounded fragment. S4 adds [fixed base values](docs/COMPUTATION.md#base-values). | Repeat admission and prove the observation and substitution laws for each new sort and observer. Refuse unsupported families and unbounded data. |
-| O2 | Q7, Q8. S2 checks [source safety, erasure and local lowering bounds](docs/SAFETY.md). The kit overflow is refused. | S6 and S7 must prove codec and target equivalence. Fix the final caps, ABI, memory layout, schedule and gas bounds. Include every proof and refusal path. |
-| O3 | Q1, Q9. The [editor](docs/EDITOR.md) implements the [transaction rules](docs/DATABASE.md). A process exit and a closed copy passed on one system. S4 checks a separate format for public base definitions. | Test power loss and transfer to a second system. Check any profile migration. Require separate tests for libSQL or Turso. |
-| O4 | Q2, Q3. S4 fixes [local encodings, constants and vectors](docs/BASE.md) and compares three hashes. Use Poseidon2 provisionally with Goldilocks. | S8 must justify the field, extension and one suite with full security and measured proof costs. Recheck all bindings and vectors before final selection. No second hash is approved. |
+| O2 | Q7, Q8. S2 checks [source safety, erasure and local lowering bounds](docs/SAFETY.md). S6 delivers [target T1](docs/T1.md) (`NAME.mjs` for Node/Deno and separate WASI) with fixed 2-page zero-trap Wasm audit and `H_RUN`/`H_ACTUAL` evidence. S7 delivers [target T2](docs/T2.md) in local Geth `evm` (`Cancun`) with static bytecode audit, zero-revert typed refusals, explicit ABI/storage/event layout, verified 16-of-16 worst-case gas bounds and differential T1/C99/`H_ACTUAL` parity using a fixture proof tag. S8 delivers an experimental off-chain C proof prototype ([PROOFS.md](docs/PROOFS.md)) separate from the guest targets. | Complete full target trace coverage and S9 on-chain verification to replace the guest fixture proof interfaces, and re-verify final T1 and T2 proof gas, size and equivalence under the real verifier. |
+| O3 | Q1, Q9. The [editor](docs/EDITOR.md) implements the [transaction rules](docs/DATABASE.md). Formats 1 to 4 check isolated profiles on one system. | Test power loss and transfer to a second system. Check any profile migration. Require separate tests for libSQL or Turso. |
+| O4 | Q2, Q3. S4 fixes [local encodings, constants and vectors](docs/BASE.md) and compares three hashes. Use Poseidon2 provisionally with Goldilocks. S8 measures Poseidon2 end-to-end in [PROOFS.md](docs/PROOFS.md). | Justify the field, extension and one suite with full security and measured proof costs across candidates. Recheck all bindings and vectors before final selection. No second hash is approved. |
 | O5 | Q4 to Q6. S5 checks [bounded relations](docs/RELATIONS.md), stateless use examples, the public record and the private presentation relation. Isolated one-time recovery can permit reuse. | Establish the [security obligations](docs/SECURITY.md) for repeated use, fresh randomness, registration, availability, blindness, unlinkability under stated leakage, threshold and one-more forgery bounds. |
-| O6 | Q12. Check proposals before writing. Produce separate actual-call proofs. The table verifier is only a cost fixture. | S8 and S9 must implement and validate the AIR, masks, prover, verifiers, terminal trust boundary, actual-call binding and aggregate quantum error budget. Measure proof sizes, work and gas. |
+| O6 | Q12. Check proposals before writing. Produce separate actual-call proofs. S8 delivers an experimental off-chain STARK/FRI library and authorization CLI modes ([PROOFS.md](docs/PROOFS.md)); guest fixture tags and the S1 table verifier remain placeholders. | Complete full execution trace coverage, S9 on-chain EVM verification, terminal trust boundary, actual-call binding, full-view simulation/extraction and aggregate quantum error budget. Measure final proof sizes, work and gas. |
 | O7 | Q13, Q14. Test networks first, discovery and funding drafts only. | S10 to S14 must finish the tools, examples, token comparison, dry runs and replay. Obtain separate approval for each external action. |
 
 ## 10. Milestones
 
 | Requirement | Scope and decision | Evidence and limit | Slices |
 |---|---|---|---|
-| R1 | No run-time error, Q7 | [Local evidence](docs/SAFETY.md) and [seed traps](probe/CAPABILITY.md#4-naturals). Target safety remains O2. | S2, S6, S7, S9 |
-| R2 | TinyCC, D18 | [Gate](docs/VALIDATION.md) checks S2 to S5 and the kit. Future targets need the same host checks. | S0 to S14 |
+| R1 | No run-time error, Q7 | [Local evidence](docs/SAFETY.md), [T1 binary audit](docs/T1.md), [T2 bytecode audit](docs/T2.md) and [seed traps](probe/CAPABILITY.md#4-naturals). Real STARK verifier bounds remain in S9. | S2, S6, S7, S9 |
+| R2 | TinyCC, D18 | [Gate](docs/VALIDATION.md) checks S2 to S8 and the kit. Future slices need the same host checks. | S0 to S14 |
 | R3 | Cubical kernel, Q10 and Q11 | [Kernel rules](docs/KERNEL.md) and [admission limits](docs/ADMISSION.md#limits-of-the-judgment). Apply O1 at each extension. | S2 |
 | R4 | Minimum hash-based base, Q2 and Q3 | [Local profile](docs/BASE.md) and [tests](docs/VALIDATION.md#s4-gate). O4 remains. | S4, S8 |
 | R5 | Blind threshold signatures, Q4 to Q6 | [Protocol laws](docs/VALIDATION.md#s5-gate) and [S1 model](probe/RESULTS.md#signature-state-machine). O5 remains. | S5, S8 |
-| R6 | Wasm and EVM, Q8 and Q13 | [Packaging and EVM checks](probe/RESULTS.md). O2 and O7 remain. | S6, S7, S9, S13 |
-| R7 | Execution and signature proofs, Q12 | [Statements](docs/PROTOCOL.md#statements-and-verification). O6 remains. | S8, S9 |
-| R8 | Checked database, Q1 and Q9 | [Editor tests](docs/VALIDATION.md#s5-gate) and [S1 comparison](probe/RESULTS.md#database). O3 remains. | S3 to S5 |
+| R6 | Wasm and EVM, Q8 and Q13 | [Target T1](docs/T1.md), [Target T2](docs/T2.md), [S7 gate](docs/VALIDATION.md#s7-gate) and [S1 EVM checks](probe/RESULTS.md). Real verifier (S9) and deployment dry runs (O7) remain. | S6, S7, S9, S13 |
+| R7 | Execution and signature proofs, Q12 | [Statements](docs/PROTOCOL.md#statements-and-verification) and `H_RUN`/`H_ACTUAL` run evidence. STARK/FRI O6 remains. | S8, S9 |
+| R8 | Checked database, Q1 and Q9 | [Editor tests](docs/VALIDATION.md#s6-gate) across formats 1 to 4 (unchanged in S7) and [S1 comparison](probe/RESULTS.md#database). O3 remains. | S3 to S6 |
 | R9 | Agent tools and local drafts, Q14 | [Use table](README.md#when-to-use-signet-lang) and [plan](docs/PLAN.md#9-r9-tools-for-agents). O7 remains. | S10 to S14 |
 
 S0 established the arithmetic sample. S1 records the decisions,

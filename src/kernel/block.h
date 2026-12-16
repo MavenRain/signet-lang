@@ -8,7 +8,7 @@
 enum {
   B_BYTES = 1, B_DIGEST, B_DIGEST_REPLY, B_MESSAGE, B_VECTOR, B_ROOT, B_PATH,
   B_OPENING, B_COMMITMENT, B_KEY, B_POLICY, B_SITE, B_REQUEST, B_SHARE, B_CERTIFICATE, B_VIEW,
-  B_LEDGER, B_STEP
+  B_LEDGER, B_STEP, B_MANIFEST
 };
 
 /* First byte for the kind, two for the grade, five bits for the
@@ -40,5 +40,6 @@ const Cube *merkle_term(Kernel *k, const Term *t);
 extern const Code path_reply;
 unsigned protocol_kind(const Term *type);
 int protocol_valid(Kernel *k, unsigned kind, Slice bytes);
+int manifest_valid(Kernel *k, Slice bytes);
 
 #endif

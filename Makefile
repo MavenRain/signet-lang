@@ -8,7 +8,9 @@ RELATIONS = src/protocol/relations.c src/protocol/request.c src/protocol/share.c
 	src/protocol/combine.c src/protocol/present.c src/protocol/ledger.c \
 	src/protocol/ledger_bytes.c src/protocol/transition.c src/protocol/wire.c \
 	src/protocol/proposal.c src/protocol/use.c src/protocol/holder.c src/protocol/answer.c
+S5_LIB = $(RELATIONS) src/base/merkle.c $(HASH)
 PROTOCOL = src/kernel/protocol.c src/kernel/steps.c $(RELATIONS)
+T1_META = src/kernel/manifest.c src/t1/manifest.c
 BASE = src/kernel/base.c src/kernel/block.c src/kernel/hash.c src/kernel/merkle.c \
        src/base/merkle.c $(HASH)
 KERNEL = src/kernel/kernel.c src/kernel/interval.c src/kernel/face.c \
@@ -16,17 +18,21 @@ KERNEL = src/kernel/kernel.c src/kernel/interval.c src/kernel/face.c \
          src/kernel/glue.c src/kernel/quotient.c src/kernel/finite.c \
          src/kernel/cocell.c src/kernel/table.c src/kernel/cell.c src/kernel/history.c \
          src/kernel/command.c src/kernel/word.c src/safety/reply.c \
-         $(BASE) $(PROTOCOL)
+         $(BASE) $(PROTOCOL) $(T1_META)
 CORE = src/front/base.c src/front/lexer.c src/front/parser.c src/front/front.c src/front/eval.c src/front/check.c src/front/lower.c $(KERNEL)
 SAFETY = src/safety/check.c src/safety/proof.c src/safety/request.c
 FRONT = $(CORE) $(SAFETY)
-S4_FRONT = $(filter-out $(PROTOCOL),$(FRONT))
+S5_FRONT = $(filter-out $(T1_META),$(FRONT))
+S4_FRONT = $(filter-out $(PROTOCOL),$(S5_FRONT))
 LEGACY_FRONT = $(filter-out $(BASE),$(S4_FRONT))
-TARGET = src/wasm.c src/safety/target.c
+T1_TARGET = src/t1/wasm_asm.c src/t1/wasm_base.c src/t1/wasm_proto.c src/t1/wasm_state.c src/t1/wasm_t1.c src/t1/mjs.c
+T2_CORE = src/t2/evm_asm.c src/t2/t2_core.c src/t2/evm_base.c src/t2/evm_contract.c
+T2_TARGET = $(T2_CORE) src/t2/t2_manifest.c src/t2/t2_bundle.c
+TARGET = src/wasm.c src/safety/target.c $(T1_TARGET) $(T2_TARGET)
 SRC = src/main.c $(FRONT) $(TARGET)
 FRONT_TOOL = test/fronttool.c $(filter-out src/front/front.c,$(FRONT))
 KIT = src/main.c $(CORE) src/wasm.c test/kit.c
-HEADERS = $(wildcard src/*.h src/front/*.h src/kernel/*.h src/safety/*.h src/base/*.h src/protocol/*.h)
+HEADERS = $(wildcard src/*.h src/front/*.h src/kernel/*.h src/safety/*.h src/base/*.h src/protocol/*.h src/t1/*.h src/t2/*.h)
 
 .PHONY: build check check-clang clean laws kit-tests evidence replay cli dashes force
 
@@ -43,12 +49,18 @@ identity: build/identity
 base-identity: build/base-identity
 	build/base-identity
 
-.PHONY: protocol-identity
+.PHONY: protocol-identity t1-identity
 protocol-identity: build/protocol-identity
 	build/protocol-identity
 
-build/protocol-identity: test/s3/identity.c $(FRONT) $(HEADERS) $(EDITOR) $(EDITOR_HEADERS) build/domain.c
-	$(TCC) $(CFLAGS) -DSIGNET_EDITOR -DSIGNET_PROFILE_3 -o $@ test/s3/identity.c $(EDITOR) $(FRONT) build/domain.c
+t1-identity: build/t1-identity
+	build/t1-identity
+
+build/t1-identity: test/s3/identity.c $(FRONT) $(HEADERS) $(EDITOR) $(EDITOR_HEADERS) build/domain.c
+	$(TCC) $(CFLAGS) -DSIGNET_EDITOR -DSIGNET_PROFILE_4 -o $@ test/s3/identity.c $(EDITOR) $(FRONT) build/domain.c
+
+build/protocol-identity: test/s3/identity.c $(S5_FRONT) $(HEADERS) $(EDITOR) $(EDITOR_HEADERS) build/domain.c
+	$(TCC) $(CFLAGS) -DSIGNET_EDITOR -DSIGNET_PROFILE_3 -o $@ test/s3/identity.c $(EDITOR) $(S5_FRONT) build/domain.c
 
 build/base-identity: test/s3/identity.c $(S4_FRONT) $(HEADERS) $(EDITOR) $(EDITOR_HEADERS) build/domain.c
 	$(TCC) $(CFLAGS) -DSIGNET_EDITOR -DSIGNET_PROFILE_2 -o $@ test/s3/identity.c $(EDITOR) $(S4_FRONT) build/domain.c
@@ -127,6 +139,26 @@ build/protocol-storage: test/s4/editor.c test/s4/reference.c test/s4/reference.h
 check-protocol-editor: protocol-cli protocol-storage
 	$(CC) $(CLANG_FLAGS) $(S5_FLAGS) $(S5_DB_SRC) src/editor_main.c test/s4/editor.c test/s3/identity.c
 
+S6_DB_SRC = $(S5_DB_SRC) $(T1_META)
+S6_FLAGS = $(DB_FLAGS) -DSIGNET_PROFILE_4
+.PHONY: t1-cli editor-s6 t1-storage check-t1-editor
+editor-s6: build/signet-db-s6
+
+build/signet-db-s6: src/editor_main.c $(DB_DEPS) $(BASE) $(PROTOCOL) $(T1_META)
+	$(TCC) $(CFLAGS) $(S6_FLAGS) -o $@ src/editor_main.c $(S6_DB_SRC) build/sqlite3.o
+
+t1-cli: build/editor-cli build/signet-db build/signet-db-s4 build/signet-db-s5 build/signet-db-s6
+	build/editor-cli --s6
+
+t1-storage: build/t1-storage
+	build/t1-storage
+
+build/t1-storage: test/s4/editor.c test/s4/reference.c test/s4/reference.h test/s5/store_cases.h test/s6/store_cases.h $(DB_DEPS) $(BASE) $(PROTOCOL) $(T1_META)
+	$(TCC) $(CFLAGS) $(S6_FLAGS) -o $@ test/s4/editor.c test/s4/reference.c $(S6_DB_SRC) build/sqlite3.o
+
+check-t1-editor: t1-cli t1-storage
+	$(CC) $(CLANG_FLAGS) $(S6_FLAGS) $(S6_DB_SRC) src/editor_main.c test/s4/editor.c test/s3/identity.c
+
 .PHONY: base-storage check-base-editor
 check-base-editor: base-cli base-storage
 	$(CC) $(CLANG_FLAGS) $(S4_FLAGS) $(S4_DB_SRC) src/editor_main.c test/s4/editor.c test/s3/identity.c
@@ -174,7 +206,16 @@ check-protocol-cross: build/editor-cli build/signet-db build/signet-db-s4 build/
 	$(SAN) $(S5_FLAGS) -o build/protocol-storage-san test/s4/editor.c test/s4/reference.c $(S5_DB_SRC) build/sqlite3-san.o
 	build/protocol-storage-san
 
-check-editor-sanitize: check-editor-cross check-base-cross check-protocol-cross
+.PHONY: check-t1-cross check-t1-sanitize
+build/signet-db-s6-san: src/editor_main.c $(S6_DB_SRC) $(HEADERS) $(EDITOR_HEADERS) $(DB_HEADERS) build/sqlite3-san.o
+	$(SAN) $(S6_FLAGS) -o $@ src/editor_main.c $(S6_DB_SRC) build/sqlite3-san.o
+
+check-t1-cross: build/editor-cli build/signet-db build/signet-db-s4 build/signet-db-s5 build/signet-db-s6 build/signet-db-s6-san
+	build/editor-cli --s6-cross
+	$(SAN) $(S6_FLAGS) -o build/t1-storage-san test/s4/editor.c test/s4/reference.c $(S6_DB_SRC) build/sqlite3-san.o
+	build/t1-storage-san
+
+check-editor-sanitize: check-editor-cross check-base-cross check-protocol-cross check-t1-cross
 	build/editor-cli --bin build/signet-db-san
 	$(CC) $(CFLAGS) $(SAN_FLAGS) -DSIGNET_EDITOR -o build/identity-san test/s3/identity.c $(EDITOR) $(LEGACY_FRONT) build/domain.c
 	build/identity-san
@@ -210,11 +251,91 @@ laws: build/laws build/interval build/history
 base-laws: build/laws
 	build/laws s4
 
-.PHONY: protocol-laws
+.PHONY: protocol-laws t1-laws t1-scalar t1-protocol t2-laws t2-audit t2-evm
 protocol-laws: build/laws
 	build/laws s5
 
-S5_LIB = $(RELATIONS) src/base/merkle.c $(HASH)
+t1-laws: build/laws
+	build/laws s6
+
+t2-laws: build/laws
+	build/laws s7
+
+build/s7-t2-audit: test/s7/t2_audit.c $(T2_CORE) $(S5_LIB) src/t1/manifest.c $(HEADERS)
+	mkdir -p build
+	$(TCC) $(CFLAGS) -o $@ test/s7/t2_audit.c $(T2_CORE) $(S5_LIB) src/t1/manifest.c
+
+t2-audit: build/s7-t2-audit
+	build/s7-t2-audit
+
+build/s7-t2-evm: test/s7/t2_evm.c test/s6/runner.h $(T2_CORE) $(S5_LIB) src/t1/manifest.c $(HEADERS)
+	mkdir -p build
+	$(TCC) $(CFLAGS) -o $@ test/s7/t2_evm.c $(T2_CORE) $(S5_LIB) src/t1/manifest.c
+
+t2-evm: build/langc build/t1-verify build/s7-t2-evm $(if $(strip $(SQLITE_DIR)),build/signet-db-s6,)
+	build/s7-t2-evm
+
+build/s6-t1-scalar: test/s6/t1_scalar.c test/s6/runner.h $(S5_LIB) src/t1/manifest.c src/t1/wasm_asm.c $(HEADERS)
+	mkdir -p build
+	$(TCC) $(CFLAGS) -o $@ test/s6/t1_scalar.c $(S5_LIB) src/t1/manifest.c src/t1/wasm_asm.c
+
+t1-scalar: build/langc build/s6-t1-scalar
+	build/s6-t1-scalar
+
+S8_VERIFY = src/proof/air.c src/proof/channel.c src/proof/verify.c src/proof/batch.c src/proof/execution.c
+S8_SRC = $(S8_VERIFY) src/proof/prover.c
+S8_HEADERS = $(wildcard src/proof/*.h)
+S8_TEST = -DSIGNET_WORK_TEST $(S8_SRC) $(S5_LIB) src/t1/manifest.c
+
+build/t1-verify: test/s6/t1_verify.c $(S5_LIB) src/t1/manifest.c $(HEADERS) $(S8_VERIFY) $(S8_HEADERS)
+	mkdir -p build
+	$(TCC) $(CFLAGS) -o $@ test/s6/t1_verify.c $(S5_LIB) src/t1/manifest.c $(S8_VERIFY)
+
+.PHONY: check-s8 check-s8-sanitize
+check-s8: build/t1-verify
+	$(TCC) $(CFLAGS) src/base/field.c -run test/s8/math.c
+	$(TCC) $(CFLAGS) $(S5_LIB) src/proof/air.c -run test/s8/air.c
+	$(TCC) $(CFLAGS) -o build/proof test/s8/proof.c $(S8_TEST)
+	build/proof
+	build/t1-verify --s8-issue build/policy.bin build/request.bin 7 build/claim.bin build/issue.bin
+	build/t1-verify --s8-share build/policy.bin build/request.bin build/partial.bin build/share.bin
+	status=0; build/t1-verify --s8-issue build/policy.bin build/request.bin 5 build/claim.bin build/issue.bin 2>/dev/null || status=$$?; test "$$status" -eq 1
+	status=0; build/t1-verify --s8-issue build/policy.bin build/request.bin 7 build/claim.bin build/share.bin 2>/dev/null || status=$$?; test "$$status" -eq 1
+	status=0; build/t1-verify --s8-share build/policy.bin build/request.bin build/partial.bin build/issue.bin 2>/dev/null || status=$$?; test "$$status" -eq 1
+	status=0; build/t1-verify --s8-share build/policy.bin build/request.bin 2>/dev/null || status=$$?; test "$$status" -eq 1
+	$(TCC) $(CFLAGS) -o build/present test/s8/present.c $(S8_TEST)
+	build/present
+	$(TCC) $(CFLAGS) -o build/execution test/s8/execution.c $(S8_TEST)
+	build/execution
+
+check-s8-sanitize: check-s8
+	cp build/issue.bin build/issue-tcc.bin
+	cp build/share.bin build/share-tcc.bin
+	$(SAN) -Wextra -Wswitch-enum -o build/proof-san test/s8/proof.c $(S8_TEST)
+	build/proof-san
+	cmp build/issue-tcc.bin build/issue.bin
+	cmp build/share-tcc.bin build/share.bin
+	$(SAN) -Wextra -Wswitch-enum -o build/t1-verify-san test/s6/t1_verify.c $(S5_LIB) src/t1/manifest.c $(S8_VERIFY)
+	build/t1-verify-san --s8-issue build/policy.bin build/request.bin 7 build/claim.bin build/issue.bin
+	build/t1-verify-san --s8-share build/policy.bin build/request.bin build/partial.bin build/share.bin
+	status=0; build/t1-verify-san --s8-issue build/policy.bin build/request.bin 5 build/claim.bin build/issue.bin 2>/dev/null || status=$$?; test "$$status" -eq 1
+	status=0; build/t1-verify-san --s8-share build/policy.bin build/request.bin build/partial.bin build/issue.bin 2>/dev/null || status=$$?; test "$$status" -eq 1
+	$(SAN) -Wextra -Wswitch-enum -o build/math-san test/s8/math.c src/base/field.c
+	build/math-san
+	$(SAN) -Wextra -Wswitch-enum -o build/air-san test/s8/air.c $(S5_LIB) src/proof/air.c
+	build/air-san
+	$(SAN) -Wextra -Wswitch-enum -o build/present-san test/s8/present.c $(S8_TEST)
+	build/present-san
+	$(SAN) -Wextra -Wswitch-enum -o build/execution-san test/s8/execution.c $(S8_TEST)
+	build/execution-san
+
+build/s6-t1-protocol: test/s6/t1_protocol.c test/s6/runner.h $(S5_LIB) src/t1/manifest.c src/t1/wasm_asm.c $(HEADERS)
+	mkdir -p build
+	$(TCC) $(CFLAGS) -o $@ test/s6/t1_protocol.c $(S5_LIB) src/t1/manifest.c src/t1/wasm_asm.c
+
+t1-protocol: build/langc build/t1-verify build/s6-t1-protocol
+	build/s6-t1-protocol
+
 S5_TEST = $(S5_LIB) test/s4/reference.c
 S5_CASES = policy issue share combine present state collect phases wire proposal use durable capacity
 S5_RUNS = $(addprefix protocol-,$(S5_CASES))
@@ -282,8 +403,47 @@ base-field: build/field
 .PHONY: check-s4 check-base-sanitize
 check-s4: base-field base-vectors base-hash base-merkle base-blocks base-laws base-evidence base-replay base-compare base-identity
 
-.PHONY: check-s5 check-protocol-sanitize $(S5_SAN)
+.PHONY: check-s5 check-s6 check-s7 check-protocol-sanitize check-t2-sanitize $(S5_SAN)
 check-s5: protocol-laws $(S5_RUNS) protocol-bindings protocol-admission protocol-evidence protocol-replay protocol-identity
+
+check-s6: t1-laws t1-scalar t1-protocol t1-identity
+
+check-s7: t2-laws t2-audit t2-evm
+
+check-t2-sanitize: build/domain.c build/langc build/t1-verify $(if $(strip $(SQLITE_DIR)),build/signet-db-s6,)
+	$(SAN) -o build/t2-laws-san test/s2/check.c $(FRONT) build/domain.c
+	build/t2-laws-san s7
+	$(SAN) -o build/t1-verify-san test/s6/t1_verify.c $(S5_LIB) src/t1/manifest.c $(S8_VERIFY)
+	$(SAN) -o build/t2-audit-san test/s7/t2_audit.c $(T2_CORE) $(S5_LIB) src/t1/manifest.c
+	build/t2-audit-san
+	$(SAN) -o build/t2-evm-san test/s7/t2_evm.c $(T2_CORE) $(S5_LIB) src/t1/manifest.c
+	SIGNET_T1_VERIFY=build/t1-verify-san build/t2-evm-san
+	$(SAN) -o build/langc-t2-san $(SRC) build/domain.c
+	build/langc build test/s7/t2_policy.lang --t2 --manifest t2FromPolicy --policy-def pol3 -o build/t2-tcc-pol3.json
+	build/langc-t2-san build test/s7/t2_policy.lang --t2 --manifest t2FromPolicy --policy-def pol3 -o build/t2-san-pol3.json
+	cmp build/t2-tcc-pol3.json build/t2-san-pol3.json
+	build/langc build test/s7/t2_policy.lang --t2 --runtime --manifest t2FromPolicy --policy-def pol3 -o build/t2-tcc-pol3.hex
+	build/langc-t2-san build test/s7/t2_policy.lang --t2 --runtime --manifest t2FromPolicy --policy-def pol3 -o build/t2-san-pol3.hex
+	cmp build/t2-tcc-pol3.hex build/t2-san-pol3.hex
+
+check-t1-sanitize: build/domain.c build/langc build/t1-verify $(if $(strip $(SQLITE_DIR)),check-t1-cross)
+	$(SAN) -o build/t1-laws-san test/s2/check.c $(FRONT) build/domain.c
+	build/t1-laws-san s6
+	$(SAN) -o build/t1-verify-san test/s6/t1_verify.c $(S5_LIB) src/t1/manifest.c $(S8_VERIFY)
+	$(SAN) -o build/t1-scalar-san test/s6/t1_scalar.c $(S5_LIB) src/t1/manifest.c src/t1/wasm_asm.c
+	build/t1-scalar-san
+	$(SAN) -o build/t1-protocol-san test/s6/t1_protocol.c $(S5_LIB) src/t1/manifest.c src/t1/wasm_asm.c
+	SIGNET_T1_VERIFY=build/t1-verify-san build/t1-protocol-san
+	$(SAN) -DSIGNET_EDITOR -DSIGNET_PROFILE_4 -o build/t1-identity-san test/s3/identity.c $(EDITOR) $(FRONT) build/domain.c
+	build/t1-identity-san
+	$(SAN) -o build/langc-san $(SRC) build/domain.c
+	build/langc build test/s6/t1_full16.lang --protocol --manifest t1Full16 -o build/t1-tcc-full16.mjs
+	build/langc-san build test/s6/t1_full16.lang --protocol --manifest t1Full16 -o build/t1-san-full16.mjs
+	cmp build/t1-tcc-full16.mjs build/t1-san-full16.mjs
+	build/langc build test/s6/t1_full16.lang --protocol --wasi --manifest t1Full16 -o build/t1-tcc-full16.wasm
+	build/langc-san build test/s6/t1_full16.lang --protocol --wasi --manifest t1Full16 -o build/t1-san-full16.wasm
+	cmp build/t1-tcc-full16.wasm build/t1-san-full16.wasm
+	wasm-validate build/t1-san-full16.wasm
 
 # Use the same tests and input files for the independent instrumented build.
 SAN = $(CC) $(CFLAGS) $(SAN_FLAGS)
@@ -305,7 +465,7 @@ check-protocol-sanitize: build/domain.c $(S5_SAN) build/san-s5-bindings $(if $(s
 	build/protocol-laws-san s5
 	$(SAN) -o build/protocol-evidence-san test/s2/evidence.c $(FRONT) build/domain.c
 	build/protocol-evidence-san s5
-	$(SAN) -DSIGNET_EDITOR -DSIGNET_PROFILE_3 -o build/protocol-identity-san test/s3/identity.c $(EDITOR) $(FRONT) build/domain.c
+	$(SAN) -DSIGNET_EDITOR -DSIGNET_PROFILE_3 -o build/protocol-identity-san test/s3/identity.c $(EDITOR) $(S5_FRONT) build/domain.c
 	build/protocol-identity-san
 
 check-base-sanitize: build/domain.c
@@ -399,6 +559,10 @@ replay: build/word.agree build/bounded.agree build/proof.agree build/reply.agree
         build/quot.agree build/fold.agree build/box.agree
 
 check-clang: build/domain.c
+	$(CC) $(CLANG_FLAGS) $(S8_SRC)
+	$(CC) $(CLANG_FLAGS) -DSIGNET_WORK_TEST $(S8_SRC) $(wildcard test/s8/*.c)
+	$(CC) $(CLANG_FLAGS) $(wildcard test/s7/*.c)
+	$(CC) $(CLANG_FLAGS) $(wildcard test/s6/*.c)
 	$(CC) $(CLANG_FLAGS) $(wildcard test/s5/*.c)
 	$(CC) $(CLANG_FLAGS) $(filter-out test/s4/editor.c,$(wildcard test/s4/*.c))
 	$(CC) $(CLANG_FLAGS) test/s2/check.c test/s2/interval.c test/s2/history.c test/s2/evidence.c test/s2/bytes.c test/s2/replay.c test/kit.c test/s3/cli.c
@@ -408,7 +572,8 @@ check-clang: build/domain.c
 	$(CC) $(CLANG_FLAGS) -DSIGNET_WORK_TEST src/base/hash.c src/kernel/kernel.c
 	$(CC) $(CLANG_FLAGS) -DSIGNET_EDITOR test/s3/identity.c $(EDITOR) $(LEGACY_FRONT) build/domain.c
 	$(CC) $(CLANG_FLAGS) -DSIGNET_EDITOR -DSIGNET_PROFILE_2 test/s3/identity.c $(EDITOR) $(S4_FRONT) build/domain.c
-	$(CC) $(CLANG_FLAGS) -DSIGNET_EDITOR -DSIGNET_PROFILE_3 test/s3/identity.c $(EDITOR) $(FRONT) build/domain.c
+	$(CC) $(CLANG_FLAGS) -DSIGNET_EDITOR -DSIGNET_PROFILE_3 test/s3/identity.c $(EDITOR) $(S5_FRONT) build/domain.c
+	$(CC) $(CLANG_FLAGS) -DSIGNET_EDITOR -DSIGNET_PROFILE_4 test/s3/identity.c $(EDITOR) $(FRONT) build/domain.c
 
 build/kit/build/langc: $(KIT) $(HEADERS) build/domain.c
 	mkdir -p build/kit/build
@@ -453,9 +618,9 @@ cli: build/langc
 dashes:
 	@status=0; rg -n -g '!design/DESIGN.md' -g '!build/**' '\x{2013}|\x{2014}' . || status=$$?; test "$$status" -eq 1
 
-check: build/langc build/fronttool check-clang laws evidence replay cli dashes check-s4 check-s5 \
+check: build/langc build/fronttool check-clang laws evidence replay cli dashes check-s4 check-s5 check-s6 check-s7 check-s8 \
        build/kit/build/langc build/kit/test build/kit/examples \
-       $(if $(strip $(SQLITE_DIR)),check-s3 check-base-editor check-protocol-editor,identity)
+       $(if $(strip $(SQLITE_DIR)),check-s3 check-base-editor check-protocol-editor check-t1-editor,identity)
 	$(MAKE) -C build/kit -f ../../Makefile kit-tests
 	build/fronttool
 

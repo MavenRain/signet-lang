@@ -1,7 +1,7 @@
 #include "editor/wire.h"
 #include "editor/revision.h"
 #include "kernel/finite.h"
-#ifdef SIGNET_PROFILE_3
+#if defined(SIGNET_PROFILE_3) || defined(SIGNET_PROFILE_4)
 #include "kernel/base.h"
 #endif
 
@@ -276,7 +276,7 @@ static const Term *indexed_term(Arena *a, const Term *t, Diag *d, const char *na
   struct Indexed { Term term; unsigned char role; } *node;
   Term *p;
   if (!t || d->set) return NULL;
-#if defined(SIGNET_PROFILE_2) || defined(SIGNET_PROFILE_3)
+#if defined(SIGNET_PROFILE_2) || defined(SIGNET_PROFILE_3) || defined(SIGNET_PROFILE_4)
   /* An opening or key can occur under a projection, proof or binder.
      Check all syntax before constructing any stored object. */
   if (named(t,"Opening") || named(t,"opening") || named(t,"commit") || named(t,"checkOpening")
@@ -285,12 +285,18 @@ static const Term *indexed_term(Arena *a, const Term *t, Diag *d, const char *na
     return NULL;
   }
 #endif
-#ifdef SIGNET_PROFILE_3
+#if defined(SIGNET_PROFILE_3) || defined(SIGNET_PROFILE_4)
   if (named(t,"Ticket") || named(t,"slot") || named(t,"tryOnce") || named(t,"Commitment")
       || named(t,"commitDigest") || (t->kind == TERM_VAR && protocol_name(t->name)
           && !named(t,"Site") && !named(t,"chainSite") && !named(t,"offlineSite")
           && !named(t,"instanceDigest") && !named(t,"hasQuorum"))) {
     diag_fail(d,"DB_PRIVATE",name,"keep protocol data and key use outside the editor");
+    return NULL;
+  }
+#endif
+#ifdef SIGNET_PROFILE_4
+  if (t->kind == TERM_VAR && manifest_name(t->name) && !manifest_public_name(t->name)) {
+    diag_fail(d,"DB_PRIVATE",name,"keep policy manifest witnesses outside the editor");
     return NULL;
   }
 #endif

@@ -321,8 +321,10 @@ static void programs(void) {
   static char text[SOURCE_MAX_BYTES + 1];
   int trial = SG_FORMAT == 2;
   int protocol = SG_FORMAT == 3;
-  const char *label = protocol ? "S5" : trial ? "S4" : "S3";
-  FILE *list = fopen(protocol ? "test/s5/accept.txt" :
+  int target1 = SG_FORMAT == 4;
+  const char *label = target1 ? "S6" : protocol ? "S5" : trial ? "S4" : "S3";
+  FILE *list = fopen(target1 ? "test/s6/accept.txt" :
+                     protocol ? "test/s5/accept.txt" :
                      trial ? "test/s4/accept.txt" : "test/s2/accept.txt", "r");
   char name[256], path[280];
   unsigned files = 0, objects = 0, sections = 0, algebras = 0;
@@ -336,7 +338,8 @@ static void programs(void) {
     unsigned i;
     Batch *b;
     Diag d = {0};
-    snprintf(path, sizeof path, "%s/%s", protocol ? "test/s5" : trial ? "test/s4" : "test/s2", name);
+    snprintf(path, sizeof path, "%s/%s",
+             target1 ? "test/s6" : protocol ? "test/s5" : trial ? "test/s4" : "test/s2", name);
     file = fopen(path, "rb");
     assert(file);
     n = fread(text, 1, sizeof text, file);
@@ -349,7 +352,8 @@ static void programs(void) {
     if ((trial && (!strcmp(name,"commit.lang") || !strcmp(name,"keys.lang"))) ||
         (protocol && (!strcmp(name,"key.lang") || !strcmp(name,"register.lang") ||
                       !strcmp(name,"issue.lang") || !strcmp(name,"threshold.lang") ||
-                      !strcmp(name,"full.lang")))) {
+                      !strcmp(name,"full.lang"))) ||
+        (target1 && !strcmp(name, "policy_manifest.lang"))) {
       assert(!b && d.set && !strcmp(d.code,"DB_PRIVATE"));
       ++excluded;
       arena_release(&a);
@@ -378,7 +382,8 @@ static void programs(void) {
     arena_release(&a);
   }
   assert(feof(list) && !ferror(list));
-  if (protocol) assert(files == 2 && objects == 14 && excluded == 5);
+  if (target1) assert(files == 4 && objects == 54 && excluded == 1);
+  else if (protocol) assert(files == 2 && objects == 14 && excluded == 5);
   else if (trial) assert(files == 6 && objects == 85 && excluded == 2);
   else {
     assert(files == 65 && objects == 662);
@@ -494,7 +499,9 @@ static void review_regressions(Arena *a) {
 
 int main(void) {
   Arena a;
-#ifdef SIGNET_PROFILE_3
+#ifdef SIGNET_PROFILE_4
+  assert(SG_FORMAT == 4 && SG_PROFILE == 4 && SG_CHECKER == 4 && SG_SUITE == 3 && SG_VERSION == 1);
+#elif defined(SIGNET_PROFILE_3)
   assert(SG_FORMAT == 3 && SG_PROFILE == 3 && SG_CHECKER == 3 && SG_SUITE == 3 && SG_VERSION == 1);
 #endif
   arena_init(&a, (size_t)1 << 29);
@@ -514,6 +521,6 @@ int main(void) {
   arena_release(&a);
   programs();
   printf("%s identity: alpha, scope, inference, order, levels and refusals passed\n",
-         SG_FORMAT == 3 ? "S5" : SG_FORMAT == 2 ? "S4" : "S3");
+         SG_FORMAT == 4 ? "S6" : SG_FORMAT == 3 ? "S5" : SG_FORMAT == 2 ? "S4" : "S3");
   return 0;
 }

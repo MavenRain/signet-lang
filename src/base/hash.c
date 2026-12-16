@@ -154,9 +154,11 @@ static S4Digest framed(unsigned tag, unsigned count, const Slice *parts) {
   return out;
 }
 
-#if defined(SIGNET_PROFILE_2) || defined(SIGNET_PROFILE_3)
+#if defined(SIGNET_PROFILE_2) || defined(SIGNET_PROFILE_3) || defined(SIGNET_PROFILE_4)
 S4Digest s4_object(uint8_t role, const uint8_t *data, uint32_t size) {
-#ifdef SIGNET_PROFILE_3
+#ifdef SIGNET_PROFILE_4
+  const uint8_t meta[3] = {S6_FORMAT,S6_CHECKER,S6_PROFILE};
+#elif defined(SIGNET_PROFILE_3)
   const uint8_t meta[3] = {S5_FORMAT,S5_CHECKER,S5_PROFILE};
 #else
   const uint8_t meta[3] = {S4_FORMAT,S4_CHECKER,S4_PROFILE};
@@ -165,6 +167,15 @@ S4Digest s4_object(uint8_t role, const uint8_t *data, uint32_t size) {
   return framed(role,4,parts);
 }
 #endif
+
+int s4_program_hash(uint8_t format, uint8_t checker, uint8_t profile,
+                    uint8_t kind, const uint8_t *data, size_t size, S4Digest *out) {
+  uint8_t meta[4] = {format, checker, profile, kind};
+  Slice parts[] = {{meta,1},{meta+1,1},{meta+2,1},{meta+3,1},{data,size}};
+  if (!out || !kind || (size && !data) || size > UINT32_MAX) return 0;
+  *out = framed(H_PROGRAM,5,parts);
+  return 1;
+}
 
 ReplyCode s4_hash(unsigned tag, unsigned count, const Slice *parts, S4Digest *out) {
   if (!out || !layout(tag,count,parts)) return BAD_INPUT;
@@ -199,7 +210,7 @@ ReplyCode s4_frame(unsigned expected, Slice input, S4Digest *out) {
   return s4_hash(expected,count,parts,out);
 }
 
-#if !defined(SIGNET_EDITOR) || defined(SIGNET_PROFILE_3)
+#if !defined(SIGNET_EDITOR) || defined(SIGNET_PROFILE_3) || defined(SIGNET_PROFILE_4)
 #include "protocol/frame.h"
 #include "protocol/state.h"
 
@@ -230,6 +241,9 @@ static const char *schema(unsigned tag) {
     case H_EVENT: return "uudubdd";
     case H_PROPOSE: return "ddduuudduuuud";
     case H_DRAW: return "x";
+    case H_MANIFEST: return "uduuuuudduuduuuuu";
+    case H_RUN: return "duduudduuuduu";
+    case H_ACTUAL: return "ddduudduuuuudd";
     default: return NULL;
   }
 }
@@ -257,6 +271,17 @@ static unsigned population(Slice bits) {
   unsigned m = bits.data[0] + (bits.n == 2 ? 256u*bits.data[1] : 0),k = 0;
   for (; m; m >>= 1) k += m&1;
   return k;
+}
+
+static int valid_write_mask(unsigned writes, unsigned events) {
+  unsigned slot, leaf, base;
+  if (!writes) return !events;
+  slot = writes & ((1u<<S5_SLOTS)-1u);
+  if (!slot || (slot & (slot-1u))) return 0;
+  base = S5_HEADER_WRITE | slot;
+  if (!events) return writes == base;
+  leaf = writes & (((1u<<S5_LEAVES)-1u)<<S5_SLOTS);
+  return events == 1u && (writes & ~leaf) == base && leaf && !(leaf & (leaf-1u));
 }
 
 /* All component sizes and residues have passed the schema check. */
@@ -307,6 +332,25 @@ static int field_bounds(unsigned tag, const Slice *f) {
       leaf = writes & (((1u<<S5_LEAVES)-1u)<<S5_SLOTS);
       return (writes & ~leaf) == base && leaf && !(leaf & (leaf-1u));
     }
+    case H_MANIFEST:
+      return (value(f[0]) == 1u || value(f[0]) == 2u) && instance_fields(f + 1)
+        && threshold(value(f[9]), value(f[10]))
+        && value(f[12]) && value(f[12]) <= 16384u
+        && value(f[13]) && value(f[13]) <= 8192u
+        && value(f[14]) && value(f[14]) <= 131072u
+        && value(f[15]) && value(f[15]) <= 134217728u
+        && value(f[16]) && value(f[16]) <= 4096u;
+    case H_RUN:
+      return value(f[7]) <= S5_STALE_STATE && value(f[9]) <= 1u
+        && value(f[11]) <= 4096u && value(f[12]) <= 134217728u
+        && valid_write_mask(value(f[8]), value(f[9]))
+        && (!value(f[7]) || (!value(f[8]) && !value(f[9]) && !memcmp(f[5].data, f[6].data, 32)));
+    case H_ACTUAL:
+      return value(f[7]) <= S5_STALE_STATE && value(f[9]) <= 1u && value(f[11]) <= 1u
+        && valid_write_mask(value(f[8]), value(f[9]))
+        && (value(f[9]) || !memcmp(f[12].data, zero, 32))
+        && (value(f[8]) || (!value(f[9]) && !value(f[11]) && !memcmp(f[5].data, f[6].data, 32)))
+        && (!value(f[7]) || !value(f[8]));
     default: return 1;
   }
 }

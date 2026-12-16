@@ -31,6 +31,7 @@ static int representative(Kernel *k, const Code *c, unsigned x) {
   switch (c->tag) {
   case SET_REPLY:
   case SET_PATH_REPLY:
+  case SET_TARGET:
   case SET_FLAG:
   case SET_INDEX:
     return x < c->size;

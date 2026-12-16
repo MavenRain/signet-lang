@@ -1,0 +1,16 @@
+-- Offline-mode T1 manifest (mode 0, chain 0), distinct from chain-mode manifest.
+def progHash : Digest := hashBytes 20 (bytes 5 (octets 84 49 79 70 70))
+def localPlace : Site := offlineSite progHash 12 4 4
+def chainPlace : Site := chainSite progHash 11 12 4 4
+def verFixture : Digest := hashBytes 20 (bytes 6 (octets 83 54 70 73 88 49))
+def polHash : Digest := hashBytes 20 (bytes 3 (octets 11 22 33))
+def keyRoot : Digest := hashBytes 20 (bytes 3 (octets 44 55 66))
+def t1Offline : Manifest := publicManifest targetT1 localPlace polHash keyRoot 3 2 verFixture 8192 8192 131072 16000000 1024
+def t1Chain : Manifest := publicManifest targetT1 chainPlace polHash keyRoot 3 2 verFixture 8192 8192 131072 16000000 1024
+def offlineLaw : Path (Prod Flag (Prod Flag (Prod Nat Nat)))
+  (pair (checksManifest targetT1 localPlace polHash keyRoot 3 2 verFixture t1Offline)
+    (pair (sameDigest (manifestDigest t1Offline) (manifestDigest t1Chain))
+      (pair (manifestInputCap t1Offline) (manifestPermCap t1Offline))))
+  (pair flagYes (pair flagNo (pair 8192 1024))) := refl
+def pickMode : Flag -> Nat := fun f => flagIf f 1 0
+def sampleMode : Eq Nat (pickMode flagNo) 0 := refl

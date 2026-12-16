@@ -1,0 +1,8 @@
+t2-target-type.lang CUBE_TYPE
+t2-threshold-zero.lang MANIFEST_BOUND
+t2-threshold-over.lang MANIFEST_BOUND
+t2-members-over.lang MANIFEST_BOUND
+t2-input-over.lang MANIFEST_BOUND
+t2-output-over.lang MANIFEST_BOUND
+t2-memory-over.lang MANIFEST_BOUND
+t2-perm-over.lang MANIFEST_BOUND

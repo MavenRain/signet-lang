@@ -19,6 +19,7 @@ static unsigned simple(const Term *t) {
   if (named(t, "Opening")) return B_OPENING;
   if (named(t, "Commitment")) return B_COMMITMENT;
   if (named(t, "KeyWitness")) return B_KEY;
+  if (T1_ENABLED && named(t, "Manifest")) return B_MANIFEST;
   return PROTOCOL_ENABLED ? protocol_kind(t) : 0;
 }
 
@@ -111,6 +112,10 @@ static int valid(Kernel *k, unsigned shape, ReplyCode code, const uint8_t *data,
     case B_MESSAGE: case B_DIGEST: case B_DIGEST_REPLY: case B_COMMITMENT:
       return shape == simple_shape(kind) && s4_canonical((Slice){data,n});
     default:
+#if T1_ENABLED
+      if (kind == B_MANIFEST && shape == simple_shape(B_MANIFEST))
+        return manifest_valid(k, (Slice){data, n});
+#endif
       return PROTOCOL_ENABLED && shape == simple_shape(kind)
         && protocol_valid(k,kind,(Slice){data,n});
   }

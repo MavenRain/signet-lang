@@ -1,0 +1,39 @@
+-- Public manifest laws for T1 and T2. Keep all secrets outside the manifest.
+def progHash : Digest := hashBytes 20 (bytes 3 (octets 97 98 99))
+def chainPlace : Site := chainSite progHash 11 12 4 2
+def localPlace : Site := offlineSite progHash 12 4 2
+def polHash : Digest := hashBytes 20 (bytes 2 (octets 1 2))
+def keyRoot : Digest := hashBytes 20 (bytes 2 (octets 3 4))
+def verFixture : Digest := hashBytes 20 (bytes 4 (octets 83 54 84 49))
+def otherVer : Digest := hashBytes 20 (bytes 4 (octets 83 54 84 50))
+def t1Chain : Manifest := publicManifest targetT1 chainPlace polHash keyRoot 3 2 verFixture 8192 8192 131072 16000000 1024
+def t1Local : Manifest := publicManifest targetT1 localPlace polHash keyRoot 3 2 verFixture 8192 8192 131072 16000000 1024
+def t2Chain : Manifest := publicManifest targetT2 chainPlace polHash keyRoot 3 2 otherVer 8192 8192 131072 16000000 1024
+def chainId : Digest := manifestDigest t1Chain
+def localId : Digest := manifestDigest t1Local
+def contractId : Digest := manifestDigest t2Chain
+def fieldsLaw : Path
+  (Prod Target (Prod Site (Prod Digest (Prod Digest (Prod Nat (Prod Nat
+    (Prod Digest (Prod Nat (Prod Nat (Prod Nat (Prod Nat Nat)))))))))))
+  (pair (manifestTarget t1Chain) (pair (manifestSite t1Chain) (pair (manifestPolicy t1Chain)
+    (pair (manifestRoot t1Chain) (pair (manifestMembers t1Chain) (pair (manifestThreshold t1Chain)
+      (pair (manifestVerifier t1Chain) (pair (manifestInputCap t1Chain) (pair (manifestOutputCap t1Chain)
+        (pair (manifestMemoryCap t1Chain) (pair (manifestStepCap t1Chain) (manifestPermCap t1Chain))))))))))))
+  (pair targetT1 (pair chainPlace (pair polHash
+    (pair keyRoot (pair 3 (pair 2 (pair verFixture (pair 8192 (pair 8192
+      (pair 131072 (pair 16000000 1024))))))))))) := refl
+def separateLaw : Path (Prod Flag (Prod Flag (Prod Flag (Prod Flag Flag))))
+  (pair (sameDigest chainId localId) (pair (sameDigest chainId contractId)
+    (pair (sameDigest localId contractId) (pair (checksManifest targetT1 chainPlace polHash keyRoot 3 2 verFixture t1Chain)
+      (checksManifest targetT2 chainPlace polHash keyRoot 3 2 verFixture t1Chain)))))
+  (pair flagNo (pair flagNo (pair flagNo (pair flagYes flagNo)))) := refl
+def targetPair : Path Target targetT1 targetT1 := path (fun d => targetT1)
+def manifestLine : Path Manifest t1Chain t1Chain := path (fun d => t1Chain)
+def twistManifest : (d : I) -> (e : I) -> Path (Prod Target (Prod Manifest Digest))
+  (pair (at targetPair (rev d)) (pair (at manifestLine (rev (rev e))) (manifestDigest (at manifestLine (rev d)))))
+  (pair targetT1 (pair t1Chain chainId)) := fun i => fun j => refl
+def targetTable : (x : Target) -> Path Target x x := fun x => refl
+def halfSum : Nat -> Nat -> Nat := fun x y => natAdd (natDiv x 2) (natDiv y 2)
+def pickWord : Flag -> Nat -> Nat -> Nat := fun b x y => flagIf b x y
+def sampleSum : Nat := halfSum 38 46
+def sumLaw : Eq Nat sampleSum 42 := refl

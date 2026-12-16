@@ -24,3 +24,49 @@ int check_program(Arena *arena, const DeclList *decls, Machine *m, Diag *diag) {
 int lower_program(Machine *m, IrProgram *prog) {
   return lower_candidates(m, prog);
 }
+
+int target_manifest(const void *m, const IrProgram *prog,
+                    const uint8_t *source, size_t source_len,
+                    const char *manifest_name, int include_protocol,
+                    FILE *out, FILE *err) {
+  (void)m; (void)prog; (void)source; (void)source_len;
+  (void)manifest_name; (void)include_protocol; (void)out;
+  fputs("langc: SAFETY_CODE: -: no T1 manifest in kit tests\n", err);
+  return 1;
+}
+
+int target_build_t1(const void *m, const IrProgram *prog,
+                    const uint8_t *source, size_t source_len,
+                    const char *manifest_name, int include_protocol,
+                    int for_wasi, const char *out_path, FILE *err) {
+  (void)m; (void)prog; (void)source; (void)source_len;
+  (void)manifest_name; (void)include_protocol; (void)for_wasi; (void)out_path;
+  fputs("langc: SAFETY_CODE: -: no T1 build in kit tests\n", err);
+  return 1;
+}
+
+int target_manifest_t2(const void *m, const IrProgram *prog,
+                       const char *manifest_name,
+                       const char *policy_path, const char *policy_def,
+                       FILE *out, FILE *err) {
+  (void)m; (void)prog; (void)manifest_name; (void)policy_path; (void)policy_def; (void)out;
+  fputs("langc: SAFETY_CODE: -: no T2 manifest in kit tests\n", err);
+  return 1;
+}
+
+int target_abi_t2(const void *m, const IrProgram *prog,
+                  const char *manifest_name, FILE *out, FILE *err) {
+  (void)m; (void)prog; (void)manifest_name; (void)out;
+  fputs("langc: SAFETY_CODE: -: no T2 abi in kit tests\n", err);
+  return 1;
+}
+
+int target_build_t2(const void *m, const IrProgram *prog,
+                    const char *manifest_name,
+                    const char *policy_path, const char *policy_def,
+                    int runtime_only, const char *out_path, FILE *err) {
+  (void)m; (void)prog; (void)manifest_name; (void)policy_path; (void)policy_def;
+  (void)runtime_only; (void)out_path;
+  fputs("langc: SAFETY_CODE: -: no T2 build in kit tests\n", err);
+  return 1;
+}
