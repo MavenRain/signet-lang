@@ -17,18 +17,22 @@ It emits one movable [T1 executable](docs/T1.md) (`NAME.mjs`) with
 embedded validated Wasm for Node and Deno, a separate WASI module for
 comparison, and audited [T2 EVM contract bundles](docs/T2.md) tested in
 local offline Geth `evm` (`Cancun`), alongside local scalar Wasm
-modules. A separate [local editor](docs/EDITOR.md) stores checked
-definitions in one SQLite file. Experimental off-chain
-[STARK/FRI proofs](docs/PROOFS.md) check authorization, batch
-presentation and bounded S5 protocol steps in C, while guest targets
-still use fixture proof interfaces; the language cannot yet prove
-arbitrary target traces, verify proofs on chain, sign a real artifact
-or deploy to a live chain.
+modules. A separate [local editor](docs/EDITOR.md) stores checked definitions in
+one SQLite file. Experimental off-chain S8 and local on-chain S9-v2
+[STARK/FRI proofs](docs/PROOFS.md) check authorization, zero-batch
+private chain presentation (`--t2 --s9`, `signet-t2-v2`) and bounded S5
+protocol transitions in C and local offline Cancun Geth `evm` while
+retaining isolated S6/S7 fixture test profiles; the suite remains
+provisional under O4, O5 and O6, and the language cannot yet prove
+arbitrary Wasm/EVM opcode traces, sign a real artifact or deploy to a
+live chain.
 
 ## When to use signet-lang
 
 | Task | What to use today |
 |---|---|
+| Format a program or check its layout | `build/langc fmt FILE` prints [canonical source](docs/CHECK-JSON.md#formatter) without comments. `build/langc fmt --check FILE` checks the bytes without editing. |
+| Get a fix hint and count completed laws | `build/langc check --json FILE` returns one [versioned JSON line](docs/CHECK-JSON.md#json-line-format), even on refusal. |
 | Compare an evaluator with compiled Wasm | Run the sample below. |
 | Find callers or change a definition and check its proofs | Use the [SQLite editor](docs/EDITOR.md#try-an-edit). |
 | Check transport through a change of type | Use the [univalence example](test/s2/ua.lang) and [kernel rules](docs/COMPUTATION.md). |
@@ -36,14 +40,21 @@ or deploy to a live chain.
 | Check a hash, tree or commitment | See the [S4 terms](docs/BASE.md#checked-terms) and [vectors](test/s4/vectors.txt). The suite is provisional. |
 | Check distinct signers, retries or refusals | Start with the [two-of-three example](test/s5/threshold.lang), [histories](docs/HISTORY.md) and [protocol rules](docs/PROTOCOL.md#total-transitions). |
 | Run a movable T1 executable on Node, Deno or WASI | Build a checked [T1 executable](docs/T1.md) with `build/langc build ... --protocol --manifest NAME -o build/out.mjs`. |
-| Build and run a local offline T2 EVM contract | Build an audited [T2 bundle](docs/T2.md) with `build/langc build ... --t2 --manifest NAME --policy-def POL -o build/out.json` and run `make check-s7`. |
+| Build and run a local offline T2 EVM contract (isolated S7 fixture) | Build an audited [T2 bundle](docs/T2.md) with `build/langc build ... --t2 --manifest NAME --policy-def POL -o build/out.json` and run `make check-s7`. |
+| Build and run the local S9-v2 on-chain STARK/FRI EVM verifier | Build an audited [T2-v2 bundle](docs/T2.md#s9-v2-on-chain-starkfri-verifier) with `build/langc build ... --t2 --s9 --manifest NAME --policy-def POL -o build/out.json` and run `make check-s9`. |
 | Check privacy requirements | Read the [party views and security obligations](docs/SECURITY.md). |
 | Repeat an S1 experiment | Use the [frozen S1 inputs](docs/VALIDATION.md#s1-local-checks) in a fresh directory. |
-| Sign a real artifact, verify a proof or deploy a contract | These features are planned. Keep real keys out of this sample. |
+| Sign a real artifact or deploy a contract to a live chain | Not approved or enabled here (O4, O5, O6 and O7 remain open). Keep real keys out of this sample. |
 | Script a file or process task | Use errand-lang. |
 
 Run `make check-s8` for experimental [off-chain proofs](docs/PROOFS.md)
-on public test data. The guest targets still use their fixture interfaces.
+and `make check-s9` for the local Cancun EVM STARK/FRI verifier
+(`s9-v2-hybrid-p2-keccak`) on public synthetic test data. Target T1 and
+`--t2` without `--s9` retain their isolated fixture proof interfaces.
+
+Run `make check-s10` for source round trips and diagnostics.
+`make check-s10-sanitize` compares the TinyCC outputs with Clang
+under ASan and UBSan.
 
 ## Try the sample
 
@@ -113,20 +124,24 @@ external imports and runs identically from any empty directory on Node
 and Deno. It uses a fixture verifier ID for the unfinished S8 and S9
 proof interfaces and cannot sign a real artifact.
 
-To build and test a local offline T2 EVM contract on public test data, run
+To build and test the local offline T2 EVM contract (isolated S7 fixture
+profile and S9-v2 on-chain STARK/FRI verifier) on public test data, run
 
 ```text
 build/langc manifest test/s7/t2_policy.lang --t2 --manifest t2FromPolicy --policy-def pol3
 build/langc abi test/s7/t2_policy.lang --t2 --manifest t2FromPolicy
 build/langc build test/s7/t2_policy.lang --t2 --manifest t2FromPolicy --policy-def pol3 -o build/t2.json
 make check-s7
+build/langc build test/s9/s9_policy.lang --t2 --s9 --manifest t2S9Policy --policy-def pol3 -o build/t2_s9.json
+make check-s9
 ```
 
-`build/t2.json` contains deterministic audited creation and runtime
-bytecode, JSON ABI, explicit storage layout, `Completed` event schema
-and Cancun worst-case gas bounds for local offline Geth `evm`. It uses
-a clearly marked fixture proof tag (`s7_fixture_pending_s8_s9`) pending
-S8 and S9 STARK/FRI verification.
+`build/t2.json` (`signet-t2-v1`) retains the isolated S7 fixture proof
+tag (`s7_fixture_pending_s8_s9`). `build/t2_s9.json` (`signet-t2-v2`)
+embeds the audited S9-v2 hybrid STARK/FRI verifier
+(`s9-v2-hybrid-p2-keccak`) for local offline Cancun Geth `evm` within
+EIP-170, EIP-3860 and 30M gas bounds across 16-of-16 capacity; the suite
+remains provisional with O4, O5 and O6 open.
 
 To include storage, recovery and transfer in the gate, supply the
 [pinned SQLite files](docs/EDITOR.md#build-the-editor). Run

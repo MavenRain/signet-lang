@@ -1,4 +1,5 @@
 #include "t2/evm_base.h"
+#include "t2/evm_contract_s9.h"
 #include "protocol/ledger.h"
 #include "protocol/partial.h"
 #include "base/field.h"
@@ -2242,8 +2243,9 @@ static int build_creation(const S4Digest *init_ckpt, const S4Digest *init_root,
   return 1;
 }
 
-int t2_compile_contract(const T1Manifest *manif, const S5Policy *pol,
-                        const T2Bounds *bounds, T2Artifact *out, FILE *err) {
+int t2_compile_contract_ex(const T1Manifest *manif, const S5Policy *pol,
+                           const T2Bounds *bounds, int is_s9,
+                           T2Artifact *out, FILE *err) {
   T2Artifact art;
   S5Ledger init_led;
   char reason[256];
@@ -2255,6 +2257,7 @@ int t2_compile_contract(const T1Manifest *manif, const S5Policy *pol,
   art.manifest = *manif;
   art.policy = *pol;
   art.bounds = *bounds;
+  art.is_s9 = is_s9 ? 1 : 0;
 
   if (!s5_instance(&manif->site, &art.instance)
       || !s5_start(pol, &manif->site, &init_led)) {
@@ -2264,8 +2267,14 @@ int t2_compile_contract(const T1Manifest *manif, const S5Policy *pol,
   art.initial_checkpoint = init_led.checkpoint;
   art.initial_state_root = init_led.digest;
 
-  if (!build_runtime(manif, pol, &art.runtime_code, &art.runtime_len, &art.runtime_code_end, err)) {
-    return 0;
+  if (is_s9) {
+    if (!t2_build_runtime_s9(manif, pol, &art.runtime_code, &art.runtime_len,
+                             &art.runtime_code_end, err))
+      return 0;
+  } else {
+    if (!build_runtime(manif, pol, &art.runtime_code, &art.runtime_len,
+                       &art.runtime_code_end, err))
+      return 0;
   }
   if (!t2_evm_audit(art.runtime_code, art.runtime_len, art.runtime_code_end, 0,
                     &art.runtime_audit, reason, sizeof reason)) {
@@ -2315,6 +2324,11 @@ int t2_compile_contract(const T1Manifest *manif, const S5Policy *pol,
 
   *out = art;
   return 1;
+}
+
+int t2_compile_contract(const T1Manifest *manif, const S5Policy *pol,
+                        const T2Bounds *bounds, T2Artifact *out, FILE *err) {
+  return t2_compile_contract_ex(manif, pol, bounds, 0, out, err);
 }
 
 void t2_artifact_free(T2Artifact *art) {

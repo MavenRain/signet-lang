@@ -30,16 +30,39 @@ pre-narrowing host checks and `H_RUN`/`H_ACTUAL` evidence digests.
 Target T2 ([T2 guide](T2.md)) compiles checked `targetT2` chain
 manifests and public policies into deterministic Cancun EVM creation
 and runtime bytecode audited before emission for EIP-170/EIP-3860 caps,
-fixed `20,480`-byte linear memory, zero `REVERT`/`INVALID`/
-`SELFDESTRUCT`/external calls/dynamic jumps, zero secrets on chain,
-typed refusals on every reachable invalid input and proved worst-case
-gas bounds without reliance on refunds.
-Target T1, Target T2 and the T1/T2 modes of `build/t1-verify` still
-use fixture proof tags pending full S8 execution coverage and S9
-on-chain STARK verification (`build/t1-verify` adds separate
-experimental `--s8-issue` and `--s8-share` off-chain authorization
-checks; see [PROOFS.md](PROOFS.md)). Neither target grants live signing
-authority. A trap, a revert and gas exhaustion are errors.
+fixed linear memory (`20,480` bytes for the isolated S7 fixture profile
+`--t2`, `65,664` bytes `<< 131,072` bytes for the S9-v2 on-chain
+STARK/FRI profile `--t2 --s9`), zero `REVERT`/`INVALID`/`SELFDESTRUCT`/
+external calls/dynamic jumps/cycles, zero secrets on chain, typed
+refusals on every reachable invalid input and proved worst-case gas
+bounds across the full 16-member boundary without reliance on refunds.
+Target T1 and the isolated S7 `--t2` profile retain clearly marked
+fixture proof tags (`s6_fixture_pending_s8`, `s7_fixture_pending_s8_s9`);
+`--t2 --s9` refuses fixture verifier IDs (`MANIFEST_VERIFIER`), verifies
+`ISSUE`, `SHARE`, `PROPOSE` and zero-batch private chain `PRESENT`
+STARK/FRI proofs on chain with zero guest recursion and zero private
+contract inputs, and pairs with independent off-chain `build/t1-verify`
+modes (`--s8-issue`, `--s8-share`, `--s9-issue`, `--s9-share`,
+`--s9-present`, `--s9-actual`, including refusals; see
+[PROOFS.md](PROOFS.md)). Neither target grants live signing authority.
+A trap, a revert and gas exhaustion are errors.
+
+## Reading checker results
+
+`fmt` and `fmt --check` use only the syntax layer, including the
+editor's optional annotation spelling. They grant no entry, editor
+access or execution authority. In [JSON mode](CHECK-JSON.md), the
+parser records each complete program declaration and the checker
+records the prefix that passed elaboration. Neither counter consumes
+checker fuel or allocates in its arena. An error during safety or IR
+verification can follow a full set of typed declarations and laws.
+On any refusal the entry list is empty.
+
+On success, scalar ranges and bounds come from the admitted IR.
+The local state envelope and public manifest caps describe their
+respective interfaces. Only a target build checks coverage of its
+particular code, verifier and policy. Guard output, hints and counters
+provide no proof of target execution or authenticated metering.
 
 ## Base computation
 
@@ -417,11 +440,19 @@ and NoSpace. The scalar module uses codes 0, 1 and 8. It contains
 no decoder for arbitrary byte streams. Use the request driver to
 test the source decoder.
 
-The [S8 host verifier](PROOFS.md) requires independently checked public
-inputs and exact proof lengths. Keep prover workspace and random tapes
-outside the guest, contract and editor. No production entropy source,
-secure erasure, execution completeness or side-channel guarantee is
-provided. Use synthetic inputs only.
+The [S8 and S9-v2 host verifiers](PROOFS.md) require independently
+checked public inputs, refusal of fixture verifier IDs for real state
+changes, independent host facts and exact canonical proof lengths.
+The S9-v2 Cancun EVM verifier streams queries directly from calldata
+within static linear memory (`0x0000..0x10080`, `65,664` bytes),
+decompresses read-only AIR Micro-VM tables via bounded non-overlapping
+LZ77 using Cancun `MCOPY`, forbids recursion and external calls, checks
+`PROPOSE` (`StaleState` before `BadProof`) strictly before every storage
+write or event log, and preserves state on every refusal. Keep prover
+workspace and random tapes outside the guest, contract and editor. No
+production entropy source, secure erasure, full opcode execution
+completeness or side-channel guarantee is provided. Use synthetic
+inputs only.
 
 Run `make check` for [guest cases](../test/s2/accept.txt),
 [refusals](../test/s2/refuse/expect.txt), [byte and state

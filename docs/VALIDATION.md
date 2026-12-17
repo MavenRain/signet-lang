@@ -1,5 +1,73 @@
 # Validation
 
+## S10 gate
+
+Use fresh source exports and public fixtures. Follow the [compiler
+reference](CHECK-JSON.md) for the byte and progress rules. The
+standalone `make check-s10` needs TinyCC, a strict Clang `cc` and the
+local POSIX test environment. It links each of the four identity
+readers separately without opening a database. The full gate also
+needs the pinned SQLite inputs and all earlier dependencies.
+
+Run the following commands in separate fresh exports. Set `SQLITE_DIR`
+to the directory containing the pinned files. Allow 14,400 seconds
+per group for the full replay, including the earlier sanitizer groups.
+
+```text
+python3 -P probe/guard.py --rss-mb 3600 --timeout 14400 -- make -B check SQLITE_DIR=/path/to/sqlite
+python3 -P probe/guard.py --rss-mb 3600 --timeout 14400 -- make check-s10-sanitize SQLITE_DIR=/path/to/sqlite
+```
+
+Require an exit verdict, child exit 0 and command exit 0. Keep the
+editor, base, protocol, T1, T2, S8 and S9 sanitizer groups, all
+previous cross-compiler comparisons, the 66 local `base-evm` cases
+and the isolated frozen S1 replay. `make check` includes `check-s10`.
+The test kit still uses its own adapter, without the new commands.
+
+| Check | Required evidence |
+|---|---|
+| Source coverage | All six earlier lists, 94 accepted programs and 415 refusals, plus the [S10 laws](../test/s10/observations.lang) and [three refusals](../test/s10/refuse/expect.txt). |
+| `check-s10-format` | 529 repeated prints, precise `--check` status and streams, unchanged files and preserved errors. Include leading zeros, scope, syntax-only cases, both Sigma spellings, the 1 MiB boundary, deep shared annotations, binary input and arena exhaustion. |
+| Checked meaning | Compare 1,203 program definitions, including the ten new ones. Check elaborated core and types, 8,201 cube comparisons including endpoints and finite assignments, 127 evaluator comparisons and 1,024 independently constructed trees. |
+| Editor identity | Exercise 96 inputs per reader including one inferred batch. Formats 1, 2, 3 and 4 respectively accept 67, 73, 74 and 85 batches containing 675, 760, 764 and 892 objects. Compare objects, hashes, normalized types, evidence, dependency edges and rejection codes. Keep all `DB_PRIVATE` refusals. |
+| Target preservation | Compare 362 reports and 346 builds before and after formatting, including explicit, default and implicit T1 manifests. Compare T2 bundles and runtime hex on both verifier profiles. Require pre-emission refusals to leave a sentinel file untouched. |
+| `check-s10-json` | Compare text and JSON outcomes and decode all 538 lines independently in C. Check domain counts, equality aliases and applications under binders, shadowing, parser and type prefixes, full typing before safety refusal, positions, hints, escaped paths, long names, 64-bit bounds, usage, I/O and a reduced arena. |
+| `check-s10-sanitize` | Repeat with Clang ASan and UBSan. Compare length-delimited formatter outputs and diagnostics (`build/s10.fmt`, `build/s10-san.fmt`) and complete JSON lines (`build/s10.jsonl`, `build/s10-san.jsonl`) with `cmp`. |
+
+Use `make check-clang` for `-std=c99 -Wall -Wextra -Wswitch-enum -Werror`
+and `make dashes` for the punctuation check. Keep source and test inputs
+fixed until both passes and both byte comparisons finish.
+
+## S9 gate
+
+Keep the complete S1 to S8 gates below. The main `make -B check` also
+runs `make check-s9` and strict `check-clang` across all S9 sources and
+tests (allow `--timeout 10800` or more for `make -B check` because
+unoptimized TinyCC proving of 16-of-16 S9-v2 proofs takes ~45 minutes).
+Run this additional sanitizer and cross-compiler group in a fresh
+export:
+
+```text
+python3 -P probe/guard.py --rss-mb 3600 --timeout 7200 -- make check-s9-sanitize SQLITE_DIR=/path/to/sqlite
+```
+
+Require guard exit verdict, child status 0 and command status 0. The
+four editor formats (1 to 4), isolated S7 `--t2` fixture profile and
+frozen S1 replay (`33670fbba11693b52e59326ed06ca0ae0834dbe2`, 179 PASS
+lines and 179 child exit verdicts) stay separate and unchanged.
+
+| Target | Required check |
+|---|---|
+| `s9-laws` | Check 4 [S9 programs](../test/s9/accept.txt) (`s9_chain.lang`, `s9_policy.lang`, `s9_full16.lang`, `s9_caps.lang`, including compound outer `Path`, twisted interval `s9Twist` and forward/reverse `signerHistory 3 6` `s9HistoryLaw`), 4 [exact refusals](../test/s9/refuse/expect.txt) (`PATH_ENDPOINT` x2, `MANIFEST_BOUND` x2) and 15 checked arena refusals on arm64 Darwin. |
+| `s9-prereq` | Verify S8 prerequisite fixes: `S8_EXEC_STEP_ONLY` vs `S8_EXEC_T2_OBSERVED` (requiring `expected_code_identity`, raw calldata and exact `raw_reply` match), independent full manifest and verifier check, refusal of S6/S7 fixture verifier IDs (`s8_is_fixture_verifier`), independent host facts (`caller`, `height`, roots, `gas_used <= gas_limit <= step_cap`), `StaleState` strictly before `BadProof` in `H_ACTUAL`, and `auth->issue` check on `S5_COMBINE`. |
+| `s9-stark` | Prove and independently verify S9-v2 hybrid STARK/FRI proofs (`s9-v2-hybrid-p2-keccak`) across `ISSUE` (`95,837` B), all 16 `SHARE` positions (proving/verifying `idx=0, 15`, `111,581` B), zero-batch private chain `PRESENT` (`142,325` B for `n=3, count=1` and `n=16, mlen=2, count=3, depth=2, pos=2`), `PROPOSE` (`102,157` B) and `ACTUAL` (`102,157` B), plus secret-absence scans (`coins`, `C`, `B`, `record`, keys), 3 injected prover fault tests and adversarial mutations (truncation, trailing bytes, header, context, caps, nonzero excess final coeff, duplicate/out-of-range query indices, non-canonical limbs, leaf/sibling tampering, replay, forged mask/issuer/path). |
+| `s9-evm-unit` | Audit standalone Cancun EVM S9-v2 verifier (`18,525` B runtime: `14,225` B code + `4,300` B data, `max_stack = 18`, 0 reverts/ext-calls/dynamic-jumps), differentially match C99 on `E = F_p[u]/(u^3-7)` mul+inv (`18,727` gas) and Keccak-256 cap+transcript+56-indices (`163,450` gas), measure live Cancun feasibility (`1` Poseidon2 perm = `41,661` gas -> S8 v1 `~729M..842M` gas BLOCKED, single-hash Suite 3 `~95M` gas BLOCKER), and differentially verify `ISSUE` (`8,256,954` gas), `SHARE(15/16)` (`9,503,652` gas), `PRESENT` (`14,910,026` / `14,946,370` gas) and `PROPOSE` (`7,982,853` gas) plus 10 adversarial mutation classes and low-gas OOG. |
+| `s9-t2-evm` | Verify `--t2 --s9` CLI pre-emission refusals (`--s9` without `--t2` `USAGE`, S7 fixture verifier `MANIFEST_VERIFIER`, `targetT1` `MANIFEST_TARGET`), deterministic `signet-t2-v2` JSON/hex emission, zero-secret scan, Format 4 storage of `s9_chain.lang` with `DB_PRIVATE` refusal of `s9_policy.lang`, EIP-170/EIP-3860 static audit (`23,861` B 3-of-2; `24,276` B runtime / `24,371` B creation / `max_stack = 26` / `worst_tx_bound = 25,343,368` for 16-of-16), full 3-of-2 lifecycle on live Cancun Geth `evm t8n` with adversarial zero-write refusals, malformed calldata, non-zero `msg.value` (`--value 1` typed `BadInput`, 0 reverts), wrong `chainId`, non-zero ABI padding, live Node T1 `NAME.mjs` vs T2-v2 EVM vs C99 parity, asymmetric caps (`retained=2, leaves=1`) and deadlines (`Abort`/`Expire`/`Early`/`Denied`/`Full`/`Closed`), off-chain `build/t1-verify --s9-actual` including refusals, and full 16-of-16 boundary (`issue`, all 16 `share`, `combine` `23,793,108` tx gas, private chain `verify` `17,687,262` tx gas, all within proved `T2Bounds` and `<= 30M` Cancun cap) across 50 Geth `evm` calls, 1 Node T1 call and 8 `t1-verify` calls. |
+| `check-s9-sanitize` | Run Clang ASan+UBSan (`-Wextra -Wswitch-enum -Werror`) on `s9-laws`, `s9-prereq`, `s9-stark`, `s9-evm-unit`, `t1-verify-san`, `langc-s9-san` and `s9-t2-evm-san`, confirming byte-identical `s9-issue.bin`, `s9-share.bin`, `s9-present.bin`, `s9-propose.bin`, `signet-t2-v2` JSON bundle and `--runtime` hex against TinyCC. |
+
+All S9 inputs are public synthetic values. S9-v2 remains provisional
+under O4, O5 and O6; see [PROOFS.md](PROOFS.md) and [SECURITY.md](SECURITY.md).
+
 ## S8 gate
 
 Keep the complete S7 gate below. The main check also runs `make check-s8`.

@@ -1,22 +1,29 @@
-# Experimental off-chain proofs
+# Experimental off-chain and local on-chain proofs
 
-Only use public synthetic data. Run `make check-s8` to generate the
-examples. The verifier links independently of the prover. It consumes
-binary files with exact bounds. For example, from the repository root run
+Only use public synthetic data. Run `make check-s8` for the S8 off-chain
+prototype and `make check-s9` for the S9-v2 local Cancun EVM STARK/FRI
+verifier. Both verifiers link independently of their provers and consume
+binary files with exact canonical bounds. For example, from the
+repository root run
 
 ```text
 build/t1-verify --s8-issue build/policy.bin build/request.bin 7 build/claim.bin build/issue.bin
 build/t1-verify --s8-share build/policy.bin build/request.bin build/partial.bin build/share.bin
+build/t1-verify --s9-issue MANIF POL REQ CALLER CLAIM PROOF
+build/t1-verify --s9-share MANIF POL REQ SHARE PROOF
+build/t1-verify --s9-present MANIF POL VIEW PROOF
+build/t1-verify --s9-actual MANIF POL INST POL_ID CD CALLER HEIGHT BEFORE AFTER CODE WRITES EVENTS GAS PROP_OK EVDIG ANS ACTUAL STEP PROOF
 ```
 
-Use the canonical public T1 policy, S5 request, decimal caller and
-32-byte ISSUE digest or packed S5 share. Get these files, the instance
-and issuer authority from an independent source. A matching caller
-number has no authentication power by itself. The verifying process
-never needs the opening or key. Existing CLI modes and the T1 and T2
-guest fixture IDs retain their previous meanings. No kernel rule or
-editor format changes. The smallest proof here exceeds both guest I/O
-limits. No guest entry, deployment or signing service is enabled.
+Use the canonical public T1 manifest/policy, S5 request, decimal caller,
+32-byte ISSUE digest, packed S5 share or public S5View. Get these files,
+the instance, checkpoint and issuer authority from an independent
+source. A matching caller number has no authentication power by itself.
+The verifying process never needs the opening, coins, secret key or
+(for S9-v2 chain presentations) any public batch. Existing S6 and S7 CLI
+modes (`--t2` without `--s9`) retain their isolated fixture verifier
+interfaces. No kernel rule or editor format changes. No live signing or
+deployment service is enabled.
 
 ## What a check establishes
 
@@ -196,3 +203,141 @@ The per-game union bound is L times the sum of applicable per-check
 errors. Unknown terms leave only the trivial bound 1 for either model.
 No 128-bit security, zero knowledge or live-use claim follows. Keep
 O4, O5 and O6 open. See [security obligations](SECURITY.md).
+
+## S8 prerequisite hardening
+
+Before relying on S8 execution interfaces in S9, `src/proof/execution.h`
+and `src/proof/execution.c` add `s8_execution_checked` (`S8ExecCheck`,
+verified by `s9-prereq`):
+
+1. **Separate step vs observed execution (`S8ExecKind`):** distinguishes
+   bounded public S5 transition claims (`S8_EXEC_STEP_ONLY`) from
+   target-observed T2 execution (`S8_EXEC_T2_OBSERVED`), which requires
+   nonzero `expected_code_identity`, raw calldata and exact byte-for-byte
+   `raw_reply` equality against `s5_pack_answer`. Limit: for
+   `expected_code_identity` and `raw_calldata` the function examines
+   presence and well-formedness only. It does not bind the calldata
+   digest or the code identity to an observed value, because
+   `S8HostFacts` has no observed calldata digest and no observed code
+   identity. A pass is not evidence that the observed calldata or the
+   deployed code is the expected one.
+2. **Independent manifest and fixture refusal (`S8ExpectedManifest`):**
+   verifies the full 212-byte manifest digest, target, site, policy,
+   root, `n`, `t`, caps and expected verifier ID independently, and
+   rejects all S6 and S7 fixture verifier digests
+   (`s8_is_fixture_verifier`, covering `SIGNET-S6-FIXTURE-VERIFIER-NO-STARK`,
+   `SIGNET-S7-FIXTURE-VERIFIER-NO-STARK` and short fixture tags).
+3. **Independent host facts (`S8HostFacts`):** checks caller,
+   `height <= UINT32_MAX`, `before_root`, `after_root`, and
+   `gas_used <= gas_limit <= step_cap` independently of untrusted
+   prover fields.
+4. **Refusal order and `COMBINE` issue auth:** enforces `StaleState`
+   strictly before `BadProof` in `H_ACTUAL` when `proposal_before_root`
+   is stale, and requires valid `auth->issue` verification on
+   `S5_COMBINE` as well as `S5_ISSUE` and `S5_SHARE`. No fixture tag,
+   unchecked batch or raw witness may authenticate a real state change.
+5. **Private chain presentation separation:** chain-mode `H_PRESENT`
+   takes only `T1Manifest`, `S5Policy` and `S5View` (zero public batch
+   or ledger), keeping offline batch verification explicitly separate
+   under `H_OFFLINE_PRESENT`.
+
+## Cancun feasibility and single-hash blocker
+
+Measured locally in offline Geth `evm 1.14.12-stable` (`Cancun`) against
+the S7 budget (`30,000,000` block gas cap, `24,576` B EIP-170 runtime,
+`49,152` B EIP-3860 creation):
+
+- **Direct S8 v1 port (BLOCKED):** `1` Poseidon2 permutation costs
+  `39,996` gas in the S7 engine (`41,661` gas in the S9-v2 unit harness).
+  The measured S8 v1 verifier requires `17,508..20,214` permutations and
+  `472,388..593,220` bytes of calldata, projecting to `700M..808M` gas
+  at the S7 engine cost, or `729M..842M` gas at the S9-v2 harness cost
+  (`> 23x` the Cancun 30M gas cap, plus `7.56M..9.49M` calldata gas
+  alone).
+- **Optimal single-hash Suite 3 vertical Poseidon2-only STARK (BLOCKER):**
+  even after switching to a narrow vertical Poseidon2 AIR (`16..41`
+  columns), arity-4 FRI and depth-4 Merkle caps, a Poseidon2-only STARK
+  at `q = 56` queries still needs roughly `2,300` Poseidon2 permutations
+  (`~95M` gas at `41,661` gas/perm; even at a hypothetical `25k`/perm
+  floor, `~57.5M` gas), plus `16-of-16` protocol hashing. No safe
+  single-hash Suite 3 Poseidon2-only STARK/FRI verifier fits Cancun's
+  30M block gas cap without lowering security parameters.
+
+## S9-v2 on-chain hybrid profile
+
+To fit Cancun's 30M gas and EIP-170 runtime limits without weakening
+field size, blowup, query count or blinding rank, S9 introduces the
+explicitly versioned profile `s9-v2-hybrid-p2-keccak` (`version = 2`,
+`suite = 3`, `hash = 1` Keccak-256; verifier ID
+`H_CHANNEL("SIGNET-S9-V2-KECCAK-STARK")`):
+
+- **Hash-only provisional assumptions (O4 open):** uses only Q3
+  provisional hash candidates: Suite 3 Poseidon2 vertical AIR (32-row
+  public execution blocks or 64-row secret absorb+permute blocks) over
+  Goldilocks `p = 2^64 - 2^32 + 1` and cubic extension
+  `E = F_p[u]/(u^3 - 7)`, paired with Suite 1 Keccak-256 (native EVM
+  `KECCAK256`) for Merkle trees and the prefix-free Fiat-Shamir channel
+  (`"S9" || ver(1) || hash(1) || be32(domain) || be32(layer) || be32(index) || be32(len) || payload`).
+  Zero elliptic curves, pairings or lattices are used.
+- **Parameters preserved:** blowup `B = 16` (rate `1/16`), `q = 56`
+  distinct queries, blinding degree `B_mask = 64` (`(X^T - 1) R_j(X)`
+  per trace column, adjacent `X^S R_m(X)` / `-R_m(X)` quotient chunk
+  randomizers and one independent random DEEP masking `E`-column),
+  arity-4 FRI folding and depth-4 Merkle caps (`16` cap nodes per layer).
+- **Zero-batch private chain `PRESENT`:** verifier constructs the claim
+  from only `T1Manifest`, `S5Policy` and `S5View` (zero public batch or
+  ledger). The 16-block (`T = 1024`) AIR constrains private opening
+  coins, commitment `C`, request binding `B = H_REQUEST(...)`,
+  authorized issuer, request ID, expiry, aborter, signer bitmap (zero
+  spare bits, `popcount >= t`), ordered evidence digest, completion
+  record `H_RECORD(...)`, private leaf position `< count` and checkpoint
+  Merkle path up to the on-chain `H_CHECKPOINT` root. Soundness relies
+  on on-chain `combine()` having verified `ISSUE` and `k >= t` `SHARE`
+  STARKs before inserting each leaf into `H_CHECKPOINT` (zero recursive
+  STARK verification inside `PRESENT`).
+- **Wire encoding:** 5-byte header (`2, 3, 1, role, logN`), 32-byte
+  initial context digest, depth-4 trace and quotient caps (`2 * 512` B),
+  OOD evaluations at `z` (`total` `E`-words) and `g*z` (`W` `E`-words),
+  `n_fri` depth-4 FRI layer caps (`n_fri * 512` B), `last_deg` final
+  polynomial coefficients plus one mandatory zero excess coefficient,
+  and `56` fixed-stride queries (`u16` index, trace leaf + siblings,
+  quotient leaf + siblings, `n_fri` arity-4 coset quadruples + siblings).
+  Canonical Goldilocks bounds (`< p`), unique in-range query indices,
+  zero excess final coefficient and exact total length are enforced
+  before acceptance (`BAD_INPUT` vs `BAD_PROOF`).
+
+| Role | `T` (`P x M`) | `W` | `Q` | `N` | `n_fri` | Bytes | C99 prove s / verify s (TinyCC) | Cancun EVM unit gas |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `ISSUE` | `128` (`2 x 64`) | `31` | `7` | `4096` | `3` | `95,837` | `12.536 / 0.3692` | `8,256,954` |
+| `SHARE` | `256` (`4 x 64`) | `35` | `5` | `8192` | `4` | `111,581` | `12.468 / 0.0489` | `9,503,652` |
+| `PRESENT` (private chain, zero batch) | `1024` (`16 x 64`) | `41` | `4` | `32768` | `5` | `142,325` | `62.520 / 0.4338` | `14,910,026` (`n=3`) / `14,946,370` (`n=16, d=2`) |
+| `PROPOSE` / `RUN` / `ACTUAL` | `256` (`8 x 32`) | `16` | `5` | `8192` | `4` | `102,157` | `16.381 / 0.1570` (`PROPOSE`); `8.019 / 0.0389` (`ACTUAL`) | `7,982,853` (`PROPOSE`) |
+
+The standalone S9-v2 EVM verifier unit harness measures `18,525` B
+runtime (`14,225` B code + `4,300` B data, `max_stack = 18`, zero
+reverts/external calls/dynamic jumps). The independent C99 verifier
+(`src/proof/s9_verify.c`) links without `src/proof/s9_prover.c` and
+matches the Cancun EVM verifier on all valid and adversarial vectors.
+
+### S9-v2 proved vs conjectured and open error budget
+
+As with S8, do not combine proved algebraic bounds with conjectured or
+open terms into a security claim. For independent uniform interactive
+challenges only:
+
+| Term | Status | S9-v2 bound or unresolved gap |
+|---|---|---|
+| Canonical parsing | Proved | Exact proof length, `< p` limbs, zero excess final coefficient, unique in-range query indices (`BAD_INPUT`), identical in C99 and Cancun EVM. |
+| Constraint batching (`alpha`) | Proved (interactive, fixed false vector) | At most `1024` constraints over `E`: root bound `<= 1024 / p^3 < 2^-181`. |
+| Polynomial OOD identity (`z`) | Proved (interactive, fixed nonzero residual) | `z` drawn outside `F_p` (`z_point = 1`). Max quotient degree `<= 7 * 2048 = 14336`: bound `<= 14336 / (p^3 - p) < 2^-178`. |
+| DEEP column batching (`rho`) | Proved (interactive, fixed false batch) | `total + W <= 97` columns in `E`: fixed false batch cancels with prob `<= 97 / p^3 < 2^-185`. `rho` is drawn uniformly in `E` (`z_point = 0`), so `rho in F_p` occurs with prob `1 / p^2 < 2^-127`. |
+| Blinding observation rank | Proved (linear rank only) | Each trace column is opened at `56` coset points plus `2` cubic OOD points (`z`, `g*z`, distinct conjugates since `3` does not divide `T`) = `62 <= 64 = B_mask` linear conditions; quotient/DEEP columns have `56 + 3 = 59 <= 64`. |
+| FRI proximity and list decoding | Conjectured / Open | Blowup `16`, `q = 56`: Johnson bound `(1/4)^56 = 2^-112` (illustrative); capacity-level `(1/16)^56 = 2^-224` is conjectured only. No formal proof of proximity gap or correlated agreement for this exact arity-4 schedule. |
+| Commitment and hash binding | Conjectured / Open | Hybrid Suite 3 Poseidon2 (AIR) + Suite 1 Keccak-256 (Merkle/FS). Generic quantum collision work for 256-bit outputs is near `2^85`, below a 128-bit quantum target. Algebraic collision/preimage bounds for Poseidon2 remain open (O4). |
+| Fiat-Shamir transcript | Conjectured / Open | No classical ROM or quantum QROM reduction for this exact Keccak-256 channel schedule or adaptive Merkle/query losses. |
+| Zero knowledge, extraction and custody | Open | No full-view simulator (including commitments, folding and repeated proofs), no adaptive or one-more knowledge extractor, no multi-use key security proof, no production entropy, secret erasure or side-channel guarantee (O5, O6). |
+| Execution AIR coverage | Open | `PROPOSE`/`RUN`/`ACTUAL` constrain bounded S5 state counters, slot phases/masks/positions, write/event masks and exact framed statement hashes, not arbitrary Wasm/EVM opcode traces (O2, O6). |
+
+Because conjectured and open terms leave only the trivial aggregate
+bound `1` in both classical and quantum models, S9-v2 makes no 128-bit
+security, zero-knowledge or live-use claim. Keep O4, O5 and O6 open.

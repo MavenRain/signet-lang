@@ -70,8 +70,8 @@ enum {
   EOP_RETURN       = 0xf3
 };
 
-#define EVM_MAX_LABELS 1024u
-#define EVM_MAX_FIXUPS 4096u
+#define EVM_MAX_LABELS 2048u
+#define EVM_MAX_FIXUPS 8192u
 
 typedef struct {
   uint32_t patch_off;

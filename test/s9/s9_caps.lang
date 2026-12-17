@@ -1,0 +1,12 @@
+-- Asymmetric cap S9-v2 T2 manifest (retained=2, leaves=1) with S9-v2 verifier ID.
+def progHash : Digest := hashBytes 20 (bytes 5 (octets 83 57 67 65 80))
+def asymSite : Site := chainSite progHash 11 19 2 1
+def verS9 : Digest := hashBytes 20 (bytes 25 (octets
+  83 73 71 78 69 84 45 83 57 45 86 50 45 75 69 67 67 65 75 45 83 84 65 82 75))
+def polHash : Digest := hashBytes 20 (bytes 3 (octets 31 41 59))
+def keyRoot : Digest := hashBytes 20 (bytes 3 (octets 26 53 58))
+def t2S9Asym : Manifest := publicManifest targetT2 asymSite polHash keyRoot 3 2 verS9 8192 8192 131072 30000000 2048
+def s9AsymLaw : Path (Prod Target (Prod Site (Prod Digest Flag)))
+  (pair (manifestTarget t2S9Asym) (pair (manifestSite t2S9Asym) (pair (manifestVerifier t2S9Asym)
+    (checksManifest targetT2 asymSite polHash keyRoot 3 2 verS9 t2S9Asym))))
+  (pair targetT2 (pair asymSite (pair verS9 flagYes))) := refl

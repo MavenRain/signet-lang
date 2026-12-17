@@ -25,6 +25,7 @@ typedef struct {
   const char *def;
   Origin origin;
   int depth;
+  int allow_inferred;
 } Parser;
 
 /* One binder group: `(x y : A)` gives two names that share one type. */
@@ -62,10 +63,12 @@ static int eat(Parser *p, TokKind kind) {
 }
 
 static int oom(Parser *p) {
+  diag_at(p->diag, cur(p)->line, cur(p)->col);
   return diag_fail(p->diag, "OOM", p->def, "%s: the arena limit is reached", p->source);
 }
 
 static int fail_at(Parser *p, const Token *tok, const char *what) {
+  diag_at(p->diag, tok->line, tok->col);
   return diag_fail(p->diag, "PARSE_EXPECT", p->def, "%s:%d:%d: expected %s, found %s",
                    p->source, tok->line, tok->col, what, tok_kind_name(tok->kind));
 }
@@ -77,6 +80,7 @@ static int expect(Parser *p, TokKind kind, const char *what) {
 static int enter(Parser *p) {
   p->depth++;
   if (p->depth <= PARSE_MAX_DEPTH) return 1;
+  diag_at(p->diag, cur(p)->line, cur(p)->col);
   return diag_fail(p->diag, "PARSE_DEPTH", p->def, "%s:%d:%d: terms nest deeper than %d levels",
                    p->source, cur(p)->line, cur(p)->col, PARSE_MAX_DEPTH);
 }
@@ -373,12 +377,10 @@ static int parse_def(Parser *p, Decl *d) {
   d->name = take_name(p, "a definition name");
   if (d->name == NULL) return 0;
   p->def = d->name;
-#ifdef SIGNET_EDITOR
-  if (d->origin == ORIGIN_PROGRAM && eat(p, TOK_DEFINE)) {
+  if (p->allow_inferred && d->origin == ORIGIN_PROGRAM && eat(p, TOK_DEFINE)) {
     d->body = parse_term(p);
     return d->body != NULL;
   }
-#endif
   if (!expect(p, TOK_COLON, "':'")) return 0;
   d->type = parse_term(p);
   if (d->type == NULL || !expect(p, TOK_DEFINE, "':='")) return 0;
@@ -452,10 +454,12 @@ static int parse_decl(Parser *p, Decl *d) {
   return fail_at(p, tok, "'def', 'axiom' or 'family'");
 }
 
-int parse_source(Arena *arena, const char *source, Origin origin, const TokenList *toks, DeclList *list, Diag *diag) {
+static int declarations(Arena *arena, const char *source, Origin origin, const TokenList *toks,
+                        DeclList *list, Diag *diag, int allow_inferred) {
   Parser p = {
     .toks = toks->items, .count = toks->count, .pos = 0, .arena = arena, .diag = diag,
     .source = source, .def = NULL, .origin = origin, .depth = 0,
+    .allow_inferred = allow_inferred,
   };
   Decl *items = list->items;
   size_t count = list->count;
@@ -463,12 +467,29 @@ int parse_source(Arena *arena, const char *source, Origin origin, const TokenLis
   while (!at(&p, TOK_EOF)) {
     items = grow(&p, items, count, &cap, sizeof *items);
     if (items == NULL || !parse_decl(&p, &items[count])) return 0;
+    if (diag->progress && origin == ORIGIN_PROGRAM) ++diag->progress->parsed;
     count++;
   }
   list->items = items;
   list->count = count;
   list->cap = cap;
   return 1;
+}
+
+int parse_source(Arena *arena, const char *source, Origin origin, const TokenList *toks, DeclList *list, Diag *diag) {
+#ifdef SIGNET_EDITOR
+  const int allow_inferred = 1;
+#else
+  const int allow_inferred = 0;
+#endif
+  return declarations(arena, source, origin, toks, list, diag, allow_inferred);
+}
+
+int parse_for_format(Arena *a, const char *source, const char *text, size_t n, DeclList *out, Diag *d) {
+  TokenList tokens;
+  *out = (DeclList){0};
+  return lex_source(a, source, text, n, &tokens, d)
+    && declarations(a, source, ORIGIN_PROGRAM, &tokens, out, d, 1);
 }
 
 #ifdef SIGNET_EDITOR

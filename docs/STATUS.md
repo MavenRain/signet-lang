@@ -1,10 +1,17 @@
 # signet-lang status
 
-S7 builds [target T2](T2.md) for local offline EVM (`Cancun`, Geth
-`evm 1.14.12-stable`) alongside [target T1](T1.md) (`NAME.mjs` with
-embedded validated Wasm 1.0 for Node and Deno, plus a separate WASI
-module for comparison), and S8 adds an experimental off-chain C
-STARK/FRI proof prototype ([PROOFS.md](PROOFS.md)). Start with the
+S10 adds [canonical text and structured checks](CHECK-JSON.md).
+`build/langc fmt FILE` prints without comments. `fmt --check` compares
+without editing. `check --json` reports checked interfaces or the
+first refusal with a position, hint and partial progress counts.
+
+S9 adds local on-chain STARK/FRI verification (`--t2 --s9`,
+`signet-t2-v2`, profile `s9-v2-hybrid-p2-keccak`) for [target T2](T2.md)
+in offline Geth `evm 1.14.12-stable` (`Cancun`), alongside the isolated
+S7 fixture profile (`--t2`, `signet-t2-v1`), [target T1](T1.md)
+(`NAME.mjs` with embedded validated Wasm 1.0 for Node and Deno, plus a
+separate WASI module for comparison) and the S8 off-chain C proof
+prototype ([PROOFS.md](PROOFS.md)). Start with the
 [compiler sample](../README.md#try-the-sample) or the
 [editor sample](EDITOR.md#try-an-edit). The
 [specification](../SPEC.md) and [decisions](PLAN.md#12-s1-questions)
@@ -12,6 +19,25 @@ also describe work for later slices.
 
 ## What works
 
+- Run `make check-s10` and `make check-s10-sanitize` for [round trips,
+  diagnostics and byte comparisons](VALIDATION.md#s10-gate).
+  The only change to existing program digest inputs is the implicit
+  [T1](T1.md) protocol fallback for files without scalar entries.
+- Emit and verify the local Cancun EVM on-chain STARK/FRI contract
+  (`--t2 --s9`, `signet-t2-v2`, `s9-v2-hybrid-p2-keccak`; `make check-s9`,
+  `make check-s9-sanitize`, `build/t1-verify --s9-issue`, `--s9-share`,
+  `--s9-present`, `--s9-actual`). Resolves S8 prerequisite gaps
+  (independent manifest and host-fact checks, fixture verifier refusal,
+  `StaleState`-before-`BadProof`, `COMBINE` issue auth, exact observed
+  `raw_reply` check and zero-batch private chain `PRESENT`). Audits
+  within EIP-170 (`23,861` B 3-of-2, `24,276` B 16-of-16 `<= 24,576` B),
+  EIP-3860 (`24,371` B `<= 49,152` B), static linear memory (`65,664` B
+  `<< 131,072` B), zero reverts/external calls/dynamic jumps/cycles, and
+  verified 16-of-16 Cancun worst-case gas (`combine` `23,793,108` tx
+  gas, `share` max `24,548,405` tx gas vs `25,343,368` bound `<= 30M`).
+  Produces byte-identical proofs and bundles across TinyCC and Clang.
+  See [PROOFS.md](PROOFS.md), [T2](T2.md#s9-v2-on-chain-starkfri-verifier)
+  and [S9 gate](VALIDATION.md#s9-gate).
 - Prove and verify experimental off-chain S8 STARK/FRI claims in C for
   `ISSUE`, `SHARE`, batch presentation and bounded protocol execution
   (`make check-s8`, `build/t1-verify --s8-issue` and `--s8-share`,
@@ -99,24 +125,22 @@ open. Never store keys, openings, coins or private signing data.
 
 The [comparison](BASE.md#candidate-comparison) measures local
 calculations. It gives no final suite, proof parameter set, secrecy
-guarantee or right to sign. Targets T1 and T2 use synthetic inputs and
-clearly marked fixture proof interfaces (`s6_fixture_pending_s8` and
-`s7_fixture_pending_s8_s9`) for the unfinished S8 and S9 STARK/FRI
-proof system. Neither target can issue a real signature or verify a
-STARK proof. The [off-chain C prototype](PROOFS.md) checks ISSUE and
-SHARE in separate `build/t1-verify` modes. Its library also checks batch
-presentation and bounded protocol steps. Existing CLI modes including
-`--t2-actual` still check reference evidence only. Full target traces,
-the aggregate quantum budget and [security arguments](SECURITY.md)
-remain open.
+guarantee or right to sign. Target T1 and `--t2` without `--s9` retain
+clearly marked isolated fixture proof interfaces
+(`s6_fixture_pending_s8` and `s7_fixture_pending_s8_s9`). Target T2
+with `--t2 --s9` (`signet-t2-v2`) verifies real S9-v2 hybrid STARK/FRI
+proofs locally in offline Cancun Geth `evm` on synthetic data, but
+remains provisional under O4 (a single-hash Suite 3 Poseidon2-only STARK
+exceeds Cancun's 30M gas cap at `~95M` gas). Full arbitrary Wasm/EVM
+opcode traces, T1 guest STARK verification, FRI soundness, QROM
+reduction, full-view ZK simulation, one-more extraction, the aggregate
+quantum budget and [security arguments](SECURITY.md) remain open.
 No live chain or deployment has approval here.
 
 ## Next step
 
-Extend S8 coverage beyond the bounded reference transition and address
-the proof size, privacy and soundness limits in [PROOFS.md](PROOFS.md).
-S9 must implement and compare the on-chain STARK/FRI verifier in a
-local EVM, replacing the S7 fixture proof tag.
-See the [protocol](PROTOCOL.md) and [slices](PLAN.md#11-slices).
-Keep the [open items](../SPEC.md#9-open-items)
-until their acceptance checks pass.
+S11 still needs an Agent Skill with graded examples, a local TinyCC
+MCP server and a reproducible token comparison. S12 covers local
+discovery and funding drafts. See the [slices](PLAN.md#11-slices) and
+[open items](../SPEC.md#9-open-items). Keep O1 to O7 open until their
+acceptance checks pass.

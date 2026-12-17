@@ -1,0 +1,5 @@
+def H : History := signerHistory 3 6
+def initH : Index 16 := ix 16 0
+def aaFwd : Hist H := scanForward H (tokens 0 0)
+def baRev : Hist H := scanRight H (tokens 1 0)
+def badHist : Path (Index 16) (hState aaFwd initH) (hState baRev initH) := refl

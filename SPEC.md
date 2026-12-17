@@ -1,6 +1,7 @@
 # signet-lang specification
 
-S8 (experimental off-chain proofs), 2026-12-15 Pacific. This specification sets acceptance conditions.
+S10 (canonical source and JSON checks), 2026-12-16 Pacific.
+This specification sets acceptance conditions.
 The [status](docs/STATUS.md) lists the features that work today.
 
 ## 1. Purpose
@@ -49,6 +50,22 @@ Check every case and binder before erasure. Reject an incomplete case,
 unbounded recursion or an application without a safe result on every
 admitted input. Keep the diagnostic at the source of the missing
 evidence. A legal input must give a typed answer on the selected host.
+
+### Canonical text and diagnostics
+
+Follow the [S10 interface](docs/CHECK-JSON.md). `langc fmt FILE` writes
+one canonical representation of the parsed program without comments.
+Reparsing must preserve its declaration tree and checked meaning.
+Reformatting gives identical bytes. Preserve editor identities in
+each profile and all build outputs across formatting. `fmt --check`
+compares without editing, exits 0 silently on equality and reports
+`FMT_DIFF` with exit 1 on a difference. Refuse malformed syntax before
+printing. Neither mode grants admission.
+
+`langc check --json FILE` reports one `signet-check-v1` object with the
+text checker's exit status and first refusal code. Give full names,
+positions, a repair hint and exact counts by phase. Report entry
+evidence only on success. Usage and file errors exit 2.
 
 ## 3. Type formers
 
@@ -110,8 +127,8 @@ each root and path type. The [finite argument](docs/ADMISSION.md#s4-fixed-observ
 applies to this local profile. S5 adds the
 [fixed protocol products](docs/ADMISSION.md#s5-protocol-products)
 for Policy, Site, Request, Share, Certificate, View, Ledger and Step.
-These local forms describe checked test relations. The proof type,
-proof inputs to shares and the final signature still need S8.
+These local forms describe checked test relations. Experimental off-chain
+and local on-chain STARK/FRI proof profiles live in [PROOFS.md](docs/PROOFS.md).
 
 | Type or derived view | Definition and purpose | Design |
 |---|---|---|
@@ -198,11 +215,11 @@ T1 must give one `NAME.mjs` containing the Wasm module for Node and
 Deno. Check arguments before conversion to i64. The executable issues
 requests, signs shares, checks and combines shares, presents and
 verifies. It also computes `H_RUN` and `H_ACTUAL` run evidence
-(experimental off-chain STARK/FRI proofs for bounded S5 transitions live
-in [PROOFS.md](docs/PROOFS.md); full target trace proofs and S9 on-chain
-verification remain open). Include a stable typed output and
-bounded host reads. S6 delivers [target T1](docs/T1.md) with an
-independent binary audit and separate `--wasi` comparison; the S1
+(experimental off-chain S8 and local on-chain S9-v2 STARK/FRI profiles
+for bounded S5 transitions live in [PROOFS.md](docs/PROOFS.md); full
+arbitrary Wasm/EVM opcode trace proofs remain open). Include a stable
+typed output and bounded host reads. S6 delivers [target T1](docs/T1.md)
+with an independent binary audit and separate `--wasi` comparison; the S1
 [packaging test](probe/RESULTS.md#executable-and-field) remains a
 separate sample adapter comparison.
 
@@ -215,10 +232,16 @@ digests. Commit completion records and maintain the checkpoint root.
 Expose issue, share, combine, abort, expire, read and verify. Check
 the current state and proof before a write. Store and emit the
 completion record once. No success log may precede a failed branch.
-S7 delivers [target T2](docs/T2.md) in local offline Geth `evm`
-(`Cancun`, `1.14.12-stable`) with an independent static bytecode audit,
-zero-revert typed refusals, Cancun worst-case gas bounds and differential
-T1/C99/`H_ACTUAL` parity using a fixture proof tag pending S8 and S9.
+S7 delivers the isolated fixture test profile (`--t2`, `signet-t2-v1`,
+`s7_fixture_pending_s8_s9`) in local offline Geth `evm` (`Cancun`,
+`1.14.12-stable`). S9 delivers the local on-chain STARK/FRI verifier
+profile (`--t2 --s9`, `signet-t2-v2`, `s9-v2-hybrid-p2-keccak`) in
+[target T2](docs/T2.md) and [PROOFS.md](docs/PROOFS.md), checking real
+`ISSUE`, `SHARE`, `PROPOSE` and zero-batch private chain `PRESENT`
+STARK/FRI proofs on chain within EIP-170, EIP-3860 and Cancun 30M gas
+caps across the full 16-member boundary, while proving `ACTUAL` off
+chain including refusals via `build/t1-verify --s9-actual`. S7 fixture
+verifier IDs are refused under `--t2 --s9` (`MANIFEST_VERIFIER`).
 
 Erase static universe, type and proof data only after checking that
 no executable value, branch, refusal, required proof or resource
@@ -285,26 +308,26 @@ found during the local checks.
 | Item | Decision and evidence | Still required |
 |---|---|---|
 | O1 | Q10, Q11. S2 checks [computation](docs/COMPUTATION.md), [F1 to F15](docs/ADMISSION.md) and [histories](docs/HISTORY.md) in a bounded fragment. S4 adds [fixed base values](docs/COMPUTATION.md#base-values). | Repeat admission and prove the observation and substitution laws for each new sort and observer. Refuse unsupported families and unbounded data. |
-| O2 | Q7, Q8. S2 checks [source safety, erasure and local lowering bounds](docs/SAFETY.md). S6 delivers [target T1](docs/T1.md) (`NAME.mjs` for Node/Deno and separate WASI) with fixed 2-page zero-trap Wasm audit and `H_RUN`/`H_ACTUAL` evidence. S7 delivers [target T2](docs/T2.md) in local Geth `evm` (`Cancun`) with static bytecode audit, zero-revert typed refusals, explicit ABI/storage/event layout, verified 16-of-16 worst-case gas bounds and differential T1/C99/`H_ACTUAL` parity using a fixture proof tag. S8 delivers an experimental off-chain C proof prototype ([PROOFS.md](docs/PROOFS.md)) separate from the guest targets. | Complete full target trace coverage and S9 on-chain verification to replace the guest fixture proof interfaces, and re-verify final T1 and T2 proof gas, size and equivalence under the real verifier. |
+| O2 | Q7, Q8. S2 checks [source safety, erasure and local lowering bounds](docs/SAFETY.md). S6 delivers [target T1](docs/T1.md) (`NAME.mjs` for Node/Deno and separate WASI) with fixed 2-page zero-trap Wasm audit and `H_RUN`/`H_ACTUAL` evidence. S7 delivers isolated [target T2](docs/T2.md) fixture controls (`--t2`, `signet-t2-v1`). S8 delivers an experimental off-chain C proof prototype ([PROOFS.md](docs/PROOFS.md)). S9 delivers the local Cancun EVM STARK/FRI verifier (`--t2 --s9`, `signet-t2-v2`, `s9-v2-hybrid-p2-keccak`) with EIP-170/EIP-3860 audit, zero-revert refusals, verified 16-of-16 worst-case Cancun gas bounds and differential C99/T1/`H_ACTUAL` parity. | Replace the T1 guest fixture verifier interface, extend execution traces beyond bounded S5 steps to full target opcode semantics, and re-verify final T1 and T2 proof gas, size and equivalence under the selected final proof suite. |
 | O3 | Q1, Q9. The [editor](docs/EDITOR.md) implements the [transaction rules](docs/DATABASE.md). Formats 1 to 4 check isolated profiles on one system. | Test power loss and transfer to a second system. Check any profile migration. Require separate tests for libSQL or Turso. |
-| O4 | Q2, Q3. S4 fixes [local encodings, constants and vectors](docs/BASE.md) and compares three hashes. Use Poseidon2 provisionally with Goldilocks. S8 measures Poseidon2 end-to-end in [PROOFS.md](docs/PROOFS.md). | Justify the field, extension and one suite with full security and measured proof costs across candidates. Recheck all bindings and vectors before final selection. No second hash is approved. |
-| O5 | Q4 to Q6. S5 checks [bounded relations](docs/RELATIONS.md), stateless use examples, the public record and the private presentation relation. Isolated one-time recovery can permit reuse. | Establish the [security obligations](docs/SECURITY.md) for repeated use, fresh randomness, registration, availability, blindness, unlinkability under stated leakage, threshold and one-more forgery bounds. |
-| O6 | Q12. Check proposals before writing. Produce separate actual-call proofs. S8 delivers an experimental off-chain STARK/FRI library and authorization CLI modes ([PROOFS.md](docs/PROOFS.md)); guest fixture tags and the S1 table verifier remain placeholders. | Complete full execution trace coverage, S9 on-chain EVM verification, terminal trust boundary, actual-call binding, full-view simulation/extraction and aggregate quantum error budget. Measure final proof sizes, work and gas. |
-| O7 | Q13, Q14. Test networks first, discovery and funding drafts only. | S10 to S14 must finish the tools, examples, token comparison, dry runs and replay. Obtain separate approval for each external action. |
+| O4 | Q2, Q3. S4 fixes [local encodings, constants and vectors](docs/BASE.md) and compares three hashes. S8 measures Poseidon2-only off-chain proofs (`17,508..20,214` permutations, exceeding 700M Cancun gas). S9 measures a single-hash Suite 3 vertical Poseidon2-only Cancun blocker (~95M gas at `q = 56`) and versions the provisional hybrid hash-only profile `s9-v2-hybrid-p2-keccak` (Suite 3 Poseidon2 vertical AIR + Suite 1 Keccak-256 Merkle/Channel; no elliptic curves, pairings or lattices). | Resolve the single-hash vs hybrid suite choice with full classical and quantum security analysis and measured proof costs across candidates. Recheck all bindings and vectors before final selection. No final suite is approved. |
+| O5 | Q4 to Q6. S5 checks [bounded relations](docs/RELATIONS.md), stateless use examples, the public record and the private presentation relation. S9 adds zero-batch private chain `PRESENT` proofs in `s9-v2-hybrid-p2-keccak` against on-chain `H_CHECKPOINT`. Isolated one-time recovery can permit reuse. | Establish the [security obligations](docs/SECURITY.md) for repeated use, fresh randomness, registration, availability, blindness, unlinkability under stated leakage, threshold and one-more forgery bounds. |
+| O6 | Q12. Check proposals before writing and produce separate actual-call proofs. S8 delivers an experimental off-chain C STARK/FRI prototype. S9 resolves S8 prerequisite gaps (independent manifest/host-fact checks, fixture refusal, `StaleState`-before-`BadProof`, `COMBINE` issue auth) and delivers local Cancun EVM STARK/FRI verification (`--t2 --s9`) for `ISSUE`, `SHARE`, `PROPOSE` and zero-batch private chain `PRESENT`, plus off-chain `ACTUAL` proofs including refusals (`build/t1-verify --s9-actual`). S6/S7 fixture tags remain isolated test controls. | Complete full target opcode trace coverage, FRI proximity/list-decoding proof, QROM transcript reduction, full-view ZK simulator, adaptive/one-more knowledge extractor and aggregate classical and quantum error budget. |
+| O7 | Q13, Q14. Test networks first, discovery and funding drafts only. S10 provides [local formatting and diagnostics](docs/CHECK-JSON.md). | S11 to S14 must finish the Skill, MCP server, token comparison, drafts, dry runs and replay. Obtain separate approval for each external action. |
 
 ## 10. Milestones
 
 | Requirement | Scope and decision | Evidence and limit | Slices |
 |---|---|---|---|
-| R1 | No run-time error, Q7 | [Local evidence](docs/SAFETY.md), [T1 binary audit](docs/T1.md), [T2 bytecode audit](docs/T2.md) and [seed traps](probe/CAPABILITY.md#4-naturals). Real STARK verifier bounds remain in S9. | S2, S6, S7, S9 |
-| R2 | TinyCC, D18 | [Gate](docs/VALIDATION.md) checks S2 to S8 and the kit. Future slices need the same host checks. | S0 to S14 |
+| R1 | No run-time error, Q7 | [Local evidence](docs/SAFETY.md), [T1 binary audit](docs/T1.md), [T2 bytecode audit](docs/T2.md) (including S9-v2 EIP-170/EIP-3860 and 16-of-16 Cancun gas bounds) and [seed traps](probe/CAPABILITY.md#4-naturals). | S2, S6, S7, S9 |
+| R2 | TinyCC, D18 | [Gate](docs/VALIDATION.md) checks S2 to S10 and the kit. Future slices need the same host checks. | S0 to S14 |
 | R3 | Cubical kernel, Q10 and Q11 | [Kernel rules](docs/KERNEL.md) and [admission limits](docs/ADMISSION.md#limits-of-the-judgment). Apply O1 at each extension. | S2 |
-| R4 | Minimum hash-based base, Q2 and Q3 | [Local profile](docs/BASE.md) and [tests](docs/VALIDATION.md#s4-gate). O4 remains. | S4, S8 |
-| R5 | Blind threshold signatures, Q4 to Q6 | [Protocol laws](docs/VALIDATION.md#s5-gate) and [S1 model](probe/RESULTS.md#signature-state-machine). O5 remains. | S5, S8 |
-| R6 | Wasm and EVM, Q8 and Q13 | [Target T1](docs/T1.md), [Target T2](docs/T2.md), [S7 gate](docs/VALIDATION.md#s7-gate) and [S1 EVM checks](probe/RESULTS.md). Real verifier (S9) and deployment dry runs (O7) remain. | S6, S7, S9, S13 |
-| R7 | Execution and signature proofs, Q12 | [Statements](docs/PROTOCOL.md#statements-and-verification) and `H_RUN`/`H_ACTUAL` run evidence. STARK/FRI O6 remains. | S8, S9 |
+| R4 | Minimum hash-based base, Q2 and Q3 | [Local profile](docs/BASE.md), [S4 gate](docs/VALIDATION.md#s4-gate) and [S9-v2 feasibility](docs/PROOFS.md#cancun-feasibility-and-single-hash-blocker). O4 remains. | S4, S8, S9 |
+| R5 | Blind threshold signatures, Q4 to Q6 | [Protocol laws](docs/VALIDATION.md#s5-gate), [S9-v2 private chain PRESENT](docs/PROOFS.md#s9-v2-on-chain-hybrid-profile) and [S1 model](probe/RESULTS.md#signature-state-machine). O5 remains. | S5, S8, S9 |
+| R6 | Wasm and EVM, Q8 and Q13 | [Target T1](docs/T1.md), [Target T2](docs/T2.md) (S7 fixture and S9-v2 real verifier), [S9 gate](docs/VALIDATION.md#s9-gate) and [S1 EVM checks](probe/RESULTS.md). T1 proof integration and deployment dry runs (O7) remain. | S6, S7, S9, S13 |
+| R7 | Execution and signature proofs, Q12 | [Statements](docs/PROTOCOL.md#statements-and-verification), `H_RUN`/`H_ACTUAL` run evidence, [S8/S9-v2 STARK/FRI](docs/PROOFS.md) and `t1-verify --s9-*`. Full target traces and O6 remain. | S8, S9 |
 | R8 | Checked database, Q1 and Q9 | [Editor tests](docs/VALIDATION.md#s6-gate) across formats 1 to 4 (unchanged in S7) and [S1 comparison](probe/RESULTS.md#database). O3 remains. | S3 to S6 |
-| R9 | Agent tools and local drafts, Q14 | [Use table](README.md#when-to-use-signet-lang) and [plan](docs/PLAN.md#9-r9-tools-for-agents). O7 remains. | S10 to S14 |
+| R9 | Agent tools and local drafts, Q14 | [Use table](README.md#when-to-use-signet-lang), [S10 gate](docs/VALIDATION.md#s10-gate) and [plan](docs/PLAN.md#9-r9-tools-for-agents). O7 remains. | S10 to S14 |
 
 S0 established the arithmetic sample. S1 records the decisions,
 specification and local evidence. S2 implements the bounded kernel

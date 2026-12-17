@@ -1,0 +1,4 @@
+s9-bad-verifier-eq.lang PATH_ENDPOINT
+s9-input-over.lang MANIFEST_BOUND
+s9-step-zero.lang MANIFEST_BOUND
+s9-history-wrong.lang PATH_ENDPOINT

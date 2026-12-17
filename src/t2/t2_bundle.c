@@ -44,11 +44,15 @@ int t2_write_bundle_json(const T2Artifact *art, FILE *out, FILE *err) {
   t2_completed_topic0(topic0);
 
   fputs("{\n", out);
-  fputs("  \"schema\": \"signet-t2-v1\",\n", out);
+  fprintf(out, "  \"schema\": \"%s\",\n", art->is_s9 ? "signet-t2-v2" : "signet-t2-v1");
   fputs("  \"target\": \"targetT2\",\n", out);
   fprintf(out, "  \"fork\": \"%s\",\n", T2_FORK_NAME);
   fprintf(out, "  \"evm_pin\": \"%s\",\n", T2_EVM_PIN);
-  fputs("  \"verifier_mode\": \"s7_fixture_pending_s8_s9\",\n", out);
+  fprintf(out, "  \"verifier_mode\": \"%s\",\n",
+          art->is_s9 ? "s9_v2_stark_fri_hybrid" : "s7_fixture_pending_s8_s9");
+  if (art->is_s9) {
+    fputs("  \"s9_profile\": \"" T2_S9_PROFILE_NAME "\",\n", out);
+  }
   fputs("  \"actor_address_prefix\": \"0x516e0000000000000000000000000000\",\n", out);
   fputs("  \"code_identity\": \"", out);
   write_hex(out, art->code_identity.b, 32);
@@ -145,6 +149,10 @@ int t2_write_bundle_json(const T2Artifact *art, FILE *out, FILE *err) {
   fputs("    \"zero_value_host_precondition\": true,\n", out);
   fprintf(out, "    \"min_input_cap\": %u,\n", art->bounds.min_input_cap);
   fprintf(out, "    \"min_output_cap\": %u,\n", art->bounds.min_output_cap);
+  if (art->is_s9) {
+    fprintf(out, "    \"calldata_cap\": %u,\n", art->bounds.calldata_cap);
+    fprintf(out, "    \"keccak_cap\": %u,\n", art->bounds.keccak_cap);
+  }
   fprintf(out, "    \"peak_memory\": %u,\n", art->bounds.peak_memory);
   fprintf(out, "    \"worst_perms\": %u,\n", art->bounds.worst_perms);
   fprintf(out, "    \"creation_gas\": %u,\n", art->bounds.creation_gas);
@@ -256,10 +264,10 @@ int t2_write_bundle_json(const T2Artifact *art, FILE *out, FILE *err) {
   return 1;
 }
 
-int target_build_t2(const void *m, const IrProgram *prog,
-                    const char *manifest_name,
-                    const char *policy_path, const char *policy_def,
-                    int runtime_only, const char *out_path, FILE *err) {
+int target_build_t2_ex(const void *m, const IrProgram *prog,
+                       const char *manifest_name,
+                       const char *policy_path, const char *policy_def,
+                       int runtime_only, int is_s9, const char *out_path, FILE *err) {
   T1Manifest manif;
   S5Policy pol;
   T2Bounds bounds;
@@ -273,11 +281,11 @@ int target_build_t2(const void *m, const IrProgram *prog,
   }
   /* Prepare and audit completely BEFORE opening or touching out_path! */
   {
-    int prep = t2_prepare_manifest((const Machine *)m, prog, manifest_name,
-                                   policy_path, policy_def, &manif, &pol, &bounds, err);
+    int prep = t2_prepare_manifest_ex((const Machine *)m, prog, manifest_name,
+                                      policy_path, policy_def, is_s9, &manif, &pol, &bounds, err);
     if (prep != 1) return prep < 0 ? 2 : 1;
   }
-  if (!t2_compile_contract(&manif, &pol, &bounds, &art, err)) {
+  if (!t2_compile_contract_ex(&manif, &pol, &bounds, is_s9, &art, err)) {
     return 1;
   }
 
@@ -301,4 +309,12 @@ int target_build_t2(const void *m, const IrProgram *prog,
     return 2;
   }
   return 0;
+}
+
+int target_build_t2(const void *m, const IrProgram *prog,
+                    const char *manifest_name,
+                    const char *policy_path, const char *policy_def,
+                    int runtime_only, const char *out_path, FILE *err) {
+  return target_build_t2_ex(m, prog, manifest_name, policy_path, policy_def,
+                            runtime_only, 0, out_path, err);
 }

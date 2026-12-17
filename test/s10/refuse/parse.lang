@@ -1,0 +1,2 @@
+def good : Nat := 1
+def incomplete : (x : Nat) -> Nat := fun x =>

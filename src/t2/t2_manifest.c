@@ -1,5 +1,6 @@
 #include "t2/t2.h"
 #include "t1/proto_wire.h"
+#include "proof/s9.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -18,11 +19,12 @@ static int read_policy_file(const char *path, S5Policy *out) {
   return (t1_read_policy((Slice){buf, n}, out) && s5_policy_valid(out)) ? 1 : 0;
 }
 
-int t2_prepare_manifest(const Machine *m, const IrProgram *prog,
-                        const char *manifest_name,
-                        const char *policy_path, const char *policy_def,
-                        T1Manifest *manif_out, S5Policy *pol_out,
-                        T2Bounds *bounds_out, FILE *err) {
+int t2_prepare_manifest_ex(const Machine *m, const IrProgram *prog,
+                           const char *manifest_name,
+                           const char *policy_path, const char *policy_def,
+                           int is_s9,
+                           T1Manifest *manif_out, S5Policy *pol_out,
+                           T2Bounds *bounds_out, FILE *err) {
   T1Manifest explicit_m;
   T2Bounds b;
   S5Policy pol;
@@ -55,8 +57,15 @@ int t2_prepare_manifest(const Machine *m, const IrProgram *prog,
     if (err) fputs("langc: MANIFEST_TARGET: -: T2 build requires chainSite (mode 1)\n", err);
     return 0;
   }
+  if (is_s9) {
+    S4Digest s9_ver;
+    if (!s9_v2_verifier_id(&s9_ver) || !same_digest(explicit_m.verifier, s9_ver)) {
+      if (err) fputs("langc: MANIFEST_VERIFIER: -: T2 --s9 requires the pinned S9-v2 STARK verifier digest (fixture verifier refused)\n", err);
+      return 0;
+    }
+  }
 
-  t2_compute_bounds(&explicit_m, &b);
+  t2_compute_bounds_ex(&explicit_m, &b, is_s9);
   if (explicit_m.input_cap < b.min_input_cap || explicit_m.output_cap < b.min_output_cap
       || explicit_m.memory_cap < b.peak_memory || explicit_m.perm_cap < b.worst_perms
       || explicit_m.step_cap < b.worst_exec_gas || explicit_m.step_cap > T2_BLOCK_GAS_CAP
@@ -114,27 +123,48 @@ int t2_prepare_manifest(const Machine *m, const IrProgram *prog,
   return 1;
 }
 
-int target_manifest_t2(const void *m, const IrProgram *prog,
-                       const char *manifest_name,
-                       const char *policy_path, const char *policy_def,
-                       FILE *out, FILE *err) {
+int t2_prepare_manifest(const Machine *m, const IrProgram *prog,
+                        const char *manifest_name,
+                        const char *policy_path, const char *policy_def,
+                        T1Manifest *manif_out, S5Policy *pol_out,
+                        T2Bounds *bounds_out, FILE *err) {
+  return t2_prepare_manifest_ex(m, prog, manifest_name, policy_path, policy_def, 0,
+                                manif_out, pol_out, bounds_out, err);
+}
+
+int target_manifest_t2_ex(const void *m, const IrProgram *prog,
+                          const char *manifest_name,
+                          const char *policy_path, const char *policy_def,
+                          int is_s9, FILE *out, FILE *err) {
   T1Manifest manif;
   T2Bounds bounds;
   S5Policy pol;
   int need_pol = (policy_path != NULL || policy_def != NULL);
-  int prep = t2_prepare_manifest((const Machine *)m, prog, manifest_name,
-                                 policy_path, policy_def, &manif,
-                                 need_pol ? &pol : NULL, &bounds, err);
+  int prep = t2_prepare_manifest_ex((const Machine *)m, prog, manifest_name,
+                                    policy_path, policy_def, is_s9, &manif,
+                                    need_pol ? &pol : NULL, &bounds, err);
   if (prep != 1) return prep < 0 ? 2 : 1;
-  return t2_write_manifest_json(&manif, &bounds, prog->func_count, out, err);
+  return t2_write_manifest_json_ex(&manif, &bounds, prog->func_count, is_s9, out, err);
+}
+
+int target_manifest_t2(const void *m, const IrProgram *prog,
+                       const char *manifest_name,
+                       const char *policy_path, const char *policy_def,
+                       FILE *out, FILE *err) {
+  return target_manifest_t2_ex(m, prog, manifest_name, policy_path, policy_def, 0, out, err);
+}
+
+int target_abi_t2_ex(const void *m, const IrProgram *prog,
+                     const char *manifest_name, int is_s9, FILE *out, FILE *err) {
+  T1Manifest manif;
+  T2Bounds bounds;
+  int prep = t2_prepare_manifest_ex((const Machine *)m, prog, manifest_name,
+                                    NULL, NULL, is_s9, &manif, NULL, &bounds, err);
+  if (prep != 1) return prep < 0 ? 2 : 1;
+  return t2_write_abi_lines(out, err);
 }
 
 int target_abi_t2(const void *m, const IrProgram *prog,
                   const char *manifest_name, FILE *out, FILE *err) {
-  T1Manifest manif;
-  T2Bounds bounds;
-  int prep = t2_prepare_manifest((const Machine *)m, prog, manifest_name,
-                                 NULL, NULL, &manif, NULL, &bounds, err);
-  if (prep != 1) return prep < 0 ? 2 : 1;
-  return t2_write_abi_lines(out, err);
+  return target_abi_t2_ex(m, prog, manifest_name, 0, out, err);
 }

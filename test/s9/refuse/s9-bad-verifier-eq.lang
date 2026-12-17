@@ -1,0 +1,4 @@
+def verS9 : Digest := hashBytes 20 (bytes 25 (octets
+  83 73 71 78 69 84 45 83 57 45 86 50 45 75 69 67 67 65 75 45 83 84 65 82 75))
+def verFixture : Digest := hashBytes 20 (bytes 6 (octets 83 55 70 73 88 49))
+def badEq : Path Digest verS9 verFixture := refl

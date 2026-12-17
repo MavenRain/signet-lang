@@ -5,11 +5,49 @@ security verdict. The [local relations](RELATIONS.md) use fixed
 public examples. Do not sign, issue a real credential or use the
 trial suite for a real artifact.
 
-The [off-chain proof experiment](PROOFS.md) checks a bounded public
-batch and a local replay. Its conditional field bounds leave the
-aggregate game budgets open. Never accept an untrusted claim structure
-as an authenticated view. Obtain issuer, manifest, policy, checkpoint
-and host facts independently and verify every batch member.
+The [off-chain proof experiment and local S9-v2 EVM verifier](PROOFS.md)
+check authorization, zero-batch private chain presentation and bounded
+S5 protocol transitions. Their conditional interactive field bounds
+leave the aggregate classical and quantum game budgets open. Never
+accept an untrusted claim structure as an authenticated view. Obtain
+issuer, manifest, policy, checkpoint and host facts independently,
+refuse S6/S7 fixture verifier digests for real state changes and verify
+every authorization proof.
+
+In the provisional S9-v2 hybrid profile (`s9-v2-hybrid-p2-keccak`), the
+on-chain `verify` entry takes only the public `S5View`, expected
+message, audience, fresh challenge and `PRESENT` STARK proof with zero
+public batch or ledger bytes. Private witness fields (opening coins,
+commitment C, request binding B, issuer, request ID, expiry, aborter,
+bitmap, ordered evidence digest, record digest, checkpoint leaf position
+and Merkle siblings) stay off chain and are constrained inside the AIR
+against the on-chain `H_CHECKPOINT` root. This design trusts chain
+finality and sound on-chain `combine()` verification of `ISSUE` and
+`k >= t` `SHARE` STARKs before inserting each record into `H_CHECKPOINT`,
+rather than recursively verifying `SHARE` STARKs inside `PRESENT`.
+Offline presentations have no chain checkpoint and keep a separate
+explicit batch boundary (`H_OFFLINE_PRESENT`). A singleton checkpoint
+batch (`count == 1`), rare policy, distinctive timing or reused network
+transport still identifies the session; batching policy and minimum
+anonymity set remain open.
+
+S9-v2 uses two Q3 hash candidates together (Suite 3 Poseidon2 vertical
+AIR and Suite 1 Keccak-256 Merkle/Fiat-Shamir channel) because a
+single-hash Suite 3 Poseidon2-only STARK exceeds Cancun's 30M gas cap
+(~95M gas at `q = 56`; see [PROOFS.md](PROOFS.md#cancun-feasibility-and-single-hash-blocker)).
+No elliptic curve, pairing or lattice assumption is used, and O4 remains
+open. Generic quantum collision work for 256-bit outputs (~2^85) falls
+short of a 128-bit quantum target. `PROPOSE` and `ACTUAL` AIR constraints
+cover bounded S5 transition counters, slot phases/masks/positions,
+write/event masks and framed statement hashes, not arbitrary EVM or Wasm
+opcode traces. Because zero-revert EVM bytecode returns typed refusals
+via `RETURN` (EVM status 1), callers and wallets must enforce
+`tx.value == 0` (`zero_value_host_precondition: true`). FRI proximity
+and list-decoding soundness, classical and quantum random-oracle
+transcript reductions, full-view ZK simulation, adaptive/one-more
+knowledge extraction, multi-use key security, entropy, secure erasure
+and side-channel resistance all remain unresolved open risks (O4, O5,
+O6). Do not claim 128-bit security, zero knowledge or live readiness.
 
 ## Boundary of the argument
 

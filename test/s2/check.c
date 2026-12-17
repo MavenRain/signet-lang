@@ -75,6 +75,7 @@ static int group(const char *list, const char *dir, int refusal) {
   if (ferror(f)) failures++;
   if (fclose(f)) failures++;
   printf("%s %s: %d files, %d failures\n",
+         !strncmp(dir, "test/s9", 7) ? "S9" :
          !strncmp(dir, "test/s7", 7) ? "S7" :
          !strncmp(dir, "test/s6", 7) ? "S6" :
          !strncmp(dir, "test/s5", 7) ? "S5" :
@@ -85,6 +86,12 @@ static int group(const char *list, const char *dir, int refusal) {
 
 int main(int argc, char **argv) {
   int ok;
+  if (argc == 2 && !strcmp(argv[1], "s9")) {
+    ok = group("test/s9/accept.txt", "test/s9", 0);
+    if (!group("test/s9/refuse/expect.txt", "test/s9/refuse", 1)) ok = 0;
+    printf("S9 memory: %u checked arena refusals\n", shortages);
+    return !ok;
+  }
   if (argc == 2 && !strcmp(argv[1], "s7")) {
     ok = group("test/s7/accept.txt", "test/s7", 0);
     if (!group("test/s7/refuse/expect.txt", "test/s7/refuse", 1)) ok = 0;

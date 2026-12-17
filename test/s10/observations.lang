@@ -1,0 +1,27 @@
+-- Syntactically different spellings exercise grouping, scope and precedence.
+def sample : PathP (fun (i : I) => Index 3) (ix 3 1) (ix 3 1) :=
+  path (fun j => ix 3 01)
+
+def corners : (i : I) -> (j : I) -> Path (Prod (Index 3) (Index 3))
+  (pair (at sample (meet i (rev j))) (at sample (join (rev i) j)))
+  (pair (ix 3 1) (ix 3 1)) := fun (a : I) => fun (b : I) => refl
+
+def coordinates : (i j : I) -> DimEq (rev (join i (rev j))) (meet (rev i) j) :=
+  fun (x y : I) => refl
+
+def moves : History := signerHistory 3 6
+def Trace : Type 0 := Hist moves
+
+def leftWindow : Prod Trace Trace := pair (hLetter moves 2) (hLetter moves 0)
+def rightWindow : Prod Trace Trace := pair (hLetter moves 0) (hLetter moves 1)
+def combined : Prod Trace Trace := twistProduct leftWindow rightWindow
+
+def readings : Path (Prod (Prod Trace Trace) (Prod Trace Trace))
+  (pair combined (swapSides combined))
+  (pair (pair (scanForward moves (tokens 2 0)) (scanRight moves (tokens 1 0)))
+        (twistProduct (swapSides rightWindow) (swapSides leftWindow))) := refl
+
+def twoSides : (x : Trace) -> Path (Prod Trace Trace)
+  (pair (actOn combined x) (actOn leftWindow (actOn rightWindow x)))
+  (pair (hAction (first combined) (second combined) x) (actOn combined x)) :=
+  fun (y : Trace) => refl

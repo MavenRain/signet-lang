@@ -1,0 +1,5 @@
+def chosen : Index 2 := ix 2 1
+def agrees : Path (Index 2) chosen (ix 2 1) := refl
+def swapped : Path (Prod (Index 2) (Index 2))
+  (pair chosen (ix 2 0)) (pair (ix 2 0) chosen) := refl
+def later : Nat := 1

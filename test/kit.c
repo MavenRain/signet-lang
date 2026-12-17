@@ -54,11 +54,25 @@ int target_manifest_t2(const void *m, const IrProgram *prog,
   return 1;
 }
 
+int target_manifest_t2_ex(const void *m, const IrProgram *prog,
+                          const char *manifest_name,
+                          const char *policy_path, const char *policy_def,
+                          int is_s9, FILE *out, FILE *err) {
+  (void)is_s9;
+  return target_manifest_t2(m, prog, manifest_name, policy_path, policy_def, out, err);
+}
+
 int target_abi_t2(const void *m, const IrProgram *prog,
                   const char *manifest_name, FILE *out, FILE *err) {
   (void)m; (void)prog; (void)manifest_name; (void)out;
   fputs("langc: SAFETY_CODE: -: no T2 abi in kit tests\n", err);
   return 1;
+}
+
+int target_abi_t2_ex(const void *m, const IrProgram *prog,
+                     const char *manifest_name, int is_s9, FILE *out, FILE *err) {
+  (void)is_s9;
+  return target_abi_t2(m, prog, manifest_name, out, err);
 }
 
 int target_build_t2(const void *m, const IrProgram *prog,
@@ -69,4 +83,13 @@ int target_build_t2(const void *m, const IrProgram *prog,
   (void)runtime_only; (void)out_path;
   fputs("langc: SAFETY_CODE: -: no T2 build in kit tests\n", err);
   return 1;
+}
+
+int target_build_t2_ex(const void *m, const IrProgram *prog,
+                       const char *manifest_name,
+                       const char *policy_path, const char *policy_def,
+                       int runtime_only, int is_s9, const char *out_path, FILE *err) {
+  (void)is_s9;
+  return target_build_t2(m, prog, manifest_name, policy_path, policy_def,
+                         runtime_only, out_path, err);
 }

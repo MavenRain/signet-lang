@@ -321,8 +321,8 @@ and after each failure.
 
 | Work | Acceptance check |
 |---|---|
-| Canonical text | Give each operation one form. `langc fmt` must preserve the checked tree and give the same text on a second run. |
-| Diagnostics | `langc check --json` reports a stable code, location, fix hint and counts for parsed, typed and discharged laws. Test partial progress on a refusal. |
+| Canonical text | `langc fmt` prints one [canonical form](CHECK-JSON.md#formatter) per operation. Check idempotence, silent `--check`, preservation of checked trees, evaluator results, editor identity and target bytes. |
+| Diagnostics | `langc check --json` reports [versioned counts](CHECK-JSON.md#json-line-format), entries, a code, location and fix hint. Check partial progress, text parity, escaping and output bytes across compilers. |
 | Guides | Maintain [AGENTS.md](../AGENTS.md) and the [use table](../README.md#when-to-use-signet-lang). Add an Agent Skill in `SKILL.md` with name and description in frontmatter and three to five graded examples. |
 | Local tools | Build `langc mcp` with TinyCC. Start with a local check or proof verification tool. Compare its result with the command line. |
 | Cost | Compare equal tasks, inputs and expected outputs in signet-lang, Python and Rust. Record tokenizer, versions, commands, token counts and retries. |
@@ -369,8 +369,8 @@ until the user requests a commit. Sign off each approved commit.
 | S6 | T1 executable | [Target T1](T1.md), [manifest laws](../test/s6/accept.txt), [refusals](../test/s6/refuse/expect.txt), Node/Deno/WASI/evaluator differential replay, `t1-verify` and [S6 gate](VALIDATION.md#s6-gate). O2 (T2) and O6 remain open. |
 | S7 | T2 contract in a local EVM | [Target T2](T2.md), [S7 laws](../test/s7/accept.txt), [refusals](../test/s7/refuse/expect.txt), static bytecode audit, local Geth `evm` Cancun execution, T1/C99/`H_ACTUAL` parity, 16-of-16 gas bounds and [S7 gate](VALIDATION.md#s7-gate). O4, O5 and O6 remain open. |
 | S8 | Execution and signature proofs | [Bounded off-chain prototype](PROOFS.md), masks, FRI and negative cases. Complete the target traces and security analysis before release. |
-| S9 | On-chain verifier in a local EVM | Compare with the C99 verifier. Check state binding, size and gas. |
-| S10 | Formatter and JSON checks | Round trips, fix hints and progress counts. |
+| S9 | On-chain verifier in a local EVM | [Target T2 S9-v2](T2.md#s9-v2-on-chain-starkfri-verifier), [S9-v2 profile and single-hash blocker](PROOFS.md#cancun-feasibility-and-single-hash-blocker), [S9 laws](../test/s9/accept.txt), [refusals](../test/s9/refuse/expect.txt), 16-of-16 Cancun EVM differential parity and [S9 gate](VALIDATION.md#s9-gate). O4, O5 and O6 remain open. |
+| S10 | Formatter and JSON checks | [Round trips and differential gate](VALIDATION.md#s10-gate), [laws](../test/s10/observations.lang) and [partial progress cases](../test/s10/refuse/expect.txt). |
 | S11 | Skill, MCP server and token comparison | Reproduce the examples, tool results and measurements. |
 | S12 | Discovery and funding drafts | Validate offline with example requests and replies. |
 | S13 | Deploy tools, test networks first | Dry runs, failure fixtures and a receipt for each separately approved deployment. |

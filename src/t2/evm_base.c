@@ -1,4 +1,5 @@
 #include "t2/evm_base.h"
+#include "t2/evm_stark.h"
 #include "base/field.h"
 #include "base/rounds.h"
 
@@ -52,8 +53,17 @@ int t2_pack_ro_data(const T1Manifest *manif, const S5Policy *pol,
   return 1;
 }
 
+/* Inline x^7 mod P: consumes [..., x, P] -> [..., x7]. */
+static void emit_pow7_inline(EvmAsm *a) {
+  evm_dup(a, 1); evm_dup(a, 3); evm_dup(a, 1); evm_op(a, EOP_MULMOD); /* [..., x, P, x2] */
+  evm_dup(a, 2); evm_dup(a, 2); evm_dup(a, 1); evm_op(a, EOP_MULMOD); /* [..., x, P, x2, x4] */
+  evm_dup(a, 3); evm_swap(a, 2); evm_op(a, EOP_MULMOD);               /* [..., x, P, x6] */
+  evm_swap(a, 1); evm_swap(a, 2); evm_op(a, EOP_MULMOD);              /* [..., x7] */
+}
+
 /* [ret, x] -> [x^7 mod GOLD_P] */
-static void emit_pow7(EvmAsm *a, uint32_t fn_lbl) {
+static void emit_pow7(EvmAsm *a, uint32_t fn_lbl, int is_s9) {
+  if (is_s9) return;
   evm_bind(a, fn_lbl);
   /* x2 = mulmod(x, x, p) */
   evm_push_u64(a, GOLD_P);
@@ -78,9 +88,77 @@ static void emit_pow7(EvmAsm *a, uint32_t fn_lbl) {
 }
 
 /* [ret] -> [] : Poseidon2 external matrix on EM_SPONGE[0..11] */
-static void emit_ext_mat(EvmAsm *a, uint32_t fn_lbl) {
+static void emit_ext_mat(EvmAsm *a, uint32_t fn_lbl, int is_s9) {
   unsigned g, j, c;
   evm_bind(a, fn_lbl);
+  if (is_s9) {
+    uint32_t g_lp = evm_new_label(a), g_dn = evm_new_label(a);
+    uint32_t c_lp = evm_new_label(a), c_dn = evm_new_label(a);
+    evm_push_u32(a, 0); /* [ret, g] */
+    evm_bind(a, g_lp);
+    evm_push_u32(a, 384u); evm_dup(a, 2); evm_op(a, EOP_LT);
+    evm_op(a, EOP_ISZERO); evm_jumpi(a, g_dn);
+    /* Load m0..m3 once onto stack and compute t = m0 + m1 + m2 + m3. */
+    evm_dup(a, 1); evm_op(a, EOP_MLOAD);
+    evm_dup(a, 2); evm_push_u32(a, 32u); evm_op(a, EOP_ADD); evm_op(a, EOP_MLOAD);
+    evm_dup(a, 3); evm_push_u32(a, 64u); evm_op(a, EOP_ADD); evm_op(a, EOP_MLOAD);
+    evm_dup(a, 4); evm_push_u32(a, 96u); evm_op(a, EOP_ADD); evm_op(a, EOP_MLOAD);
+    evm_dup(a, 4); evm_dup(a, 4); evm_op(a, EOP_ADD);
+    evm_dup(a, 3); evm_op(a, EOP_ADD);
+    evm_dup(a, 2); evm_op(a, EOP_ADD); /* [ret, g, m0, m1, m2, m3, t] */
+    /* j = 0: EM_EXT + g + 0 = t + m0 + 2*m1 */
+    evm_dup(a, 1); evm_dup(a, 6); evm_op(a, EOP_ADD);
+    evm_dup(a, 5); evm_dup(a, 1); evm_op(a, EOP_ADD); evm_op(a, EOP_ADD);
+    evm_dup(a, 7); evm_push_u32(a, EM_EXT); evm_op(a, EOP_ADD); evm_op(a, EOP_MSTORE);
+    /* j = 1: EM_EXT + g + 32 = t + m1 + 2*m2 */
+    evm_dup(a, 1); evm_dup(a, 5); evm_op(a, EOP_ADD);
+    evm_dup(a, 4); evm_dup(a, 1); evm_op(a, EOP_ADD); evm_op(a, EOP_ADD);
+    evm_dup(a, 7); evm_push_u32(a, EM_EXT + 32u); evm_op(a, EOP_ADD); evm_op(a, EOP_MSTORE);
+    /* j = 2: EM_EXT + g + 64 = t + m2 + 2*m3 */
+    evm_dup(a, 1); evm_dup(a, 4); evm_op(a, EOP_ADD);
+    evm_dup(a, 3); evm_dup(a, 1); evm_op(a, EOP_ADD); evm_op(a, EOP_ADD);
+    evm_dup(a, 7); evm_push_u32(a, EM_EXT + 64u); evm_op(a, EOP_ADD); evm_op(a, EOP_MSTORE);
+    /* j = 3: EM_EXT + g + 96 = t + m3 + 2*m0 (consuming t, m3, m2, m1, m0) */
+    evm_op(a, EOP_ADD); /* [ret, g, m0, m1, m2, t+m3] */
+    evm_swap(a, 3);     /* [ret, g, t+m3, m1, m2, m0] */
+    evm_dup(a, 1); evm_op(a, EOP_ADD);
+    evm_swap(a, 2); evm_op(a, EOP_POP);
+    evm_op(a, EOP_POP);
+    evm_op(a, EOP_ADD); /* [ret, g, t+m3+2*m0] */
+    evm_dup(a, 2); evm_push_u32(a, EM_EXT + 96u); evm_op(a, EOP_ADD); evm_op(a, EOP_MSTORE);
+    evm_push_u32(a, 128u); evm_op(a, EOP_ADD);
+    evm_jump(a, g_lp);
+    evm_bind(a, g_dn);
+    evm_op(a, EOP_POP);
+    evm_mload_at(a, EM_S9_RO_GOLD_P);
+    evm_push_u32(a, 0); /* [ret, P, c] */
+    evm_bind(a, c_lp);
+    evm_push_u32(a, 128u); evm_dup(a, 2); evm_op(a, EOP_LT);
+    evm_op(a, EOP_ISZERO); evm_jumpi(a, c_dn);
+    evm_dup(a, 1); evm_push_u32(a, EM_EXT); evm_op(a, EOP_ADD); /* [ret, P, c, p] */
+    evm_dup(a, 1); evm_op(a, EOP_MLOAD);
+    evm_dup(a, 2); evm_push_u32(a, 128u); evm_op(a, EOP_ADD); evm_op(a, EOP_MLOAD); evm_op(a, EOP_ADD);
+    evm_dup(a, 2); evm_push_u32(a, 256u); evm_op(a, EOP_ADD); evm_op(a, EOP_MLOAD); evm_op(a, EOP_ADD);
+    /* [ret, P, c, p, col] */
+    for (g = 0; g < 384u; g += 128u) {
+      evm_dup(a, 4); /* P */
+      evm_dup(a, 2); /* col */
+      evm_dup(a, 4); /* p */
+      if (g) { evm_push_u32(a, g); evm_op(a, EOP_ADD); }
+      evm_op(a, EOP_MLOAD);
+      evm_op(a, EOP_ADD); evm_op(a, EOP_MOD);
+      evm_dup(a, 4); /* c */
+      if (g) { evm_push_u32(a, g); evm_op(a, EOP_ADD); }
+      evm_op(a, EOP_MSTORE);
+    }
+    evm_op(a, EOP_POP); evm_op(a, EOP_POP);
+    evm_push_u32(a, 32u); evm_op(a, EOP_ADD);
+    evm_jump(a, c_lp);
+    evm_bind(a, c_dn);
+    evm_op(a, EOP_POP); evm_op(a, EOP_POP);
+    evm_op(a, EOP_JUMP);
+    return;
+  }
   for (g = 0; g < 12; g += 4) {
     evm_mload_at(a, EM_SPONGE + 32u * (g + 0));
     evm_mload_at(a, EM_SPONGE + 32u * (g + 1)); evm_op(a, EOP_ADD);
@@ -99,13 +177,15 @@ static void emit_ext_mat(EvmAsm *a, uint32_t fn_lbl) {
     }
     evm_op(a, EOP_POP); /* drop t */
   }
+  if (is_s9) evm_mload_at(a, EM_S9_RO_GOLD_P); /* [ret, P] */
   for (c = 0; c < 4; ++c) {
     evm_mload_at(a, EM_EXT + 32u * (0 + c));
     evm_mload_at(a, EM_EXT + 32u * (4 + c)); evm_op(a, EOP_ADD);
     evm_mload_at(a, EM_EXT + 32u * (8 + c)); evm_op(a, EOP_ADD);
-    /* [ret, col] */
+    /* [ret, (P,) col] */
     for (g = 0; g < 12; g += 4) {
-      evm_push_u64(a, GOLD_P);
+      if (is_s9) evm_dup(a, 2);
+      else evm_push_u64(a, GOLD_P);
       evm_dup(a, 2); /* col */
       evm_mload_at(a, EM_EXT + 32u * (g + c));
       evm_op(a, EOP_ADD); /* top = r + col, second = GOLD_P */
@@ -114,17 +194,52 @@ static void emit_ext_mat(EvmAsm *a, uint32_t fn_lbl) {
     }
     evm_op(a, EOP_POP); /* drop col */
   }
+  if (is_s9) evm_op(a, EOP_POP); /* drop P */
   evm_op(a, EOP_JUMP);
 }
 
+/* Compact unrolled internal matrix body for is_s9 inlined inside emit_permute.
+   Input stack: [..., P, rc, sum]; output stack: [..., P, rc, sum]. */
+static void emit_int_mat_s9_inline(EvmAsm *a) {
+  unsigned i;
+  for (i = 0; i < 12u; ++i) {
+    evm_dup(a, 3); /* P */
+    evm_dup(a, 2); /* sum */
+    if (i == 1u) {
+      evm_mload_at(a, EM_SPONGE + 32u * i);
+      evm_op(a, EOP_ADDMOD);
+      evm_mstore_at(a, EM_SPONGE + 32u * i);
+      continue;
+    }
+    if (i == 2u) { evm_push_u32(a, 2u); }
+    else if (i == 4u) { evm_push_u32(a, 3u); }
+    else if (i == 5u) { evm_push_u32(a, 4u); }
+    else if (i == 0u || i == 7u || i == 8u) {
+      evm_push_u32(a, i == 0u ? 2u : (i == 7u ? 3u : 4u));
+      evm_dup(a, 3); evm_op(a, EOP_SUB); /* P - k */
+    } else if (i == 6u || i == 10u) {
+      evm_dup(a, 2); evm_push_u32(a, i == 6u ? 1u : 2u); evm_op(a, EOP_SHR); /* P >> sh */
+    } else {
+      uint32_t sh = (i == 3u) ? 1u : ((i == 9u) ? 2u : 3u);
+      evm_dup(a, 2); evm_push_u32(a, sh); evm_op(a, EOP_SHR);
+      evm_dup(a, 3); evm_op(a, EOP_SUB); /* P - (P >> sh) */
+    }
+    evm_mload_at(a, EM_SPONGE + 32u * i);
+    evm_op(a, EOP_MUL);
+    evm_op(a, EOP_ADDMOD);
+    evm_mstore_at(a, EM_SPONGE + 32u * i);
+  }
+}
+
 /* [ret] -> [] : Poseidon2 internal matrix on EM_SPONGE[0..11] */
-static void emit_int_mat(EvmAsm *a, uint32_t fn_lbl) {
+static void emit_int_mat(EvmAsm *a, uint32_t fn_lbl, int is_s9) {
   static const uint64_t diag[12] = {
     GOLD_P - 2u, 1u, 2u, GOLD_P - GOLD_P / 2u, 3u, 4u, GOLD_P / 2u,
     GOLD_P - 3u, GOLD_P - 4u, GOLD_P - GOLD_P / 4u, GOLD_P / 4u,
     GOLD_P - GOLD_P / 8u
   };
   unsigned i;
+  if (is_s9) return;
   evm_bind(a, fn_lbl);
   evm_mload_at(a, EM_SPONGE);
   for (i = 1; i < 12; ++i) {
@@ -146,10 +261,50 @@ static void emit_int_mat(EvmAsm *a, uint32_t fn_lbl) {
 }
 
 /* [ret] -> [] : 4 full Poseidon2 rounds advancing EM_RCPTR by 4*96 = 384 */
-static void emit_full4(EvmAsm *a, const EvmBase *b) {
+static void emit_full4(EvmAsm *a, const EvmBase *b, int is_s9) {
   uint32_t loop = evm_new_label(a);
   unsigned j;
   evm_bind(a, b->fn_full4);
+  if (is_s9) {
+    uint32_t j_lp = evm_new_label(a), j_dn = evm_new_label(a);
+    evm_mload_at(a, EM_S9_RO_GOLD_P);
+    evm_push_u32(a, 4u); /* [ret, P, rem] */
+    evm_bind(a, loop);
+    evm_mload_at(a, EM_RCPTR);
+    evm_push_u32(a, 0); /* [ret, P, rem, rc, off] */
+    evm_bind(a, j_lp);
+    evm_push_u32(a, 384u); evm_dup(a, 2); evm_op(a, EOP_LT);
+    evm_op(a, EOP_ISZERO); evm_jumpi(a, j_dn);
+    /* Lane 0: off, rc */
+    evm_dup(a, 4); /* P */
+    evm_dup(a, 2); evm_op(a, EOP_MLOAD);
+    evm_dup(a, 4); evm_op(a, EOP_MLOAD); evm_push_u32(a, 192u); evm_op(a, EOP_SHR);
+    evm_op(a, EOP_ADDMOD);
+    evm_dup(a, 5); /* P */
+    emit_pow7_inline(a);
+    evm_dup(a, 2); evm_op(a, EOP_MSTORE);
+    /* Lane 1: off + 32, rc + 8 */
+    evm_dup(a, 4); /* P */
+    evm_dup(a, 2); evm_push_u32(a, 32u); evm_op(a, EOP_ADD); evm_op(a, EOP_MLOAD);
+    evm_dup(a, 4); evm_push_u32(a, 8u); evm_op(a, EOP_ADD); evm_op(a, EOP_MLOAD);
+    evm_push_u32(a, 192u); evm_op(a, EOP_SHR);
+    evm_op(a, EOP_ADDMOD);
+    evm_dup(a, 5); /* P */
+    emit_pow7_inline(a);
+    evm_dup(a, 2); evm_push_u32(a, 32u); evm_op(a, EOP_ADD); evm_op(a, EOP_MSTORE);
+    evm_push_u32(a, 64u); evm_op(a, EOP_ADD);
+    evm_swap(a, 1); evm_push_u32(a, 16u); evm_op(a, EOP_ADD); evm_swap(a, 1);
+    evm_jump(a, j_lp);
+    evm_bind(a, j_dn);
+    evm_op(a, EOP_POP);
+    evm_mstore_at(a, EM_RCPTR);
+    evm_call0(a, b->fn_ext_mat);
+    evm_push_u32(a, 1u); evm_swap(a, 1); evm_op(a, EOP_SUB);
+    evm_dup(a, 1); evm_jumpi(a, loop);
+    evm_op(a, EOP_POP); evm_op(a, EOP_POP);
+    evm_op(a, EOP_JUMP);
+    return;
+  }
   evm_push_u32(a, 4u); /* [ret, rem] */
   evm_bind(a, loop);
   for (j = 0; j < 12; ++j) {
@@ -179,13 +334,41 @@ static void emit_full4(EvmAsm *a, const EvmBase *b) {
 }
 
 /* [ret] -> [] : complete 30-round Poseidon2 permutation */
-static void emit_permute(EvmAsm *a, const EvmBase *b) {
+static void emit_permute(EvmAsm *a, const EvmBase *b, int is_s9) {
   uint32_t iloop = evm_new_label(a);
   evm_bind(a, b->fn_permute);
   evm_push_u32(a, EM_RO_RC);
   evm_mstore_at(a, EM_RCPTR);
   evm_call0(a, b->fn_ext_mat);
   evm_call0(a, b->fn_full4);
+  if (is_s9) {
+    unsigned i;
+    /* 22 internal rounds with P and rc kept on stack and int_mat inlined. */
+    evm_mload_at(a, EM_S9_RO_GOLD_P);
+    evm_push_u32(a, EM_RO_RC + 384u); /* [ret, P, rc] */
+    evm_bind(a, iloop);
+    evm_dup(a, 2); /* P */
+    evm_mload_at(a, EM_SPONGE);
+    evm_dup(a, 3); evm_op(a, EOP_MLOAD); evm_push_u32(a, 192u); evm_op(a, EOP_SHR);
+    evm_op(a, EOP_ADDMOD); /* [ret, P, rc, x] */
+    evm_dup(a, 3); /* P */
+    emit_pow7_inline(a); /* [ret, P, rc, x7] */
+    evm_dup(a, 1); evm_mstore_at(a, EM_SPONGE);
+    for (i = 1; i < 12u; ++i) {
+      evm_mload_at(a, EM_SPONGE + 32u * i);
+      evm_op(a, EOP_ADD);
+    }
+    emit_int_mat_s9_inline(a); /* [ret, P, rc, sum] */
+    evm_op(a, EOP_POP);
+    evm_push_u32(a, 8u); evm_op(a, EOP_ADD);
+    evm_push_u32(a, EM_RO_RC + 560u); evm_dup(a, 2); evm_op(a, EOP_LT);
+    evm_jumpi(a, iloop);
+    evm_mstore_at(a, EM_RCPTR);
+    evm_op(a, EOP_POP); /* drop P */
+    evm_call0(a, b->fn_full4);
+    evm_op(a, EOP_JUMP);
+    return;
+  }
   /* 22 internal rounds */
   evm_push_u32(a, 22u); /* [ret, rem] */
   evm_bind(a, iloop);
@@ -214,9 +397,18 @@ static void emit_permute(EvmAsm *a, const EvmBase *b) {
 }
 
 /* [ret] -> [] : zero 12 lanes + EM_SP_USED + EM_SP_LANE */
-static void emit_sponge_init(EvmAsm *a, const EvmBase *b) {
+static void emit_sponge_init(EvmAsm *a, const EvmBase *b, int is_s9) {
   unsigned i;
   evm_bind(a, b->fn_sponge_init);
+  if (is_s9) {
+    /* Zero contiguous 0x0000..0x033F (EM_SPONGE + EM_EXT + EM_SP_USED + EM_SP_LANE) via CALLDATACOPY past end. */
+    evm_push_u32(a, EM_SP_LANE + 32u);
+    evm_op(a, EOP_CALLDATASIZE);
+    evm_push_u32(a, EM_SPONGE);
+    evm_op(a, EOP_CALLDATACOPY);
+    evm_op(a, EOP_JUMP);
+    return;
+  }
   for (i = 0; i < 12; ++i) {
     evm_push_u32(a, 0);
     evm_mstore_at(a, EM_SPONGE + 32u * i);
@@ -227,12 +419,13 @@ static void emit_sponge_init(EvmAsm *a, const EvmBase *b) {
 }
 
 /* [ret, ptr, len] -> [] : absorb LEN bytes from memory PTR into sponge */
-static void emit_sponge_absorb(EvmAsm *a, const EvmBase *b) {
+static void emit_sponge_absorb(EvmAsm *a, const EvmBase *b, int is_s9) {
   uint32_t loop = evm_new_label(a);
   uint32_t slow = evm_new_label(a);
   uint32_t fast_no_perm = evm_new_label(a);
   uint32_t slow_no_lane = evm_new_label(a);
-  uint32_t slow_no_perm = evm_new_label(a);
+  uint32_t slow_no_perm = is_s9 ? 0u : evm_new_label(a);
+  uint32_t chk_perm = is_s9 ? evm_new_label(a) : 0u;
   uint32_t done = evm_new_label(a);
 
   evm_bind(a, b->fn_sponge_absorb);
@@ -261,7 +454,8 @@ static void emit_sponge_absorb(EvmAsm *a, const EvmBase *b) {
   evm_push_u32(a, 5u);
   evm_op(a, EOP_SHL); /* slot_off = (used/7) << 5 */
   /* [ret, ptr, len, slot_off] */
-  evm_push_u64(a, GOLD_P);
+  if (is_s9) evm_mload_at(a, EM_S9_RO_GOLD_P);
+  else evm_push_u64(a, GOLD_P);
   evm_dup(a, 2);
   evm_op(a, EOP_MLOAD);
   evm_dup(a, 5); /* ptr */
@@ -283,6 +477,7 @@ static void emit_sponge_absorb(EvmAsm *a, const EvmBase *b) {
   evm_mload_at(a, EM_SP_USED);
   evm_push_u32(a, 7u);
   evm_op(a, EOP_ADD);
+  if (is_s9) evm_bind(a, chk_perm);
   evm_dup(a, 1);
   evm_push_u32(a, 56u);
   evm_op(a, EOP_EQ);
@@ -338,7 +533,8 @@ static void emit_sponge_absorb(EvmAsm *a, const EvmBase *b) {
   evm_push_u32(a, 5u);
   evm_op(a, EOP_SHL); /* slot_off */
   /* [ret, ptr', len', new_lane, used', slot_off] */
-  evm_push_u64(a, GOLD_P);
+  if (is_s9) evm_mload_at(a, EM_S9_RO_GOLD_P);
+  else evm_push_u64(a, GOLD_P);
   evm_dup(a, 2);
   evm_op(a, EOP_MLOAD);
   evm_dup(a, 5); /* new_lane */
@@ -350,20 +546,24 @@ static void emit_sponge_absorb(EvmAsm *a, const EvmBase *b) {
   evm_op(a, EOP_POP); /* [ret, ptr', len', used'] */
   evm_push_u32(a, 0);
   evm_mstore_at(a, EM_SP_LANE);
-  evm_dup(a, 1);
-  evm_push_u32(a, 56u);
-  evm_op(a, EOP_EQ);
-  evm_op(a, EOP_ISZERO);
-  evm_jumpi(a, slow_no_perm);
-  evm_op(a, EOP_POP);
-  evm_push_u32(a, 0);
-  evm_mstore_at(a, EM_SP_USED);
-  evm_call0(a, b->fn_permute);
-  evm_jump(a, loop);
+  if (is_s9) {
+    evm_jump(a, chk_perm);
+  } else {
+    evm_dup(a, 1);
+    evm_push_u32(a, 56u);
+    evm_op(a, EOP_EQ);
+    evm_op(a, EOP_ISZERO);
+    evm_jumpi(a, slow_no_perm);
+    evm_op(a, EOP_POP);
+    evm_push_u32(a, 0);
+    evm_mstore_at(a, EM_SP_USED);
+    evm_call0(a, b->fn_permute);
+    evm_jump(a, loop);
 
-  evm_bind(a, slow_no_perm);
-  evm_mstore_at(a, EM_SP_USED);
-  evm_jump(a, loop);
+    evm_bind(a, slow_no_perm);
+    evm_mstore_at(a, EM_SP_USED);
+    evm_jump(a, loop);
+  }
 
   evm_bind(a, slow_no_lane);
   /* [ret, ptr', len', new_lane, used'] */
@@ -469,11 +669,31 @@ static void emit_sponge_finish(EvmAsm *a, const EvmBase *b) {
 }
 
 /* [ret, word256] -> [0 or 1] : checks all 4 big-endian 64-bit limbs < GOLD_P */
-static void emit_canonical(EvmAsm *a, const EvmBase *b) {
-  uint32_t bad = evm_new_label(a);
+static void emit_canonical(EvmAsm *a, const EvmBase *b, int is_s9) {
+  uint32_t bad = is_s9 ? 0u : evm_new_label(a);
   unsigned i;
   evm_bind(a, b->fn_canonical);
   /* [ret, w] */
+  if (is_s9) {
+    uint32_t lp = evm_new_label(a), fin = evm_new_label(a);
+    evm_mload_at(a, EM_S9_RO_GOLD_P);
+    evm_push_u32(a, 4u); /* [ret, w, P, rem] */
+    evm_bind(a, lp);
+    evm_dup(a, 1); evm_op(a, EOP_ISZERO); evm_jumpi(a, fin);
+    evm_dup(a, 2); /* P */
+    evm_dup(a, 4); /* w */
+    evm_push_u32(a, 192u); evm_op(a, EOP_SHL);
+    evm_push_u32(a, 192u); evm_op(a, EOP_SHR);
+    evm_op(a, EOP_LT); evm_op(a, EOP_ISZERO); evm_jumpi(a, fin);
+    evm_swap(a, 2); evm_push_u32(a, 64u); evm_op(a, EOP_SHR); evm_swap(a, 2);
+    evm_push_u32(a, 1u); evm_swap(a, 1); evm_op(a, EOP_SUB);
+    evm_jump(a, lp);
+    evm_bind(a, fin);
+    evm_op(a, EOP_ISZERO); /* 1 iff rem == 0 */
+    evm_swap(a, 2); evm_op(a, EOP_POP); evm_op(a, EOP_POP);
+    evm_swap(a, 1); evm_op(a, EOP_JUMP);
+    return;
+  }
   for (i = 0; i < 4; ++i) {
     evm_push_u64(a, GOLD_P);
     evm_dup(a, 2); /* w */
@@ -632,7 +852,7 @@ static void emit_hash_node(EvmAsm *a, const EvmBase *b) {
 /* [ret] -> [0 or 1]
    Inputs in memory: EM_M_PURP, EM_M_K, EM_M_D, EM_M_ROOT, EM_M_ITEM, EM_M_PPTR, EM_M_PLEN.
    Verifies exact S4 path envelope format, canonical siblings, index < k, and Merkle root. */
-static void emit_merkle_verify(EvmAsm *a, const EvmBase *b) {
+static void emit_merkle_verify(EvmAsm *a, const EvmBase *b, int is_s9) {
   uint32_t fail = evm_new_label(a);
   uint32_t sib_chk = evm_new_label(a);
   uint32_t sib_done = evm_new_label(a);
@@ -649,6 +869,16 @@ static void emit_merkle_verify(EvmAsm *a, const EvmBase *b) {
   evm_mload_at(a, EM_M_PLEN);
   evm_op(a, EOP_EQ); evm_op(a, EOP_ISZERO); evm_jumpi(a, fail);
 
+  if (is_s9) {
+    /* Extract idx (+24), check idx < k, then verify entire 32B envelope header in one word EQ. */
+    evm_mload_at(a, EM_M_PPTR); evm_push_u32(a, 24u); evm_op(a, EOP_ADD); evm_load_u32_dyn(a);
+    evm_dup(a, 1); evm_mstore_at(a, EM_M_IDX);
+    evm_mload_at(a, EM_M_K); evm_swap(a, 1); evm_op(a, EOP_LT);
+    evm_op(a, EOP_ISZERO); evm_jumpi(a, fail);
+    evm_call0(a, b->fn_mpath_hdr);
+    evm_mload_at(a, EM_M_PPTR); evm_op(a, EOP_MLOAD);
+    evm_op(a, EOP_EQ); evm_op(a, EOP_ISZERO); evm_jumpi(a, fail);
+  } else {
   /* Check header bytes 0..3 == {1, 3, purp, 4} */
   evm_mload_at(a, EM_M_PPTR);
   evm_load_u32_dyn(a);
@@ -679,6 +909,7 @@ static void emit_merkle_verify(EvmAsm *a, const EvmBase *b) {
   evm_mload_at(a, EM_M_PPTR); evm_push_u32(a, 28u); evm_op(a, EOP_ADD); evm_load_u32_dyn(a);
   evm_mload_at(a, EM_M_D); evm_push_u32(a, 5u); evm_op(a, EOP_SHL);
   evm_op(a, EOP_EQ); evm_op(a, EOP_ISZERO); evm_jumpi(a, fail);
+  }
 
   /* Verify all d siblings are canonical Goldilocks digests */
   evm_push_u32(a, 0); evm_mstore_at(a, EM_M_LVL);
@@ -1141,7 +1372,7 @@ static void emit_return_refusal(EvmAsm *a, const EvmBase *b) {
 
 /* [op, payload_len] -> RETURN abi.encode(00 01 03 (op+8) 01 be32(payload_len) || payload)
    Payload bytes are ALREADY written at EM_PAY (EM_OUT + 73)! Terminal! */
-static void emit_return_ok(EvmAsm *a, const EvmBase *b) {
+static void emit_return_ok(EvmAsm *a, const EvmBase *b, int is_s9) {
   evm_bind(a, b->fn_return_ok);
   /* [op, plen] */
   /* Zero trailing 32-byte word right after payload so ABI padding is strictly 0. */
@@ -1151,6 +1382,17 @@ static void emit_return_ok(EvmAsm *a, const EvmBase *b) {
   evm_op(a, EOP_ADD);
   evm_op(a, EOP_MSTORE);
 
+  if (is_s9) {
+    /* Pack 9-byte header [00,01,03,op+8,01,be32(plen)] into EM_WTMP0 and MCOPY 9 bytes to EM_OUT+64. */
+    evm_push_u32(a, 0x0103u); evm_push_u32(a, 232u); evm_op(a, EOP_SHL);
+    evm_dup(a, 3); evm_push_u32(a, 8u); evm_op(a, EOP_ADD);
+    evm_push_u32(a, 224u); evm_op(a, EOP_SHL); evm_op(a, EOP_OR);
+    evm_push_u32(a, 1u); evm_push_u32(a, 216u); evm_op(a, EOP_SHL); evm_op(a, EOP_OR);
+    evm_dup(a, 2); evm_push_u32(a, 184u); evm_op(a, EOP_SHL); evm_op(a, EOP_OR);
+    evm_mstore_at(a, EM_WTMP0);
+    evm_push_u32(a, 9u); evm_push_u32(a, EM_WTMP0); evm_push_u32(a, EM_OUT + 64u);
+    evm_op(a, EOP_MCOPY);
+  } else {
   /* Write 9-byte S5 success header at EM_OUT + 64:
      bytes 0..8 = [0x00, 0x01, 0x03, op+8, 0x01, be32(plen)]
      Use MSTORE8 for byte 8 or write 32-byte word BEFORE payload? Payload is ALREADY at EM_OUT+73!
@@ -1169,6 +1411,7 @@ static void emit_return_ok(EvmAsm *a, const EvmBase *b) {
   evm_push_u32(a, EM_OUT + 71u); evm_op(a, EOP_MSTORE8);
   evm_dup(a, 1);
   evm_push_u32(a, EM_OUT + 72u); evm_op(a, EOP_MSTORE8);
+  }
 
   /* ABI header: offset=32, length=9+plen, total_size = 64 + ((9+plen+31) & ~31) */
   evm_push_u32(a, 32u); evm_mstore_at(a, EM_OUT);
@@ -1182,11 +1425,82 @@ static void emit_return_ok(EvmAsm *a, const EvmBase *b) {
   evm_op(a, EOP_RETURN);
 }
 
-void evm_emit_base(EvmAsm *a, EvmBase *b) {
+/* Compact S9 checkpoint Merkle tree builder (fn_merkle_ckpt). */
+static void emit_merkle_ckpt_and_keys_s9(EvmAsm *a, const EvmBase *b) {
+  uint32_t non_empty = evm_new_label(a);
+  uint32_t leaf_loop = evm_new_label(a), leaf_pad = evm_new_label(a);
+  uint32_t leaf_next = evm_new_label(a), leaf_done = evm_new_label(a);
+  uint32_t lvl_loop = evm_new_label(a);
+  uint32_t nd_loop = evm_new_label(a), nd_done = evm_new_label(a), done = evm_new_label(a);
+
+  evm_bind(a, b->fn_merkle_ckpt);
+  evm_dup(a, 1); evm_jumpi(a, non_empty);
+  evm_op(a, EOP_POP);
+  evm_push_u32(a, H_CHECKPOINT); evm_push_u32(a, 2u); evm_call2(a, b->fn_sponge_start);
+  evm_mload_at(a, EM_RO_INST); evm_call1(a, b->fn_sponge_word32);
+  evm_push_u32(a, 0); evm_call1(a, b->fn_sponge_num);
+  evm_call0(a, b->fn_sponge_finish);
+  evm_swap(a, 1); evm_op(a, EOP_JUMP);
+
+  evm_bind(a, non_empty);
+  evm_mstore_at(a, EM_M_K);
+  evm_push_u32(a, H_CHECKPOINT); evm_mstore_at(a, EM_M_PURP);
+  evm_mload_at(a, EM_M_K); evm_call1(a, b->fn_key_depth); evm_mstore_at(a, EM_M_D);
+  evm_push_u32(a, 1u); evm_mload_at(a, EM_M_D); evm_op(a, EOP_SHL); evm_mstore_at(a, EM_M_PLEN);
+
+  evm_push_u32(a, 0); /* [ret, idx] */
+  evm_bind(a, leaf_loop);
+  evm_mload_at(a, EM_M_PLEN); evm_dup(a, 2); evm_op(a, EOP_LT); evm_op(a, EOP_ISZERO); evm_jumpi(a, leaf_done);
+  evm_mload_at(a, EM_M_K); evm_dup(a, 2); evm_op(a, EOP_LT); evm_op(a, EOP_ISZERO); evm_jumpi(a, leaf_pad);
+  evm_dup(a, 1); evm_push_u32(a, 1u);
+  evm_dup(a, 3); evm_push_u32(a, 5u); evm_op(a, EOP_SHL);
+  evm_push_u32(a, EM_CK_RECS); evm_op(a, EOP_ADD); evm_op(a, EOP_MLOAD);
+  evm_call3(a, b->fn_hash_leaf_or_pad);
+  evm_jump(a, leaf_next);
+  evm_bind(a, leaf_pad);
+  evm_dup(a, 1); evm_push_u32(a, 0); evm_push_u32(a, 0);
+  evm_call3(a, b->fn_hash_leaf_or_pad);
+  evm_bind(a, leaf_next);
+  evm_dup(a, 2); evm_push_u32(a, 5u); evm_op(a, EOP_SHL);
+  evm_push_u32(a, EM_MROW); evm_op(a, EOP_ADD); evm_op(a, EOP_MSTORE);
+  evm_push_u32(a, 1u); evm_op(a, EOP_ADD);
+  evm_jump(a, leaf_loop);
+  evm_bind(a, leaf_done);
+  evm_op(a, EOP_POP);
+
+  evm_push_u32(a, 0); evm_mstore_at(a, EM_M_LVL);
+  evm_bind(a, lvl_loop);
+  evm_mload_at(a, EM_M_D); evm_mload_at(a, EM_M_LVL); evm_op(a, EOP_LT); evm_op(a, EOP_ISZERO); evm_jumpi(a, done);
+
+  evm_mload_at(a, EM_M_PLEN); evm_push_u32(a, 1u); evm_op(a, EOP_SHR); evm_mstore_at(a, EM_M_PLEN);
+  evm_push_u32(a, 0); /* [ret, idx] */
+  evm_bind(a, nd_loop);
+  evm_mload_at(a, EM_M_PLEN); evm_dup(a, 2); evm_op(a, EOP_LT); evm_op(a, EOP_ISZERO); evm_jumpi(a, nd_done);
+  evm_mload_at(a, EM_M_LVL);
+  evm_dup(a, 2); evm_push_u32(a, 6u); evm_op(a, EOP_SHL); evm_push_u32(a, EM_MROW); evm_op(a, EOP_ADD);
+  evm_dup(a, 1); evm_op(a, EOP_MLOAD);
+  evm_swap(a, 1); evm_push_u32(a, 32u); evm_op(a, EOP_ADD); evm_op(a, EOP_MLOAD);
+  evm_call3(a, b->fn_hash_node);
+  evm_dup(a, 2); evm_push_u32(a, 5u); evm_op(a, EOP_SHL);
+  evm_push_u32(a, EM_MROW); evm_op(a, EOP_ADD); evm_op(a, EOP_MSTORE);
+  evm_push_u32(a, 1u); evm_op(a, EOP_ADD);
+  evm_jump(a, nd_loop);
+  evm_bind(a, nd_done);
+  evm_op(a, EOP_POP);
+  evm_mload_at(a, EM_M_LVL); evm_push_u32(a, 1u); evm_op(a, EOP_ADD); evm_mstore_at(a, EM_M_LVL);
+  evm_jump(a, lvl_loop);
+
+  evm_bind(a, done);
+  evm_mload_at(a, EM_MROW);
+  evm_swap(a, 1);
+  evm_op(a, EOP_JUMP);
+}
+
+void evm_emit_base_ex(EvmAsm *a, EvmBase *b, int is_s9) {
   b->lbl_ro_data        = evm_new_label(a);
-  b->fn_pow7            = evm_new_label(a);
+  b->fn_pow7            = is_s9 ? 0u : evm_new_label(a);
   b->fn_ext_mat         = evm_new_label(a);
-  b->fn_int_mat         = evm_new_label(a);
+  b->fn_int_mat         = is_s9 ? 0u : evm_new_label(a);
   b->fn_full4           = evm_new_label(a);
   b->fn_permute         = evm_new_label(a);
   b->fn_sponge_init     = evm_new_label(a);
@@ -1203,36 +1517,87 @@ void evm_emit_base(EvmAsm *a, EvmBase *b) {
   b->fn_hash_node       = evm_new_label(a);
   b->fn_merkle_verify   = evm_new_label(a);
   b->fn_merkle_ckpt     = evm_new_label(a);
-  b->fn_merkle_all_keys = evm_new_label(a);
+  b->fn_merkle_all_keys = is_s9 ? 0u : evm_new_label(a);
+  b->fn_mpath_hdr       = is_s9 ? evm_new_label(a) : 0u;
   b->fn_call_digest     = evm_new_label(a);
-  b->fn_fixture_proof   = evm_new_label(a);
+  b->fn_fixture_proof   = is_s9 ? 0u : evm_new_label(a);
   b->fn_mem_eq          = evm_new_label(a);
   b->fn_return_refusal  = evm_new_label(a);
   b->fn_return_ok       = evm_new_label(a);
 
-  emit_pow7(a, b->fn_pow7);
-  emit_ext_mat(a, b->fn_ext_mat);
-  emit_int_mat(a, b->fn_int_mat);
-  emit_full4(a, b);
-  emit_permute(a, b);
-  emit_sponge_init(a, b);
-  emit_sponge_absorb(a, b);
+  emit_pow7(a, b->fn_pow7, is_s9);
+  emit_ext_mat(a, b->fn_ext_mat, is_s9);
+  emit_int_mat(a, b->fn_int_mat, is_s9);
+  emit_full4(a, b, is_s9);
+  emit_permute(a, b, is_s9);
+  emit_sponge_init(a, b, is_s9);
+  emit_sponge_absorb(a, b, is_s9);
   emit_sponge_start(a, b);
   emit_sponge_field(a, b);
   emit_sponge_num(a, b);
   emit_sponge_word32(a, b);
   emit_sponge_finish(a, b);
-  emit_canonical(a, b);
+  emit_canonical(a, b, is_s9);
   emit_popcount(a, b);
   emit_key_depth(a, b);
-  emit_hash_leaf_or_pad(a, b);
-  emit_hash_node(a, b);
-  emit_merkle_verify(a, b);
-  emit_merkle_ckpt(a, b);
-  emit_merkle_all_keys(a, b);
+  if (is_s9) {
+    uint32_t fn_m_start = evm_new_label(a), do_pad = evm_new_label(a), finish = evm_new_label(a);
+    /* fn_hash_leaf_or_pad: [ret, idx, is_leaf, item256] -> [digest256] */
+    evm_bind(a, b->fn_hash_leaf_or_pad);
+    evm_swap(a, 1); evm_op(a, EOP_ISZERO); evm_jumpi(a, do_pad);
+    evm_swap(a, 1); /* [ret, item256, idx] */
+    evm_push_u32(a, H_LEAF); evm_push_u32(a, 3u); evm_call3(a, fn_m_start);
+    evm_call1(a, b->fn_sponge_word32);
+    evm_jump(a, finish);
+    evm_bind(a, do_pad);
+    evm_op(a, EOP_POP); /* [ret, idx] */
+    evm_push_u32(a, H_PAD); evm_push_u32(a, 2u); evm_call3(a, fn_m_start);
+    evm_jump(a, finish);
+    /* fn_hash_node: [ret, level, left256, right256] -> [digest256] */
+    evm_bind(a, b->fn_hash_node);
+    evm_mstore_at(a, EM_WTMP3); evm_mstore_at(a, EM_WTMP2);
+    evm_push_u32(a, H_NODE); evm_push_u32(a, 4u); evm_call3(a, fn_m_start);
+    evm_mload_at(a, EM_WTMP2); evm_call1(a, b->fn_sponge_word32);
+    evm_mload_at(a, EM_WTMP3); evm_call1(a, b->fn_sponge_word32);
+    evm_bind(a, finish);
+    evm_call0(a, b->fn_sponge_finish);
+    evm_swap(a, 1); evm_op(a, EOP_JUMP);
+    /* fn_m_start: [ret, num, tag, cnt] -> [] */
+    evm_bind(a, fn_m_start);
+    evm_call2(a, b->fn_sponge_start);
+    evm_mload_at(a, EM_M_PURP); evm_push_u32(a, 248u); evm_op(a, EOP_SHL); evm_mstore_at(a, EM_WTMP1);
+    evm_push_u32(a, EM_WTMP1); evm_push_u32(a, 1u); evm_call2(a, b->fn_sponge_field);
+    evm_call1(a, b->fn_sponge_num);
+    evm_op(a, EOP_JUMP);
+  } else {
+    emit_hash_leaf_or_pad(a, b);
+    emit_hash_node(a, b);
+  }
+  emit_merkle_verify(a, b, is_s9);
+  if (is_s9) {
+    /* fn_mpath_hdr: [ret] -> [32B path envelope header for EM_M_PURP, EM_M_K, EM_M_D, EM_M_IDX] */
+    evm_bind(a, b->fn_mpath_hdr);
+    evm_push_u64(a, UINT64_C(0x0103000400000004)); evm_push_u32(a, 192u); evm_op(a, EOP_SHL);
+    evm_mload_at(a, EM_M_PURP); evm_push_u32(a, 232u); evm_op(a, EOP_SHL); evm_op(a, EOP_OR);
+    evm_mload_at(a, EM_M_K);    evm_push_u32(a, 160u); evm_op(a, EOP_SHL); evm_op(a, EOP_OR);
+    evm_push_u32(a, 4u);        evm_push_u32(a, 128u); evm_op(a, EOP_SHL); evm_op(a, EOP_OR);
+    evm_mload_at(a, EM_M_D);    evm_push_u32(a, 96u);  evm_op(a, EOP_SHL); evm_op(a, EOP_OR);
+    evm_push_u32(a, 4u);        evm_push_u32(a, 64u);  evm_op(a, EOP_SHL); evm_op(a, EOP_OR);
+    evm_mload_at(a, EM_M_IDX);  evm_push_u32(a, 32u);  evm_op(a, EOP_SHL); evm_op(a, EOP_OR);
+    evm_mload_at(a, EM_M_D);    evm_push_u32(a, 5u);   evm_op(a, EOP_SHL); evm_op(a, EOP_OR);
+    evm_swap(a, 1); evm_op(a, EOP_JUMP);
+    emit_merkle_ckpt_and_keys_s9(a, b);
+  } else {
+    emit_merkle_ckpt(a, b);
+    emit_merkle_all_keys(a, b);
+  }
   emit_call_digest(a, b);
-  emit_fixture_proof(a, b);
+  if (!is_s9) emit_fixture_proof(a, b);
   emit_mem_eq(a, b);
   emit_return_refusal(a, b);
-  emit_return_ok(a, b);
+  emit_return_ok(a, b, is_s9);
+}
+
+void evm_emit_base(EvmAsm *a, EvmBase *b) {
+  evm_emit_base_ex(a, b, 0);
 }

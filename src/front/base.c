@@ -65,6 +65,13 @@ void diag_init(Diag *diag) {
   memset(diag, 0, sizeof *diag);
 }
 
+void diag_at(Diag *diag, int line, int col) {
+  if (diag->progress && !diag->set) {
+    diag->progress->line = line;
+    diag->progress->col = col;
+  }
+}
+
 int diag_fail(Diag *diag, const char *code, const char *def, const char *fmt, ...) {
   int n;
   if (diag->set) return 0;
@@ -74,8 +81,22 @@ int diag_fail(Diag *diag, const char *code, const char *def, const char *fmt, ..
   diag->def_truncated = def != NULL && (n < 0 || (size_t)n >= sizeof diag->def);
   va_list args;
   va_start(args, fmt);
-  vsnprintf(diag->msg, sizeof diag->msg, fmt, args);
+  n = vsnprintf(diag->msg, sizeof diag->msg, fmt, args);
   va_end(args);
+  if (diag->progress) {
+    CheckProgress *p = diag->progress;
+    p->def = def;
+    /* Keep the original bounded text diagnostic. The optional full
+       message must not compete for space in the checker's arena. */
+    if (n >= (int)sizeof diag->msg) {
+      p->long_message = malloc((size_t)n + 1);
+      if (p->long_message) {
+        va_start(args, fmt);
+        vsnprintf(p->long_message, (size_t)n + 1, fmt, args);
+        va_end(args);
+      }
+    }
+  }
   return 0;
 }
 

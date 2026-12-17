@@ -9,4 +9,7 @@
    diagnostic. */
 int parse_source(Arena *arena, const char *source, Origin origin, const TokenList *toks, DeclList *list, Diag *diag);
 
+/* Syntax only, including the editor's unannotated definitions. */
+int parse_for_format(Arena *a, const char *source, const char *text, size_t n, DeclList *out, Diag *d);
+
 #endif

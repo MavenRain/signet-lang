@@ -7,6 +7,7 @@
 #include "protocol/partial.h"
 #include "base/field.h"
 #include "proof/proof.h"
+#include "proof/s9.h"
 
 #include <stdint.h>
 #include <stdio.h>
@@ -294,6 +295,136 @@ static int verify_authorization(int argc,char **argv,int issue) {
   }
   result=s8_verify(&c,public_file(argv[argc-1],proof,sizeof proof));
   return result==REPLY_OK?0:fail(result==BAD_INPUT?"BadInput":"BadProof");
+}
+
+static int verify_s9_auth(int argc, char **argv, int kind) {
+  static uint8_t proof[S9_CAP];
+  uint8_t mb[T1_MANIFEST_BYTES], pb[84 + 32 * S4_LEAVES], rb[S5_REQUEST_BYTES], db[S5_SHARE_MAX];
+  T1Manifest m;
+  S5Policy p;
+  S9Claim c;
+  Slice pf;
+  ReplyCode res;
+
+  if (kind == 0 && argc != 8) return fail("usage: --s9-issue MANIF POL REQ CALLER CLAIM PROOF");
+  if (kind == 1 && argc != 7) return fail("usage: --s9-share MANIF POL REQ SHARE PROOF");
+  if (kind == 2 && argc != 6) return fail("usage: --s9-present MANIF POL VIEW PROOF");
+  if (!t1_manifest_read(public_file(argv[2], mb, sizeof mb), &m) ||
+      !t1_read_policy(public_file(argv[3], pb, sizeof pb), &p))
+    return fail("BadInput");
+  if (kind == 2) {
+    S5View v;
+    if (!s5_read_view(public_file(argv[4], db, S5_VIEW_MAX), &v) ||
+        !s9_present_claim(&c, &m, &p, &v))
+      return fail("BadInput");
+  } else {
+    S5Request r;
+    if (!s5_read_request(public_file(argv[4], rb, sizeof rb), &r))
+      return fail("BadInput");
+    if (kind == 0) {
+      uint32_t caller;
+      S4Digest claim;
+      if (!parse_u32(argv[5], &caller) ||
+          s4_digest(public_file(argv[6], db, 32), &claim) != REPLY_OK ||
+          !s9_issue_claim(&c, &m, &p, &r, caller, &claim))
+        return fail("BadInput");
+    } else {
+      S5Share s;
+      if (!s5_read_share(public_file(argv[5], db, sizeof db), &s) ||
+          !s9_share_claim(&c, &m, &p, &r, &s))
+        return fail("BadInput");
+    }
+  }
+  pf = public_file(argv[argc - 1], proof, sizeof proof);
+  res = s9_verify(&c, pf);
+  return res == REPLY_OK ? 0 : fail(res == BAD_INPUT ? "BadInput" : "BadProof");
+}
+
+static int verify_s9_actual(int argc, char **argv) {
+  static uint8_t cd[256u * 1024u], proof[S9_CAP], ans[T1_OUTPUT_CAP + 1];
+  static const uint8_t zero32[32] = {0};
+  uint8_t mb[T1_MANIFEST_BYTES], pb[84 + 32 * S4_LEAVES], sb[144];
+  size_t tmp_len = 0;
+  T1Manifest manif;
+  S5Policy pol;
+  T1ActualEvidence act;
+  S8Step step;
+  S9Claim cl;
+  S4Digest ver, want_act, got_act;
+  Slice cds, anss, sts, pfs;
+  ReplyCode res;
+  unsigned i;
+
+  if (argc != 21)
+    return fail("usage: --s9-actual MANIF POL INST POL_ID CD CALLER HEIGHT BEFORE AFTER CODE WRITES EVENTS GAS PROP_OK EVDIG ANS ACTUAL STEP PROOF");
+  memset(&act, 0, sizeof act);
+  memset(&step, 0, sizeof step);
+  if (!t1_manifest_read(public_file(argv[2], mb, sizeof mb), &manif) ||
+      manif.target != T1_TARGET_EVM || manif.site.mode != 1u ||
+      !s9_v2_verifier_id(&ver) || memcmp(manif.verifier.b, ver.b, 32) != 0)
+    return fail("invalid S9 T2 manifest");
+  if (!t1_read_policy(public_file(argv[3], pb, sizeof pb), &pol) ||
+      !t1_manifest_matches(&manif, T1_TARGET_EVM, &manif.site, &pol.id, &pol.root, pol.n, pol.rules.t, &ver))
+    return fail("S9 policy/manifest mismatch");
+  if (!parse_hex(argv[4], act.instance.b, 32, &tmp_len) || tmp_len != 32 ||
+      !parse_hex(argv[5], act.policy.b, 32, &tmp_len) || tmp_len != 32)
+    return fail("bad S9 instance/policy hex");
+  cds = public_file(argv[6], cd, sizeof cd);
+  if (!cds.data) return fail("bad S9 calldata file");
+  if (!parse_u32(argv[7], &act.caller) || !parse_u32(argv[8], &act.height))
+    return fail("bad S9 caller/height");
+  if (!parse_hex(argv[9], act.before_root.b, 32, &tmp_len) || tmp_len != 32 || !s4_canonical(DIGEST(act.before_root)) ||
+      !parse_hex(argv[10], act.after_root.b, 32, &tmp_len) || tmp_len != 32 || !s4_canonical(DIGEST(act.after_root)))
+    return fail("bad S9 before/after root");
+  if (!parse_u32(argv[11], &act.code) || !parse_u32(argv[12], &act.writes) ||
+      !parse_u32(argv[13], &act.events) || !parse_u32(argv[14], &act.gas_limit) ||
+      !parse_u32(argv[15], &act.proposal_ok))
+    return fail("bad S9 u32 field");
+  if (!parse_hex(argv[16], act.event_digest.b, 32, &tmp_len) || tmp_len != 32)
+    return fail("bad S9 event_digest");
+  anss = public_file(argv[17], ans, sizeof ans);
+  if (!anss.data || anss.n > manif.output_cap) return fail("bad S9 reply file");
+  if (!parse_hex(argv[18], got_act.b, 32, &tmp_len) || tmp_len != 32 || !s4_canonical(DIGEST(got_act)))
+    return fail("bad S9 actual hex");
+  sts = public_file(argv[19], sb, sizeof sb);
+  if (!sts.data || sts.n != 144u) return fail("bad S9 step file");
+  pfs = public_file(argv[20], proof, sizeof proof);
+  if (!pfs.data) return fail("bad S9 proof file");
+
+  if (act.code > S5_STALE_STATE || act.code == S5_BAD_OPENING ||
+      act.gas_limit > manif.step_cap || act.events > 1u || act.proposal_ok > 1u)
+    return fail("S9 evidence range error");
+  if (!act.events && memcmp(act.event_digest.b, zero32, 32) != 0)
+    return fail("S9 nonzero event_digest with 0 events");
+  if (act.code != S5_OK) {
+    if (act.writes || act.events || act.proposal_ok ||
+        memcmp(act.before_root.b, act.after_root.b, 32) != 0 ||
+        anss.n != 1u || anss.data[0] != (uint8_t)act.code)
+      return fail("S9 refusal invariant violated");
+  }
+  if (!s9_calldata_digest(cds, &act.calldata_digest) ||
+      !t1_call_digest(anss, &act.reply_digest) ||
+      !t1_actual_digest(&act, &want_act) ||
+      memcmp(want_act.b, got_act.b, 32) != 0)
+    return fail("S9 H_ACTUAL digest mismatch");
+
+  {
+    const uint8_t *q = sb;
+    S8State *st[2] = {&step.before, &step.after};
+    unsigned s;
+    for (s = 0; s < 2u; ++s) {
+      st[s]->used = s4_read32(q); st[s]->reserved = s4_read32(q + 4); st[s]->count = s4_read32(q + 8); q += 12;
+      for (i = 0; i < S5_SLOTS; ++i) {
+        st[s]->phase[i] = s4_read32(q); st[s]->mask[i] = s4_read32(q + 4); st[s]->position[i] = s4_read32(q + 8); q += 12;
+      }
+    }
+    step.op = s4_read32(q); step.code = s4_read32(q + 4); step.selected = s4_read32(q + 8);
+    step.writes = s4_read32(q + 12); step.events = s4_read32(q + 16); step.index = s4_read32(q + 20);
+  }
+  if (!s9_actual_claim(&cl, &manif, &pol, &act, &step))
+    return fail("S9 actual claim rejected");
+  res = s9_verify(&cl, pfs);
+  return res == REPLY_OK ? 0 : fail(res == BAD_INPUT ? "BadInput" : "BadProof");
 }
 
 static int check_envelope_refusal(const uint8_t *rep, uint32_t code, uint32_t sel,
@@ -797,6 +928,10 @@ int main(int argc, char **argv) {
 
   if (argc >= 2 && !strcmp(argv[1],"--s8-issue")) return verify_authorization(argc,argv,1);
   if (argc >= 2 && !strcmp(argv[1],"--s8-share")) return verify_authorization(argc,argv,0);
+  if (argc >= 2 && !strcmp(argv[1],"--s9-issue")) return verify_s9_auth(argc,argv,0);
+  if (argc >= 2 && !strcmp(argv[1],"--s9-share")) return verify_s9_auth(argc,argv,1);
+  if (argc >= 2 && !strcmp(argv[1],"--s9-present")) return verify_s9_auth(argc,argv,2);
+  if (argc >= 2 && !strcmp(argv[1],"--s9-actual")) return verify_s9_actual(argc,argv);
   if (argc >= 2 && strcmp(argv[1], "--t2-actual") == 0) return verify_t2_actual(argc, argv);
   if (argc != 7 && argc != 8) { rc = fail("usage: t1-verify MANIFEST OP CALLER HEIGHT IN REPLY [WIT]"); goto done; }
   if (!parse_hex(argv[1], mb, sizeof mb, &mlen) || mlen != T1_MANIFEST_BYTES) { rc = fail("bad manifest hex"); goto done; }

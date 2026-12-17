@@ -47,11 +47,21 @@ int target_manifest_t2(const void *m, const IrProgram *prog,
                        const char *manifest_name,
                        const char *policy_path, const char *policy_def,
                        FILE *out, FILE *err);
+int target_manifest_t2_ex(const void *m, const IrProgram *prog,
+                          const char *manifest_name,
+                          const char *policy_path, const char *policy_def,
+                          int is_s9, FILE *out, FILE *err);
 int target_abi_t2(const void *m, const IrProgram *prog,
                   const char *manifest_name, FILE *out, FILE *err);
+int target_abi_t2_ex(const void *m, const IrProgram *prog,
+                     const char *manifest_name, int is_s9, FILE *out, FILE *err);
 int target_build_t2(const void *m, const IrProgram *prog,
                     const char *manifest_name,
                     const char *policy_path, const char *policy_def,
                     int runtime_only, const char *out_path, FILE *err);
+int target_build_t2_ex(const void *m, const IrProgram *prog,
+                       const char *manifest_name,
+                       const char *policy_path, const char *policy_def,
+                       int runtime_only, int is_s9, const char *out_path, FILE *err);
 
 #endif

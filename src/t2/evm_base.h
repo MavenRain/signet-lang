@@ -111,6 +111,9 @@ enum {
   EM_P_MASK_BUF  = 0x3F40, /* 32 B packed 1-2 byte mask scratch */
   EM_P_TMP_D0    = 0x3F60, /* 32 B temp digest */
   EM_P_TMP_D1    = 0x3F80, /* 32 B temp digest */
+  EM_S9_AUX_OFF  = 0x3FA0, /* 32 B S9 arg1 calldata offset (aux/prop/proof) */
+  EM_S9_AUX_LEN  = 0x3FC0, /* 32 B S9 arg1 remaining calldata length */
+  EM_S9_MANIF_DIG= 0x3FE0, /* 32 B S9 immutable manifest digest */
 
   /* ABI return output buffer (64B ABI header + 9B S5 header + <= 2749B payload + pad). */
   EM_OUT         = 0x4000, /* 0x4000..0x4FFF (4096 B) */
@@ -163,6 +166,7 @@ typedef struct {
   uint32_t fn_merkle_verify;
   uint32_t fn_merkle_ckpt;
   uint32_t fn_merkle_all_keys;
+  uint32_t fn_mpath_hdr;
   uint32_t fn_call_digest;
   uint32_t fn_fixture_proof;
   uint32_t fn_mem_eq;
@@ -177,8 +181,9 @@ int t2_pack_ro_data(const T1Manifest *manif, const S5Policy *pol,
 
 /* Emit all base crypto, Merkle, call-digest, fixture-proof, and return
    subroutines into A. Caller must emit the RO data block at lbl_ro_data
-   after executable code_end. */
+   after executable code_end. When is_s9 == 0 emits byte-identical S7 base. */
 void evm_emit_base(EvmAsm *a, EvmBase *b);
+void evm_emit_base_ex(EvmAsm *a, EvmBase *b, int is_s9);
 
 /* Helper inline snippets for clean EVM memory / integer operations. */
 void evm_mload_at(EvmAsm *a, uint32_t addr);

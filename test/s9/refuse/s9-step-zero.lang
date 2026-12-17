@@ -1,0 +1,4 @@
+def verS9 : Digest := hashBytes 20 (bytes 25 (octets
+  83 73 71 78 69 84 45 83 57 45 86 50 45 75 69 67 67 65 75 45 83 84 65 82 75))
+def s : Site := chainSite verS9 11 12 4 4
+def bad : Manifest := publicManifest targetT2 s verS9 verS9 3 2 verS9 8192 8192 131072 0 2048

@@ -1,4 +1,4 @@
-# Working on signet-lang with experimental off-chain proofs
+# Working on signet-lang
 
 Start with the [use table](README.md#when-to-use-signet-lang) and
 the [local safety profile](docs/SAFETY.md). Do not use private
@@ -13,6 +13,15 @@ language. See [PIN](PIN) and the [sample](README.md#try-the-sample).
 
 | Command | Expected result |
 |---|---|
+| `build/langc fmt FILE` | Print canonical text. Comments are dropped. Write to a different path. |
+| `build/langc fmt --check FILE` | Exit 0 silently for canonical bytes. `FMT_DIFF` exits 1. |
+| `build/langc check --json test/s10/observations.lang` | Read one `signet-check-v1` line with ten typed definitions and five laws. |
+| `build/langc check --json test/s10/refuse/endpoint.lang` | Exit 1 with `PATH_ENDPOINT`, four parsed, two typed and one law. |
+| `make check-s10` | Check round trips, editor identities, artifacts, CLI parity and diagnostics. |
+| `make check-s10-sanitize` | Include ASan, UBSan and byte comparisons across TinyCC and Clang. |
+| `make check-s9` | Test S8 prerequisite fixes, S9-v2 STARK/FRI prover/verifier, Cancun EVM unit verifier and full 3-of-2/16-of-16 T2-v2 differential suite. |
+| `make check-s9-sanitize` | Repeat S9 under ASan and UBSan and compare S9-v2 proof bins and `signet-t2-v2` JSON/hex across TinyCC and Clang. |
+| `build/langc build test/s9/s9_policy.lang --t2 --s9 --manifest t2S9Policy --policy-def pol3 -o build/t2_s9.json` | Write one audited `signet-t2-v2` local Cancun EVM bundle with real on-chain STARK/FRI verification (refuses S7 fixture verifier IDs). |
 | `make check-s8` | Test masked authorization, batch presentation and bounded execution proofs. |
 | `make check-s8-sanitize` | Repeat under ASan and UBSan and compare authorization proof bytes. |
 | `make build` | TinyCC builds `build/langc` and `build/fronttool`. |
@@ -72,11 +81,14 @@ Read the [protocol](docs/PROTOCOL.md), [S5 relations](docs/RELATIONS.md),
 [target T1](docs/T1.md), [target T2](docs/T2.md) and
 [security obligations](docs/SECURITY.md) before work on proofs or targets.
 Keep the suite provisional. Keep all private data out of test files.
-Read the [S8 limits](docs/PROOFS.md) before changing the verifier. Keep the local
-witness checks and S6/S7 fixture proof interfaces out of any live proof
-interface.
-The formatter, JSON checks, Skill and MCP server
-come in S10 and S11. Preserve the [database rules](docs/DATABASE.md)
+Read the [S8 and S9-v2 limits](docs/PROOFS.md) before changing either
+verifier. Keep the local witness checks and S6/S7 fixture proof
+interfaces isolated from any real verifier or `--t2 --s9` manifest.
+Use the [formatter and JSON reference](docs/CHECK-JSON.md).
+Run the checker after formatting. On refusal, start with the code,
+definition and position. Check the process exit and `ok` before
+using the entries. S11 still needs the Skill, MCP server and token
+benchmark. Preserve the [database rules](docs/DATABASE.md)
 and [safety rules](SPEC.md#8-host-and-target). Keep examples that must
 trap in the seed separate from tests for refusal by the new checker.
 

@@ -1544,6 +1544,7 @@ int elaborate_program(Arena *arena, const DeclList *decls, Machine *m, Diag *dia
 #endif
     if (!check_decl(&c, &decls->items[i]))
       return 0;
+    if (diag->progress && !diag->set) diag->progress->checked = i + 1;
   }
   m->def = NULL;
 #ifdef SIGNET_EDITOR
