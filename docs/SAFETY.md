@@ -84,6 +84,21 @@ Discard incomplete output and `OOM` reports even when the checker
 exits 1. The drafts grant no authority to publish,
 pay, sign or deploy. Ask separately under Q14 for each live action.
 
+The [deployment planner](DEPLOYMENT.md) reads public, synthetic
+fixtures only. Keep network wallets outside the signature scheme.
+Treat a quote, a synthetic transaction hash and a matching replay as
+local examples. None grants authority or proves a live outcome.
+Require zero creation value. Even a successful status can accompany
+empty runtime code. Check address, runtime and initial state separately.
+Keep reverts and gas exhaustion as errors. Preserve unknown outcomes,
+bound the wait and reconcile by hash before considering a retry.
+
+For every live lookup, request, faucet or funding action, signature,
+transaction, submission, deployment, release, listing or retry, state
+the specific action, target, limits and effect. Wait for its own
+approval. Recheck chain and cost before any authorized submission.
+Never retry automatically. Keep the drafts inactive.
+
 ## Base computation
 
 Check the [base terms](BASE.md#checked-terms) during preparation.

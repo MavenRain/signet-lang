@@ -1,0 +1,47 @@
+def programId : Digest := hashBytes 20 (bytes 3 (octets 83 49 51))
+
+def policyId : Digest :=
+  digestValue
+  (decodeDigest
+    (bytes 32
+      (octets 56 239 238 111 98 205 85 60 215 80 228 26 215 178 72 55 24 235 57 115 207 205 55
+        172 242 119 163 216 219 184 245 40)))
+
+def keyRoot : Digest :=
+  digestValue
+  (decodeDigest
+    (bytes 32
+      (octets 203 196 10 106 52 171 85 137 21 92 18 23 51 78 43 173 159 211 37 157 224 248 117
+        58 51 203 10 178 101 97 12 245)))
+
+def verifierId : Digest :=
+  hashBytes 20
+  (bytes 25 (octets 83 73 71 78 69 84 45 83 57 45 86 50 45 75 69 67 67 65 75 45 83 84 65 82 75))
+
+def telcoinSite : Site := chainSite programId 13003 13103 4 4
+
+def ethereumSite : Site := chainSite programId 13004 13104 4 4
+
+def telcoin : Manifest :=
+  publicManifest targetT2 telcoinSite policyId keyRoot 3 2 verifierId 8192 8192 131072 30000000
+  2048
+
+def ethereum : Manifest :=
+  publicManifest targetT2 ethereumSite policyId keyRoot 3 2 verifierId 8192 8192 131072 30000000
+  2048
+
+def mainSites : Path
+  (Prod (Prod Manifest Manifest) (Prod Flag (Prod Flag (Prod Flag (Prod Flag Flag)))))
+  (pair (pair telcoin ethereum)
+    (pair (checksManifest targetT2 telcoinSite policyId keyRoot 3 2 verifierId telcoin)
+      (pair (checksManifest targetT2 ethereumSite policyId keyRoot 3 2 verifierId ethereum)
+        (pair (checksManifest targetT2 ethereumSite policyId keyRoot 3 2 verifierId telcoin)
+        (pair (checksManifest targetT2 telcoinSite policyId keyRoot 3 2 verifierId ethereum)
+        (sameDigest (manifestDigest telcoin) (manifestDigest ethereum)))))))
+  (pair
+    (pair
+      (publicManifest targetT2 (chainSite programId 13003 13103 4 4) policyId keyRoot 3 2
+        verifierId 8192 8192 131072 30000000 2048)
+      (publicManifest targetT2 (chainSite programId 13004 13104 4 4) policyId keyRoot 3 2
+        verifierId 8192 8192 131072 30000000 2048))
+    (pair flagYes (pair flagYes (pair flagNo (pair flagNo flagNo))))) := refl

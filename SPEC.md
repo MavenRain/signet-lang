@@ -1,6 +1,6 @@
 # signet-lang specification
 
-S12 (offline discovery and funding drafts), 2026-12-17 Pacific.
+S13 (offline deployment planning), 2026-12-17 Pacific.
 This specification sets acceptance conditions.
 The [status](docs/STATUS.md) lists the features that work today.
 
@@ -328,18 +328,18 @@ found during the local checks.
 | O4 | Q2, Q3. S4 fixes [local encodings, constants and vectors](docs/BASE.md) and compares three hashes. S8 measures Poseidon2-only off-chain proofs (`17,508..20,214` permutations, exceeding 700M Cancun gas). S9 measures a single-hash Suite 3 vertical Poseidon2-only Cancun blocker (~95M gas at `q = 56`) and versions the provisional hybrid hash-only profile `s9-v2-hybrid-p2-keccak` (Suite 3 Poseidon2 vertical AIR + Suite 1 Keccak-256 Merkle/Channel; no elliptic curves, pairings or lattices). | Resolve the single-hash vs hybrid suite choice with full classical and quantum security analysis and measured proof costs across candidates. Recheck all bindings and vectors before final selection. No final suite is approved. |
 | O5 | Q4 to Q6. S5 checks [bounded relations](docs/RELATIONS.md), stateless use examples, the public record and the private presentation relation. S9 adds zero-batch private chain `PRESENT` proofs in `s9-v2-hybrid-p2-keccak` against on-chain `H_CHECKPOINT`. Isolated one-time recovery can permit reuse. | Establish the [security obligations](docs/SECURITY.md) for repeated use, fresh randomness, registration, availability, blindness, unlinkability under stated leakage, threshold and one-more forgery bounds. |
 | O6 | Q12. Check proposals before writing and produce separate actual-call proofs. S8 delivers an experimental off-chain C STARK/FRI prototype. S9 resolves S8 prerequisite gaps (independent manifest/host-fact checks, fixture refusal, `StaleState`-before-`BadProof`, `COMBINE` issue auth) and delivers local Cancun EVM STARK/FRI verification (`--t2 --s9`) for `ISSUE`, `SHARE`, `PROPOSE` and zero-batch private chain `PRESENT`, plus off-chain `ACTUAL` proofs including refusals (`build/t1-verify --s9-actual`). S6/S7 fixture tags remain isolated test controls. | Complete full target opcode trace coverage, FRI proximity/list-decoding proof, QROM transcript reduction, full-view ZK simulator, adaptive/one-more knowledge extractor and aggregate classical and quantum error budget. |
-| O7 | Q13, Q14. Test networks first. S10 and S11 provide [local tools](docs/VALIDATION.md#s11-gate). S12 checks [inactive drafts](drafts/README.md) offline. | Deployment dry runs, failure fixtures and final replay remain open. Obtain separate approval for each external action. |
+| O7 | Q13, Q14. Test networks first. S10 and S11 provide [local tools](docs/VALIDATION.md#s11-gate). S12 checks [inactive drafts](drafts/README.md). S13 checks [offline dry runs and failure fixtures](docs/VALIDATION.md#s13-gate). | Live deployment and a real verified receipt for each approved deployment remain open, as does final replay. Obtain separate approval for each external action, including retries. |
 
 ## 10. Milestones
 
 | Requirement | Scope and decision | Evidence and limit | Slices |
 |---|---|---|---|
 | R1 | No run-time error, Q7 | [Local evidence](docs/SAFETY.md), [T1 binary audit](docs/T1.md), [T2 bytecode audit](docs/T2.md) (including S9-v2 EIP-170/EIP-3860 and 16-of-16 Cancun gas bounds) and [seed traps](probe/CAPABILITY.md#4-naturals). | S2, S6, S7, S9 |
-| R2 | TinyCC, D18 | [Gate](docs/VALIDATION.md) checks S2 to S12 and the kit. Future slices need the same host checks. | S0 to S14 |
+| R2 | TinyCC, D18 | [Gate](docs/VALIDATION.md) checks S2 to S13 and the kit. Future slices need the same host checks. | S0 to S14 |
 | R3 | Cubical kernel, Q10 and Q11 | [Kernel rules](docs/KERNEL.md) and [admission limits](docs/ADMISSION.md#limits-of-the-judgment). Apply O1 at each extension. | S2 |
 | R4 | Minimum hash-based base, Q2 and Q3 | [Local profile](docs/BASE.md), [S4 gate](docs/VALIDATION.md#s4-gate) and [S9-v2 feasibility](docs/PROOFS.md#cancun-feasibility-and-single-hash-blocker). O4 remains. | S4, S8, S9 |
 | R5 | Blind threshold signatures, Q4 to Q6 | [Protocol laws](docs/VALIDATION.md#s5-gate), [S9-v2 private chain PRESENT](docs/PROOFS.md#s9-v2-on-chain-hybrid-profile) and [S1 model](probe/RESULTS.md#signature-state-machine). O5 remains. | S5, S8, S9 |
-| R6 | Wasm and EVM, Q8 and Q13 | [Target T1](docs/T1.md), [Target T2](docs/T2.md) (S7 fixture and S9-v2 real verifier), [S9 gate](docs/VALIDATION.md#s9-gate) and [S1 EVM checks](probe/RESULTS.md). T1 proof integration and deployment dry runs (O7) remain. | S6, S7, S9, S13 |
+| R6 | Wasm and EVM, Q8 and Q13 | [Target T1](docs/T1.md), [Target T2](docs/T2.md) (S7 fixture and S9-v2 real verifier), [S9 gate](docs/VALIDATION.md#s9-gate), [S1 EVM checks](probe/RESULTS.md) and [S13 offline deployment planning](docs/DEPLOYMENT.md). T1 proof integration and live deployments (O7) remain. | S6, S7, S9, S13 |
 | R7 | Execution and signature proofs, Q12 | [Statements](docs/PROTOCOL.md#statements-and-verification), `H_RUN`/`H_ACTUAL` run evidence, [S8/S9-v2 STARK/FRI](docs/PROOFS.md) and `t1-verify --s9-*`. Full target traces and O6 remain. | S8, S9 |
 | R8 | Checked database, Q1 and Q9 | [Editor tests](docs/VALIDATION.md#s6-gate) across formats 1 to 4 (unchanged in S7) and [S1 comparison](probe/RESULTS.md#database). O3 remains. | S3 to S6 |
 | R9 | Agent tools and local drafts, Q14 | [Use table](README.md#when-to-use-signet-lang), [S10 and S11 checks](docs/VALIDATION.md#s11-gate), [S12 replay](docs/VALIDATION.md#s12-gate) and [plan](docs/PLAN.md#9-r9-tools-for-agents). O7 remains. | S10 to S14 |

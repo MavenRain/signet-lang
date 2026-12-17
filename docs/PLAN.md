@@ -234,6 +234,13 @@ language's signature scheme.
 
 ### Deployment
 
+The [S13 planner](DEPLOYMENT.md) checks public synthetic Adiri and
+Sepolia fixtures before Telcoin and Ethereum. It has no live mode.
+The [offline gate](VALIDATION.md#s13-gate) leaves each real receipt
+open. Under Q14 request approval separately for every live action,
+including each lookup, submission and retry. Specify the action,
+target, limits and effect. Wait for that answer.
+
 1. Run a dry run first. Show the target, code identity, initial state,
    public account, fee limit and shortfall. Check the configured chain
    ID, nonce, gas and balance. A dry run must never sign or broadcast.
@@ -376,7 +383,7 @@ until the user requests a commit. Sign off each approved commit.
 | S10 | Formatter and JSON checks | [Round trips and differential gate](VALIDATION.md#s10-gate), [laws](../test/s10/observations.lang) and [partial progress cases](../test/s10/refuse/expect.txt). |
 | S11 | Skill, MCP server and token comparison | [Replay](VALIDATION.md#s11-gate) the examples, tool results and measurements. |
 | S12 | Discovery and funding drafts | [Validate offline](VALIDATION.md#s12-gate) with example requests, replies and local checker comparisons. |
-| S13 | Deploy tools, test networks first | Dry runs, failure fixtures and a receipt for each separately approved deployment. |
+| S13 | Deploy tools, test networks first | [Dry runs and failure fixtures](DEPLOYMENT.md) are offline. Obtain and verify a real receipt for each separately approved deployment. |
 | S14 | Close the plan | Replay all gates from a clean checkout and list remaining limits. |
 
 S5 defines the signature laws before the proof system exists. Use

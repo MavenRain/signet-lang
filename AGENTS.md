@@ -17,6 +17,9 @@ and the [four graded examples](SKILL.md).
 | `build/langc mcp` | Check inline public source over [stdio](docs/MCP.md). Close stdin to finish. |
 | `make check-s12` | Replay the [local proposals](drafts/README.md) and check refusal progress against the CLI. |
 | `make check-s12-sanitize` | Compare eight complete checker reports across TinyCC and sanitized Clang. |
+| `make plan-testnets` | Build and check the synthetic Adiri and Sepolia [deployment plans](docs/DEPLOYMENT.md) locally. |
+| `make check-s13` | Replay four offline plans and their failure cases, test configurations first. |
+| `make check-s13-sanitize` | Compare planner reports, bundles, controls and EVM observations across both C builds. |
 | `make check-s11` | Replay the Skill, protocol and Signet comparison laws. |
 | `make check-s11-sanitize` | Compare three complete transcripts across TinyCC and sanitized Clang. |
 | `make check-s11-tokens RANKS=/path/to/cl100k_base.tiktoken PYTHON_CONFIG=python3.14-config` | Run the [offline comparison](docs/TOKENS.md) with the pinned local inputs. |

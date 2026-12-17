@@ -1,5 +1,15 @@
 # signet-lang status
 
+S13 adds an [offline deployment planner](DEPLOYMENT.md). It checks
+synthetic Adiri and Sepolia plans before Telcoin and Ethereum. It
+binds a pinned S9-v2 build to its site, audited code and initial
+state, estimates a maximum cost and checks a second snapshot before
+one simulated attempt. The [gate](VALIDATION.md#s13-gate) rejects
+empty runtime even on success, preserves unknown outcomes and
+reconciles by a synthetic hash. There is no live transport, signing
+or broadcast. These fixtures do not establish live readiness or
+complete the missing S8 observed code and calldata links.
+
 S12 adds [offline discovery and funding drafts](../drafts/README.md).
 The [replay](VALIDATION.md#s12-gate) checks two signer orders against
 the local compiler. Both reach quorum. Reversing the order breaks the
@@ -155,8 +165,10 @@ No live chain or deployment has approval here.
 
 ## Next step
 
-Deployment dry runs and failure fixtures remain future work. Keep
-the drafts local. Under Q14 obtain separate approval before each
-external action. See the [slices](PLAN.md#11-slices) and
+Keep the drafts local. Live checks, a real verified receipt for each
+separately approved deployment and final replay remain outstanding.
+Under Q14 specify the action, target, limits and effect and wait for
+separate approval before each external action, including any lookup
+or retry. See the [slices](PLAN.md#11-slices) and
 [open items](../SPEC.md#9-open-items). Keep O1 to O7 open until their
 acceptance checks pass.

@@ -783,6 +783,57 @@ check-s12-sanitize: check-s12
 	build/s12-replay-san build/langc-s12-san build/s12-san.jsonl build/langc-s12-small-san
 	cmp build/s12.jsonl build/s12-san.jsonl
 
+# Offline deployment fixtures. Only the test harness runs the local EVM.
+S13_PLAN = src/plan/main.c src/plan/fixtures.c src/plan/evidence.c \
+	src/t2/evm_asm.c src/mcp/json.c src/base/merkle.c $(HASH)
+S13_PREP = test/s13/prepare.c $(S10_CASES)
+S13_TEST = test/s13/check.c src/mcp/json.c $(S10_CASES)
+S13_HEADERS = test/s13/samples.h test/s10/cases.h $(HEADERS)
+S13_EVM = $(shell command -v evm)
+
+build/signet-plan: $(S13_PLAN) src/plan/plan.h $(HEADERS) | build/langc
+	$(TCC) $(CFLAGS) -o $@ $(S13_PLAN)
+
+build/s13-prepare: $(S13_PREP) $(S13_HEADERS) | build/langc
+	$(TCC) $(CFLAGS) -o $@ $(S13_PREP)
+
+build/s13-check: $(S13_TEST) $(S13_HEADERS) | build/langc
+	$(TCC) $(CFLAGS) -o $@ $(S13_TEST)
+
+.PHONY: plan-testnets plan-fixtures check-s13 check-s13-sanitize
+plan-testnets plan-fixtures: build/langc build/signet-plan build/s13-prepare
+	build/s13-prepare build/langc "$(S13_EVM)" build/s13 build/signet-plan $(if $(filter plan-testnets,$@),testnets,all)
+
+check-s13: check-clang dashes plan-fixtures build/s13-check
+	build/s13-check build/signet-plan build/s13.jsonl build/s13
+
+check-s13-sanitize: check-s13
+	$(S10_SAN) -o build/langc-s13-san $(SRC) build/domain.c
+	$(S10_SAN) -DPLAN_PREFIX='"build/s13-san"' -o build/signet-plan-san $(S13_PLAN)
+	$(S10_SAN) -o build/s13-prepare-san $(S13_PREP)
+	$(S10_SAN) -o build/s13-check-san $(S13_TEST)
+	build/s13-prepare-san build/langc-s13-san "$(S13_EVM)" build/s13-san build/signet-plan-san all
+	build/s13-check-san build/signet-plan-san build/s13-san.jsonl build/s13-san
+	cmp build/s13-adiri.json build/s13-san-adiri.json
+	cmp build/s13-sepolia.json build/s13-san-sepolia.json
+	cmp build/s13-adiri.evm build/s13-san-adiri.evm
+	cmp build/s13-sepolia.evm build/s13-san-sepolia.evm
+	cmp build/s13-adiri.empty build/s13-san-adiri.empty
+	cmp build/s13-sepolia.empty build/s13-san-sepolia.empty
+	cmp build/s13-telcoin.json build/s13-san-telcoin.json
+	cmp build/s13-ethereum.json build/s13-san-ethereum.json
+	cmp build/s13-telcoin.evm build/s13-san-telcoin.evm
+	cmp build/s13-ethereum.evm build/s13-san-ethereum.evm
+	cmp build/s13-telcoin.empty build/s13-san-telcoin.empty
+	cmp build/s13-ethereum.empty build/s13-san-ethereum.empty
+	cmp build/s13-adiri.preflight build/s13-san-adiri.preflight
+	cmp build/s13-sepolia.preflight build/s13-san-sepolia.preflight
+	cmp build/s13-telcoin.preflight build/s13-san-telcoin.preflight
+	cmp build/s13-ethereum.preflight build/s13-san-ethereum.preflight
+	cmp build/s13-s7.json build/s13-san-s7.json
+	cmp build/s13-source.json build/s13-san-source.json
+	cmp build/s13.jsonl build/s13-san.jsonl
+
 # Optional, offline comparison tools. Each expression or test owns its assertions.
 RUSTC ?= rustc
 PYTHON ?= python3
@@ -816,6 +867,7 @@ check-s11-tokens-sanitize: check-s11-tokens build/s11-tokens-san build/s11-compa
 	build/s11-comparison-san --tokens build/s11-tokens-san "$(RANKS)"
 
 check-clang: build/domain.c
+	$(CC) $(CLANG_FLAGS) src/plan/*.c test/s13/*.c
 	$(CC) $(CLANG_FLAGS) test/s12/*.c
 	$(CC) $(CLANG_FLAGS) $(filter-out test/s11/tokenizer.c,$(wildcard test/s11/*.c))
 	$(CC) $(CLANG_FLAGS) -DSIGNET_KIT $(KIT) build/domain.c
@@ -880,7 +932,7 @@ cli: build/langc
 dashes:
 	@status=0; rg -n -g '!design/DESIGN.md' -g '!build/**' '\x{2013}|\x{2014}' . || status=$$?; test "$$status" -eq 1
 
-check: build/langc build/fronttool check-clang laws evidence replay cli dashes check-s4 check-s5 check-s6 check-s7 check-s8 check-s9 check-s10 check-s11 check-s12 \
+check: build/langc build/fronttool check-clang laws evidence replay cli dashes check-s4 check-s5 check-s6 check-s7 check-s8 check-s9 check-s10 check-s11 check-s12 check-s13 \
        build/kit/build/langc build/kit/test build/kit/examples \
        $(if $(strip $(SQLITE_DIR)),check-s3 check-base-editor check-protocol-editor check-t1-editor,identity)
 	$(MAKE) -C build/kit -f ../../Makefile kit-tests

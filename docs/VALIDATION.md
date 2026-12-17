@@ -1,5 +1,36 @@
 # Validation
 
+## S13 gate
+
+Keep the [S12 gate](#s12-gate) and its prerequisites. Use the
+[pinned tools](../PIN), including TinyCC, Clang and the standalone
+Geth `evm` 1.14.12-stable. Use a fresh source export and build
+directory for each command. The first includes `check-s13`.
+
+~~~text
+python3 -P probe/guard.py --rss-mb 3600 --timeout 14400 -- make -B check SQLITE_DIR=/path/to/sqlite
+python3 -P probe/guard.py --rss-mb 3600 --timeout 14400 -- make check-s13-sanitize SQLITE_DIR=/path/to/sqlite
+~~~
+
+Require guard verdict `exit`, exit 0, strict C99, `make dashes` and
+clean sanitizer streams. Compare `build/s13.jsonl` byte for byte with
+`build/s13-san.jsonl`. Each run checks 354 reports and 11 usage
+refusals. Compare all four bundles and their preflight, receipt and
+empty-code dumps across builds. Also compare the S7 and source-only
+controls. Keep generated data local.
+
+| Check | Required observations |
+|---|---|
+| [Preparation](../test/s13/prepare.c) | Check and format both site pairs. Run creation in the local EVM at the declared bound, at the proposed gas limit and with nonzero value. Validate Adiri and Sepolia before preparing the second pair. |
+| [Build evidence](../src/plan/evidence.c) | Bind canonical S9-v2 bytes, audit creation and runtime, and recompute code identity. Refuse the S7 bundle, checker report, a different site and changed or incomplete evidence. |
+| [Dry run](DEPLOYMENT.md#read-a-plan) | Require the preflight dump. Check zero value, chain, account, nonce, gas, price, overflow, fee limit, balance and exact shortfall. No hash, signing, broadcast or simulated attempt. |
+| [Replay](DEPLOYMENT.md#exercise-refusals) | Reject a stale final quote before any attempt. Match synthetic origin, chain and hash. Verify address, nonempty runtime and initial state. Keep revert, exhausted gas and unknown results distinct. Stop within three observations and never retry. |
+| [Controls](../test/s13/check.c) | Corrupt build files and observed bytes, add an unexpected storage slot and withhold either test site's evidence from later targets. Refuse implicit targets, live options, signing, broadcast and retry requests. |
+
+For manual examples use the [planner guide](DEPLOYMENT.md). These
+checks establish no live result. Each authorized deployment still
+requires a real receipt and independent checks under Q14.
+
 ## S12 gate
 
 Keep the [S11 gate](#s11-gate) and its prerequisites. The full
