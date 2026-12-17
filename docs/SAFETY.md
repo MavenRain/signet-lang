@@ -75,6 +75,15 @@ respective interfaces. Only a target build checks coverage of its
 particular code, verifier and policy. Guard output, hints and counters
 provide no proof of target execution or authenticated metering.
 
+In the [offline discovery replay](../drafts/README.md), verify the
+exact synthetic source, exit status and entire local JSON line. A
+422 example must retain partial progress, a diagnostic and empty
+entries. Never promote it to success based on counts alone. A price
+challenge, rejected request or unavailable checker has no report.
+Discard incomplete output and `OOM` reports even when the checker
+exits 1. The drafts grant no authority to publish,
+pay, sign or deploy. Ask separately under Q14 for each live action.
+
 ## Base computation
 
 Check the [base terms](BASE.md#checked-terms) during preparation.

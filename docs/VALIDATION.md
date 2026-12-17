@@ -1,5 +1,33 @@
 # Validation
 
+## S12 gate
+
+Keep the [S11 gate](#s11-gate) and its prerequisites. The full
+`make -B check` includes `check-s12`. From a separate clean export run
+
+~~~text
+python3 -P probe/guard.py --rss-mb 3600 --timeout 14400 -- make check-s12-sanitize SQLITE_DIR=/path/to/sqlite
+~~~
+
+Require guard verdict `exit`, exit 0, strict C99, `make dashes` and
+clean sanitizer streams. Compare `build/s12.jsonl` and
+`build/s12-san.jsonl` byte for byte. Each contains eight CLI reports.
+Keep them local. The [draft guide](../drafts/README.md) gives the
+commands and expected observations for the first two.
+
+| Fixture | Required observations |
+|---|---|
+| Registry | One placeholder package, one local stdio transport. No remote endpoint. Keep the actual stdio replay in S11. |
+| OpenAPI | One proposed POST. Resolve only local schema references. Check strict request shape, byte limits and disjoint examples for 200, 400, 402, 413, 422 and 503. |
+| x402 | Verify the proposed amount and identical retry input. Require canonical sources, exact report bytes and a single signer order change. The 422 keeps 6 parsed, 5 typed and 1 law. Changing counts, losing the final LF or swapping success and failure must fail comparison. |
+| Other CLI reports | Check state, T1, both T2 profiles and two front end refusals. Separately exclude a usage error (exit 2) and an `OOM` report from the S10 reduced arena (exit 1). |
+| Funding | Check four inactive files, human channel placeholders, unknown observations and the proposed AgentFund deliverable, acceptance and release conditions. |
+
+The C tests check the schema subset used here and run fixed local
+commands on public fixtures. They do not execute draft text, connect
+to a service, validate a general OpenAPI document, test settlement or
+activate a listing. Each later live action needs separate Q14 approval.
+
 ## S11 gate
 
 Keep the full [S10 gate](#s10-gate) below. The full `make -B check` now

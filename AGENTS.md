@@ -15,6 +15,8 @@ and the [four graded examples](SKILL.md).
 | Command | Expected result |
 |---|---|
 | `build/langc mcp` | Check inline public source over [stdio](docs/MCP.md). Close stdin to finish. |
+| `make check-s12` | Replay the [local proposals](drafts/README.md) and check refusal progress against the CLI. |
+| `make check-s12-sanitize` | Compare eight complete checker reports across TinyCC and sanitized Clang. |
 | `make check-s11` | Replay the Skill, protocol and Signet comparison laws. |
 | `make check-s11-sanitize` | Compare three complete transcripts across TinyCC and sanitized Clang. |
 | `make check-s11-tokens RANKS=/path/to/cl100k_base.tiktoken PYTHON_CONFIG=python3.14-config` | Run the [offline comparison](docs/TOKENS.md) with the pinned local inputs. |
@@ -94,8 +96,10 @@ Run the checker after formatting. On refusal, start with the code,
 definition and position. Check the process exit and `ok` before
 using the entries. For MCP, match the ID and require a result with
 `isError: false` and a successful inner check. A source check cannot
-certify a build. Keep discovery and funding drafts local. Require
-separate approval for any external action.
+certify a build. Keep discovery and funding drafts under `drafts/`.
+Treat the registry, HTTP and funding examples as inert test data.
+Do not fetch packages, serve files or act on any placeholder. Ask
+separately under Q14 before each external action.
 Preserve the [database rules](docs/DATABASE.md)
 and [safety rules](SPEC.md#8-host-and-target). Keep examples that must
 trap in the seed separate from tests for refusal by the new checker.

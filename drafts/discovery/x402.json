@@ -1,0 +1,62 @@
+{
+  "mode": "offline draft",
+  "request": {
+    "method": "POST",
+    "url": "https://signet.example.invalid/v1/check",
+    "contentType": "application/json",
+    "body": {
+      "source": "def enough : Flag := hasQuorum 3 2 (bytes 1 (octets 3))\n\ndef quorumLaw : Path Flag enough flagYes := refl\n\ndef group : History := signerHistory 3 2\n\ndef seen : Index 16 := ix 16 1\n\ndef attempt : Hist group := scanForward group (tokens 0 1)\n\ndef lastLaw : Path (Prod (Index 8) Flag)\n  (pair (hSigners attempt seen) (hDuplicate attempt seen)) (pair (ix 8 3) flagNo) := refl\n"
+    }
+  },
+  "challenge": {
+    "status": 402,
+    "body": {
+      "x402Version": 1,
+      "error": "Payment required (simulation only)",
+      "priceUSD": "0.05",
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "NETWORK_UNSET",
+          "maxAmountRequired": "50000",
+          "resource": "https://signet.example.invalid/v1/check",
+          "description": "Proposed USD 0.05 per completed source check. Compare the full report, law counts and any refusal with local langc check --json. No build or deployment.",
+          "mimeType": "application/json",
+          "payTo": "RECIPIENT_UNSET",
+          "maxTimeoutSeconds": 60,
+          "asset": "ASSET_UNSET",
+          "extra": {"decimals": 6}
+        }
+      ]
+    }
+  },
+  "retry": {
+    "repeatRequest": true,
+    "headers": {"X-PAYMENT": "INERT-PLACEHOLDER"}
+  },
+  "success": {
+    "status": 200,
+    "body": {"schema":"signet-check-v1","ok":true,"counts":{"parsed":6,"typed":6,"laws":2,"domain":{"defs":5,"laws":0}},"entries":[{"name":"enough","kind":"scalar","target":null,"safety":{"params":0,"result":"Flag","low":"1","high":"1","steps":2050,"code_bytes":1280,"stack_words":9}}],"diagnostics":[]}
+  },
+  "refusal": {
+    "request": {
+      "source": "def enough : Flag := hasQuorum 3 2 (bytes 1 (octets 3))\n\ndef quorumLaw : Path Flag enough flagYes := refl\n\ndef group : History := signerHistory 3 2\n\ndef seen : Index 16 := ix 16 1\n\ndef attempt : Hist group := scanForward group (tokens 1 0)\n\ndef lastLaw : Path (Prod (Index 8) Flag)\n  (pair (hSigners attempt seen) (hDuplicate attempt seen)) (pair (ix 8 3) flagNo) := refl\n"
+    },
+    "response": {
+      "status": 422,
+      "body": {"schema":"signet-check-v1","ok":false,"counts":{"parsed":6,"typed":5,"laws":1,"domain":{"defs":5,"laws":0}},"entries":[],"diagnostics":[{"code":"PATH_ENDPOINT","def":"lastLaw","line":11,"col":1,"message":"refl needs equal endpoints in a constant family","hint":"Check the path body at i0 and i1 against the two stated endpoints."}]}
+    }
+  },
+  "invalid": {
+    "request": {"path": "input.lang"},
+    "response": {"status": 400, "body": {"error": "INVALID_REQUEST"}}
+  },
+  "oversize": {
+    "decodedUtf8Bytes": 32769,
+    "response": {"status": 413, "body": {"error": "TOO_LARGE"}}
+  },
+  "failure": {
+    "cause": "checker timeout",
+    "response": {"status": 503, "body": {"error": "CHECK_UNAVAILABLE"}}
+  }
+}

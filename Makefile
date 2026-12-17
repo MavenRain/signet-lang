@@ -764,6 +764,25 @@ check-s11-sanitize: check-s11 build/s11-comparison-san
 	build/s11-comparison-san build/langc-s11-san build/s11-san.comparison
 	cmp build/s11.comparison build/s11-san.comparison
 
+S12_TEST = test/s12/replay.c test/s12/schema.c src/mcp/json.c $(S10_CASES)
+S12_HEADERS = test/s12/drafts.h src/mcp/json.h test/s10/cases.h
+
+build/s12-replay: $(S12_TEST) $(S12_HEADERS) | build/langc
+	$(TCC) $(CFLAGS) -o $@ $(S12_TEST)
+
+.PHONY: check-s12 check-s12-drafts check-s12-sanitize
+check-s12: check-clang dashes check-s12-drafts
+
+check-s12-drafts: build/s12-replay build/langc build/langc-s10-small
+	build/s12-replay build/langc build/s12.jsonl build/langc-s10-small
+
+check-s12-sanitize: check-s12
+	$(S10_SAN) -o build/langc-s12-san $(SRC) build/domain.c
+	$(S10_SAN) $(S10_SMALL) -o build/langc-s12-small-san $(SRC) build/domain.c
+	$(S10_SAN) -o build/s12-replay-san $(S12_TEST)
+	build/s12-replay-san build/langc-s12-san build/s12-san.jsonl build/langc-s12-small-san
+	cmp build/s12.jsonl build/s12-san.jsonl
+
 # Optional, offline comparison tools. Each expression or test owns its assertions.
 RUSTC ?= rustc
 PYTHON ?= python3
@@ -797,6 +816,7 @@ check-s11-tokens-sanitize: check-s11-tokens build/s11-tokens-san build/s11-compa
 	build/s11-comparison-san --tokens build/s11-tokens-san "$(RANKS)"
 
 check-clang: build/domain.c
+	$(CC) $(CLANG_FLAGS) test/s12/*.c
 	$(CC) $(CLANG_FLAGS) $(filter-out test/s11/tokenizer.c,$(wildcard test/s11/*.c))
 	$(CC) $(CLANG_FLAGS) -DSIGNET_KIT $(KIT) build/domain.c
 	$(CC) $(CLANG_FLAGS) $(filter-out test/s10/identity.c,$(wildcard test/s10/*.c))
@@ -860,7 +880,7 @@ cli: build/langc
 dashes:
 	@status=0; rg -n -g '!design/DESIGN.md' -g '!build/**' '\x{2013}|\x{2014}' . || status=$$?; test "$$status" -eq 1
 
-check: build/langc build/fronttool check-clang laws evidence replay cli dashes check-s4 check-s5 check-s6 check-s7 check-s8 check-s9 check-s10 check-s11 \
+check: build/langc build/fronttool check-clang laws evidence replay cli dashes check-s4 check-s5 check-s6 check-s7 check-s8 check-s9 check-s10 check-s11 check-s12 \
        build/kit/build/langc build/kit/test build/kit/examples \
        $(if $(strip $(SQLITE_DIR)),check-s3 check-base-editor check-protocol-editor check-t1-editor,identity)
 	$(MAKE) -C build/kit -f ../../Makefile kit-tests

@@ -7,6 +7,12 @@ one line with a final LF. Use JSON escapes for newlines inside strings.
 Flush after sending a request and read its reply before continuing.
 The server never opens a listener or starts a second program.
 
+The [registry draft](../drafts/discovery/server.json) describes this
+stdio tool with an inert package name. Use the local command above.
+The [HTTP examples](../drafts/README.md#two-ways-to-describe-the-check)
+are separate test data. No HTTP status, price, retry header or
+funding step applies to this session.
+
 ## Try one session
 
 This is the local tools subset of MCP **2025-11-25**. Send the first

@@ -33,6 +33,7 @@ live chain.
 |---|---|
 | Learn by repairing a refused proof | Follow [four graded examples](SKILL.md) from evaluation through target selection. |
 | Check public text from a local client | Use [`build/langc mcp`](docs/MCP.md) over stdio. Its only tool takes inline source up to 32,768 UTF-8 bytes. |
+| Check whether the last signer was a duplicate | [Replay two signer orders](drafts/README.md) with `make check-s12`. The discovery and funding examples are inactive local drafts. |
 | Compare checked example sizes | See the [Signet, Python and Rust measurements](docs/TOKENS.md) with fixed inputs, retries and exact token counts. |
 | Format a program or check its layout | `build/langc fmt FILE` prints [canonical source](docs/CHECK-JSON.md#formatter) without comments. `build/langc fmt --check FILE` checks the bytes without editing. |
 | Get a fix hint and count completed laws | `build/langc check --json FILE` returns one [versioned JSON line](docs/CHECK-JSON.md#json-line-format), even on refusal. |

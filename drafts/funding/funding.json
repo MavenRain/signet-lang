@@ -1,0 +1,40 @@
+{
+  "project": "signet-lang",
+  "status": "local draft",
+  "acceptingFunds": false,
+  "contact": null,
+  "humanChannels": {
+    "GitHub Sponsors": null,
+    "Open Collective": null,
+    "Patreon": null
+  },
+  "agentFund": {
+    "status": "proposal",
+    "campaignId": null,
+    "milestone": "Three-member signer history matrix",
+    "deliverable": "Public Signet laws and a C replay for all 8 starting masks and all 9 ordered signer pairs.",
+    "acceptance": "On a clean export, TinyCC and sanitized Clang must agree on 72 correct mask and duplicate results and 72 flipped-flag PATH_ENDPOINT refusals with empty entries.",
+    "proposedEscrow": {
+      "amountUSD": null,
+      "recipient": null,
+      "custodian": null,
+      "release": "Independent replay and separate explicit approval before any release.",
+      "dispute": "Hold pending independent review. No automatic release.",
+      "nonAcceptance": "Propose a refund after the agreed review period, subject to separate approval."
+    }
+  },
+  "observed": {
+    "period": null,
+    "traffic": null,
+    "requests": null,
+    "successfulChecks": null,
+    "refusals": null,
+    "failures": null,
+    "costUSD": null,
+    "payments": null,
+    "revenueUSD": null,
+    "escrowUSD": null,
+    "disbursementsUSD": null,
+    "refundsUSD": null
+  }
+}

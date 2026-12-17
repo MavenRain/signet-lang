@@ -1,0 +1,23 @@
+{
+  "name": "invalid.example/signet-lang",
+  "description": "Local draft. Check public Signet source over stdio. No published package or hosted service.",
+  "version": "0.0.0-draft",
+  "packages": [
+    {
+      "registryType": "oci",
+      "identifier": "registry.example.invalid/signet-lang:0.0.0-draft",
+      "transport": {"type": "stdio"}
+    }
+  ],
+  "_meta": {
+    "io.modelcontextprotocol.registry/publisher-provided": {
+      "published": false,
+      "command": ["build/langc", "mcp"],
+      "protocolVersion": "2025-11-25",
+      "tool": "check",
+      "argument": "source",
+      "maxUtf8Bytes": 32768,
+      "report": "signet-check-v1"
+    }
+  }
+}

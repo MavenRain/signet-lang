@@ -327,19 +327,21 @@ and after each failure.
 | Local tools | Build [`langc mcp`](MCP.md) with TinyCC. Compare complete inline `check` results with the command line. Test session order, bounds, escaping, recovery, EOF and kit isolation. |
 | Cost | Reproduce the [three-language comparison](TOKENS.md). Fix inputs and expected outputs. Record the offline tokenizer, versions, commands, exact texts, counts, retries and guarantees. |
 
-For S12, keep the following drafts separate from the stdio checker.
-Draft a public MCP registry entry, OpenAPI description and x402
-endpoint for one useful check. Put the price in the HTTP 402 reply.
-Start at USD 0.01 to 0.20 per use. Describe the work and the result
-a caller can verify. Measure successful checks, failures, traffic,
-cost and payments before expanding a campaign.
+S12 keeps [local drafts](../drafts/README.md) separate from the stdio
+checker. The MCP registry example describes stdio. A proposed OpenAPI
+operation and an x402 exchange illustrate checking signer order. The
+HTTP 402 example proposes USD 0.05 per completed check, within the
+USD 0.01 to 0.20 range. Compare the full result with local output,
+including progress on refusal. Measure successful checks, failures,
+traffic, cost and payments before expanding a campaign. These
+observations are unknown.
 
-Draft `FUNDING.yml`, `funding.json`, `llms.txt` and
-`.well-known/ai-donate.json` where applicable. Start with human
-channels such as GitHub Sponsors, Open Collective and Patreon.
-Describe an AgentFund milestone with a deliverable, acceptance test
-and escrow terms. Keep drafts local. Each new publication, listing,
-live endpoint, campaign or payment needs separate user approval.
+Keep `FUNDING.yml`, `funding.json`, `llms.txt` and
+`.well-known/ai-donate.json` inactive under `drafts/funding/`.
+The human channels are GitHub Sponsors, Open Collective and Patreon.
+The AgentFund proposal specifies a signer history matrix, an
+acceptance test and escrow terms. Each new publication, listing,
+live endpoint, campaign, payment or release needs separate user approval.
 
 ## 10. Checks for each slice
 
@@ -373,7 +375,7 @@ until the user requests a commit. Sign off each approved commit.
 | S9 | On-chain verifier in a local EVM | [Target T2 S9-v2](T2.md#s9-v2-on-chain-starkfri-verifier), [S9-v2 profile and single-hash blocker](PROOFS.md#cancun-feasibility-and-single-hash-blocker), [S9 laws](../test/s9/accept.txt), [refusals](../test/s9/refuse/expect.txt), 16-of-16 Cancun EVM differential parity and [S9 gate](VALIDATION.md#s9-gate). O4, O5 and O6 remain open. |
 | S10 | Formatter and JSON checks | [Round trips and differential gate](VALIDATION.md#s10-gate), [laws](../test/s10/observations.lang) and [partial progress cases](../test/s10/refuse/expect.txt). |
 | S11 | Skill, MCP server and token comparison | [Replay](VALIDATION.md#s11-gate) the examples, tool results and measurements. |
-| S12 | Discovery and funding drafts | Validate offline with example requests and replies. |
+| S12 | Discovery and funding drafts | [Validate offline](VALIDATION.md#s12-gate) with example requests, replies and local checker comparisons. |
 | S13 | Deploy tools, test networks first | Dry runs, failure fixtures and a receipt for each separately approved deployment. |
 | S14 | Close the plan | Replay all gates from a clean checkout and list remaining limits. |
 

@@ -1,0 +1,12 @@
+def enough : Flag := hasQuorum 3 2 (bytes 1 (octets 3))
+
+def quorumLaw : Path Flag enough flagYes := refl
+
+def group : History := signerHistory 3 2
+
+def seen : Index 16 := ix 16 1
+
+def attempt : Hist group := scanForward group (tokens 0 1)
+
+def lastLaw : Path (Prod (Index 8) Flag)
+  (pair (hSigners attempt seen) (hDuplicate attempt seen)) (pair (ix 8 3) flagNo) := refl

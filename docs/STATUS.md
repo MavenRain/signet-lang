@@ -1,5 +1,11 @@
 # signet-lang status
 
+S12 adds [offline discovery and funding drafts](../drafts/README.md).
+The [replay](VALIDATION.md#s12-gate) checks two signer orders against
+the local compiler. Both reach quorum. Reversing the order breaks the
+claim about the final signer. The drafts describe no running service
+or active funding channel. Usage and revenue are unknown.
+
 S11 adds [four worked examples](../SKILL.md), an [MCP stdio checker](MCP.md)
 and an [offline token comparison](TOKENS.md). The checker accepts
 inline public source. A client must handle a refused check even when
@@ -149,8 +155,8 @@ No live chain or deployment has approval here.
 
 ## Next step
 
-S12 covers local discovery and funding drafts. Keep those drafts
-separate from the checker. Obtain separate approval for any later
+Deployment dry runs and failure fixtures remain future work. Keep
+the drafts local. Under Q14 obtain separate approval before each
 external action. See the [slices](PLAN.md#11-slices) and
 [open items](../SPEC.md#9-open-items). Keep O1 to O7 open until their
 acceptance checks pass.

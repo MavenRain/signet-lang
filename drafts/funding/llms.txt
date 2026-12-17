@@ -1,0 +1,22 @@
+# Signet source checks
+
+> Local draft only. No funds accepted. No service, campaign or listing is live here.
+
+The local checker helps an agent catch a wrong signer order before a build.
+Compare the two example reports with the same public source. A checked
+law gives no authority to sign, build, deploy or transfer anything.
+
+## Offline resources
+
+- [Worked examples](../../SKILL.md) show how to repair a refused law.
+- [Draft exchange](../discovery/x402.json) illustrates a proposed check price.
+- [Funding proposal](funding.json) gives the AgentFund milestone and terms.
+- [Inactive donation signal](.well-known/ai-donate.json) has no recipient.
+
+## Transparency
+
+GitHub Sponsors, Open Collective and Patreon are possible human channels.
+Agent contributions could complement them only after separate approval.
+Traffic, completed checks, failures, costs, payments, revenue and payouts
+are unknown. Local tests provide no usage or financial measurements.
+Do not submit requests, publish these files or initiate a payment.

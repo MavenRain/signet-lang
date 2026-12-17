@@ -1,0 +1,9 @@
+{
+  "project": "signet-lang",
+  "status": "local draft",
+  "acceptingFunds": false,
+  "recipient": null,
+  "paymentURL": null,
+  "contact": null,
+  "proposal": "../funding.json"
+}
