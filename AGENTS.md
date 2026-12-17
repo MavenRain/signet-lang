@@ -9,10 +9,15 @@ Preserve its bytes. Use simple English and ASCII hyphens elsewhere.
 
 Run one command at a time from the repository root. Select the local
 `build/langc`. A compiler on the search path can belong to another
-language. See [PIN](PIN) and the [sample](README.md#try-the-sample).
+language. See [PIN](PIN), the [sample](README.md#try-the-sample)
+and the [four graded examples](SKILL.md).
 
 | Command | Expected result |
 |---|---|
+| `build/langc mcp` | Check inline public source over [stdio](docs/MCP.md). Close stdin to finish. |
+| `make check-s11` | Replay the Skill, protocol and Signet comparison laws. |
+| `make check-s11-sanitize` | Compare three complete transcripts across TinyCC and sanitized Clang. |
+| `make check-s11-tokens RANKS=/path/to/cl100k_base.tiktoken PYTHON_CONFIG=python3.14-config` | Run the [offline comparison](docs/TOKENS.md) with the pinned local inputs. |
 | `build/langc fmt FILE` | Print canonical text. Comments are dropped. Write to a different path. |
 | `build/langc fmt --check FILE` | Exit 0 silently for canonical bytes. `FMT_DIFF` exits 1. |
 | `build/langc check --json test/s10/observations.lang` | Read one `signet-check-v1` line with ten typed definitions and five laws. |
@@ -87,8 +92,11 @@ interfaces isolated from any real verifier or `--t2 --s9` manifest.
 Use the [formatter and JSON reference](docs/CHECK-JSON.md).
 Run the checker after formatting. On refusal, start with the code,
 definition and position. Check the process exit and `ok` before
-using the entries. S11 still needs the Skill, MCP server and token
-benchmark. Preserve the [database rules](docs/DATABASE.md)
+using the entries. For MCP, match the ID and require a result with
+`isError: false` and a successful inner check. A source check cannot
+certify a build. Keep discovery and funding drafts local. Require
+separate approval for any external action.
+Preserve the [database rules](docs/DATABASE.md)
 and [safety rules](SPEC.md#8-host-and-target). Keep examples that must
 trap in the seed separate from tests for refusal by the new checker.
 

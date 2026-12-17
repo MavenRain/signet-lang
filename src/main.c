@@ -11,6 +11,9 @@
 #include "front/lower.h"
 #include "safety/request.h"
 #include "target.h"
+#ifndef SIGNET_KIT
+#include "mcp/server.h"
+#endif
 
 #ifndef ARENA_LIMIT_BYTES
 #define ARENA_LIMIT_BYTES ((size_t)1 << 30)
@@ -367,6 +370,15 @@ int main(int argc, char **argv) {
   Machine machine = {0};
   CheckProgress progress = {0};
   int valid, status;
+#ifndef SIGNET_KIT
+  if (argc >= 2 && !strcmp(argv[1], "mcp")) {
+    if (argc != 2) {
+      fputs("langc: USAGE: -: mcp takes no arguments\nusage: langc mcp\n", stderr);
+      return 2;
+    }
+    return mcp_run(stdin, stdout, stderr, ARENA_LIMIT_BYTES);
+  }
+#endif
   diag_init(&diag);
   valid = parse_options(argc, argv, &opt, &diag);
   if (opt.json) diag.progress = &progress;

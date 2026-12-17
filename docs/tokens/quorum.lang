@@ -1,0 +1,15 @@
+def q0 : Flag := hasQuorum 3 2 (bytes 1 (octets 0))
+
+def q1 : Flag := hasQuorum 3 2 (bytes 1 (octets 1))
+
+def q3 : Flag := hasQuorum 3 2 (bytes 1 (octets 3))
+
+def q5 : Flag := hasQuorum 3 2 (bytes 1 (octets 5))
+
+def q7 : Flag := hasQuorum 3 2 (bytes 1 (octets 7))
+
+def q13 : Flag := hasQuorum 3 2 (bytes 1 (octets 13))
+
+def vectors : Path (Prod Flag (Prod Flag (Prod Flag (Prod Flag (Prod Flag Flag)))))
+  (pair q0 (pair q1 (pair q3 (pair q5 (pair q7 q13)))))
+  (pair flagNo (pair flagNo (pair flagYes (pair flagYes (pair flagYes flagNo))))) := refl

@@ -323,10 +323,11 @@ and after each failure.
 |---|---|
 | Canonical text | `langc fmt` prints one [canonical form](CHECK-JSON.md#formatter) per operation. Check idempotence, silent `--check`, preservation of checked trees, evaluator results, editor identity and target bytes. |
 | Diagnostics | `langc check --json` reports [versioned counts](CHECK-JSON.md#json-line-format), entries, a code, location and fix hint. Check partial progress, text parity, escaping and output bytes across compilers. |
-| Guides | Maintain [AGENTS.md](../AGENTS.md) and the [use table](../README.md#when-to-use-signet-lang). Add an Agent Skill in `SKILL.md` with name and description in frontmatter and three to five graded examples. |
-| Local tools | Build `langc mcp` with TinyCC. Start with a local check or proof verification tool. Compare its result with the command line. |
-| Cost | Compare equal tasks, inputs and expected outputs in signet-lang, Python and Rust. Record tokenizer, versions, commands, token counts and retries. |
+| Guides | Maintain [AGENTS.md](../AGENTS.md) and the [use table](../README.md#when-to-use-signet-lang). Check the [Skill](../SKILL.md) frontmatter and replay its four graded examples, including refusal and repair. |
+| Local tools | Build [`langc mcp`](MCP.md) with TinyCC. Compare complete inline `check` results with the command line. Test session order, bounds, escaping, recovery, EOF and kit isolation. |
+| Cost | Reproduce the [three-language comparison](TOKENS.md). Fix inputs and expected outputs. Record the offline tokenizer, versions, commands, exact texts, counts, retries and guarantees. |
 
+For S12, keep the following drafts separate from the stdio checker.
 Draft a public MCP registry entry, OpenAPI description and x402
 endpoint for one useful check. Put the price in the HTTP 402 reply.
 Start at USD 0.01 to 0.20 per use. Describe the work and the result
@@ -371,7 +372,7 @@ until the user requests a commit. Sign off each approved commit.
 | S8 | Execution and signature proofs | [Bounded off-chain prototype](PROOFS.md), masks, FRI and negative cases. Complete the target traces and security analysis before release. |
 | S9 | On-chain verifier in a local EVM | [Target T2 S9-v2](T2.md#s9-v2-on-chain-starkfri-verifier), [S9-v2 profile and single-hash blocker](PROOFS.md#cancun-feasibility-and-single-hash-blocker), [S9 laws](../test/s9/accept.txt), [refusals](../test/s9/refuse/expect.txt), 16-of-16 Cancun EVM differential parity and [S9 gate](VALIDATION.md#s9-gate). O4, O5 and O6 remain open. |
 | S10 | Formatter and JSON checks | [Round trips and differential gate](VALIDATION.md#s10-gate), [laws](../test/s10/observations.lang) and [partial progress cases](../test/s10/refuse/expect.txt). |
-| S11 | Skill, MCP server and token comparison | Reproduce the examples, tool results and measurements. |
+| S11 | Skill, MCP server and token comparison | [Replay](VALIDATION.md#s11-gate) the examples, tool results and measurements. |
 | S12 | Discovery and funding drafts | Validate offline with example requests and replies. |
 | S13 | Deploy tools, test networks first | Dry runs, failure fixtures and a receipt for each separately approved deployment. |
 | S14 | Close the plan | Replay all gates from a clean checkout and list remaining limits. |

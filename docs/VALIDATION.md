@@ -1,5 +1,37 @@
 # Validation
 
+## S11 gate
+
+Keep the full [S10 gate](#s10-gate) below. The full `make -B check` now
+includes `check-s11`. Use fresh exports for each group and a POSIX host
+with `fmemopen`. Use public synthetic input. Run these additional groups
+separately. Supply the [local tokenizer inputs](TOKENS.md#reproduce-offline)
+for the second one.
+
+~~~text
+python3 -P probe/guard.py --rss-mb 3600 --timeout 14400 -- make check-s11-sanitize SQLITE_DIR=/path/to/sqlite
+python3 -P probe/guard.py --rss-mb 3600 --timeout 14400 -- make check-s11-tokens-sanitize RANKS=/path/to/cl100k_base.tiktoken PYTHON_CONFIG=python3.14-config
+~~~
+
+Require guard verdict `exit` with command and child exit 0. The
+individual tests check the nonzero statuses of intentional refusals.
+Use `make check-clang` for strict C99 warnings and `make dashes` for
+punctuation. The optional counter uses the same strict warnings with
+the installed Python headers. No service or model is needed.
+
+| Target | Required observations |
+|---|---|
+| `check-s11-skill` | Read [SKILL.md](../SKILL.md) as data. Check frontmatter and four grades. Replay 14 fixed commands. Verify comment removal, counts, exact repair, evaluation, both expected refusals, unchanged output on refusal and the selected local S9 bundle. |
+| `check-s11-mcp` | Replay the [documented exchange](MCP.md#try-one-session), protocol errors and recovery on anonymous pipes. Compare 525 tool results with the direct JSON command, including all 513 listed files. Require 102 successes and 423 refusals. The 654 replies also cover initialization, listing, IDs, ping, limits and errors. Expect silence for notifications. |
+| Transport | Test malformed UTF-8 and escapes, duplicate keys, NUL, exact and excessive sizes, too many values, members, frames and bytes, EOF with and without LF, broken pipes, read errors, reduced arena, fresh state and kit isolation. The smaller test build also checks an 8 KiB source limit. |
+| `check-s11-comparison` | Check canonical layout and one product law on each of three tasks. Change one expected observation per task and require `PATH_ENDPOINT`. Replay four rejected attempts. |
+| `check-s11-sanitize` | Repeat the Skill, protocol and comparison checks with Clang ASan and UBSan. Compare `build/s11.skill`, `build/s11.mcp` and `build/s11.comparison` against their `s11-san` counterparts with `cmp`. |
+| `check-s11-tokens-sanitize` | Run the additional Python and Rust checks. Require one pass per language per task. Verify rank length and digest controls, known tokens, text round trips and the [16-row count table](tokens/counts.tsv) with ordinary and sanitized counters. |
+
+The test harness alone opens fixtures and starts direct commands.
+The MCP child can check inline source only. A successful reply does
+not certify a target, proof artifact or deployment.
+
 ## S10 gate
 
 Use fresh source exports and public fixtures. Follow the [compiler

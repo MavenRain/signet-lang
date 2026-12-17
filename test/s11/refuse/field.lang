@@ -1,0 +1,12 @@
+def Answer : Type 0 := Prod Goldilocks Goldilocks
+
+def combine : Goldilocks -> Goldilocks -> Answer :=
+  fun a => fun b => pair (fAdd a b) (fMul a b)
+
+def vectors : Path (Prod Answer (Prod Answer Answer))
+  (pair (combine (field 0) (field 7))
+    (pair (combine (field 18446744069414584320) (field 18446744069414584320))
+      (combine (field 4294967296) (field 4294967296))))
+  (pair (pair (field 7) (field 0))
+    (pair (pair (field 18446744069414584319) (field 1))
+      (pair (field 8589934592) (field 4294967295)))) := refl

@@ -1,0 +1,4 @@
+Start each two-member word with mask 1. For each letter i in order, mark
+bit i. Return the final three-bit mask and whether the last bit was set
+before the last insertion. For (0, 1), (1, 0), (1, 2) and (2, 2), check
+(3, false), (3, true), (7, false) and (5, true).

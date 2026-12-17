@@ -31,10 +31,12 @@ T2_CORE = src/t2/evm_asm.c src/t2/t2_core.c src/t2/evm_base.c src/t2/evm_contrac
 T2_TARGET = $(T2_CORE) src/proof/s9_channel.c src/t2/t2_manifest.c src/t2/t2_bundle.c
 TARGET = src/wasm.c src/safety/target.c $(T1_TARGET) $(T2_TARGET)
 TOOLS = src/front/format.c src/front/json.c src/front/hints.c
-SRC = src/main.c $(TOOLS) $(FRONT) $(TARGET)
+MCP = src/mcp/json.c src/mcp/server.c
+SRC = src/main.c $(TOOLS) $(MCP) $(FRONT) $(TARGET)
 FRONT_TOOL = test/fronttool.c $(filter-out src/front/front.c,$(FRONT))
 KIT = src/main.c $(CORE) src/wasm.c test/kit.c
 HEADERS = $(wildcard src/*.h src/front/*.h src/kernel/*.h src/safety/*.h src/base/*.h src/protocol/*.h src/t1/*.h src/t2/*.h)
+HEADERS += $(wildcard src/mcp/*.h)
 
 .PHONY: build check check-clang clean laws kit-tests evidence replay cli dashes force
 
@@ -717,7 +719,85 @@ check-s10-sanitize: check-s10 $(S10_SAN_IDS)
 	build/s10-san-id-4
 	build/s10-artifacts-san build/langc-s10-san
 
+S11_MCP = test/s11/mcp.c test/s11/protocol.c $(S10_CASES)
+S11_SKILL = test/s11/skill.c $(S10_CASES)
+S11_COMPARISON = test/s11/comparison.c $(S10_CASES)
+S11_SMALL = $(S10_SMALL) -DSIGNET_MCP_SMALL
+
+build/langc-s11-small: $(SRC) $(HEADERS) build/domain.c
+	$(TCC) $(CFLAGS) $(S11_SMALL) -o $@ $(SRC) build/domain.c
+
+build/s11-mcp: $(S11_MCP) test/s11/wire.h test/s10/cases.h | build/langc
+	$(TCC) $(CFLAGS) -o $@ $(S11_MCP)
+
+build/s11-skill: $(S11_SKILL) test/s10/cases.h | build/langc
+	$(TCC) $(CFLAGS) -o $@ $(S11_SKILL)
+
+.PHONY: check-s11 check-s11-skill check-s11-mcp check-s11-sanitize
+check-s11-skill: build/langc build/s11-skill
+	build/s11-skill build/langc build/s11.skill
+
+check-s11-mcp: build/langc build/langc-s11-small build/kit/build/langc build/s11-mcp
+	build/s11-mcp build/langc build/langc-s11-small build/kit/build/langc build/s11.mcp
+
+build/s11-comparison: $(S11_COMPARISON) test/s10/cases.h | build/langc
+	$(TCC) $(CFLAGS) -o $@ $(S11_COMPARISON)
+
+build/s11-comparison-san: $(S11_COMPARISON) test/s10/cases.h | build/langc
+	$(S10_SAN) -o $@ $(S11_COMPARISON)
+
+.PHONY: check-s11-comparison
+check-s11-comparison: build/langc build/s11-comparison
+	build/s11-comparison build/langc build/s11.comparison
+
+check-s11: check-clang dashes check-s11-skill check-s11-mcp check-s11-comparison
+
+check-s11-sanitize: check-s11 build/s11-comparison-san
+	$(S10_SAN) -o build/langc-s11-san $(SRC) build/domain.c
+	$(S10_SAN) $(S11_SMALL) -o build/langc-s11-small-san $(SRC) build/domain.c
+	$(S10_SAN) -o build/s11-skill-san $(S11_SKILL)
+	$(S10_SAN) -o build/s11-mcp-san $(S11_MCP)
+	build/s11-skill-san build/langc-s11-san build/s11-san.skill
+	cmp build/s11.skill build/s11-san.skill
+	build/s11-mcp-san build/langc-s11-san build/langc-s11-small-san build/kit/build/langc build/s11-san.mcp
+	cmp build/s11.mcp build/s11-san.mcp
+	build/s11-comparison-san build/langc-s11-san build/s11-san.comparison
+	cmp build/s11.comparison build/s11-san.comparison
+
+# Optional, offline comparison tools. Each expression or test owns its assertions.
+RUSTC ?= rustc
+PYTHON ?= python3
+PYTHON_CONFIG ?= python3-config
+S11_TASKS = field quorum history
+S11_PY = $(addprefix check-s11-python-,$(S11_TASKS))
+S11_RS = $(addprefix check-s11-rust-,$(S11_TASKS))
+
+.PHONY: check-s11-languages $(S11_PY) $(S11_RS)
+$(S11_PY): check-s11-python-%: docs/tokens/%-python.md
+	$(PYTHON) -I -B -m doctest -v $<
+
+$(S11_RS): check-s11-rust-%: docs/tokens/%.rs | build/langc
+	$(RUSTC) --edition=2021 -D warnings --test $< -o build/s11-$*
+	build/s11-$* --exact vectors
+
+check-s11-languages: $(S11_PY) $(S11_RS)
+
+S11_COUNTER = $(shell $(PYTHON_CONFIG) --includes) -o $@ $< $(shell $(PYTHON_CONFIG) --embed --ldflags)
+build/s11-tokens: test/s11/tokenizer.c | build/langc
+	$(CC) $(CFLAGS) -Wextra -Wswitch-enum $(S11_COUNTER)
+
+build/s11-tokens-san: test/s11/tokenizer.c | build/langc
+	$(S10_SAN) $(S11_COUNTER)
+
+.PHONY: check-s11-tokens check-s11-tokens-sanitize
+check-s11-tokens: check-s11-comparison check-s11-languages build/s11-tokens
+	build/s11-comparison --tokens build/s11-tokens "$(RANKS)"
+
+check-s11-tokens-sanitize: check-s11-tokens build/s11-tokens-san build/s11-comparison-san
+	build/s11-comparison-san --tokens build/s11-tokens-san "$(RANKS)"
+
 check-clang: build/domain.c
+	$(CC) $(CLANG_FLAGS) $(filter-out test/s11/tokenizer.c,$(wildcard test/s11/*.c))
 	$(CC) $(CLANG_FLAGS) -DSIGNET_KIT $(KIT) build/domain.c
 	$(CC) $(CLANG_FLAGS) $(filter-out test/s10/identity.c,$(wildcard test/s10/*.c))
 	$(CC) $(CLANG_FLAGS) -DSIGNET_EDITOR test/s10/identity.c
@@ -780,7 +860,7 @@ cli: build/langc
 dashes:
 	@status=0; rg -n -g '!design/DESIGN.md' -g '!build/**' '\x{2013}|\x{2014}' . || status=$$?; test "$$status" -eq 1
 
-check: build/langc build/fronttool check-clang laws evidence replay cli dashes check-s4 check-s5 check-s6 check-s7 check-s8 check-s9 check-s10 \
+check: build/langc build/fronttool check-clang laws evidence replay cli dashes check-s4 check-s5 check-s6 check-s7 check-s8 check-s9 check-s10 check-s11 \
        build/kit/build/langc build/kit/test build/kit/examples \
        $(if $(strip $(SQLITE_DIR)),check-s3 check-base-editor check-protocol-editor check-t1-editor,identity)
 	$(MAKE) -C build/kit -f ../../Makefile kit-tests

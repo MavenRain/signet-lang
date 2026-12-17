@@ -1,0 +1,17 @@
+def members : History := signerHistory 3 2
+
+def Answer : Type 0 := Prod (Index 8) Flag
+
+def seen : Index 16 := ix 16 1
+
+def observe : Hist members -> Answer :=
+  fun word => pair (hSigners word seen) (hDuplicate word seen)
+
+def vectors : Path (Prod Answer (Prod Answer (Prod Answer Answer)))
+  (pair (observe (scanForward members (tokens 0 1)))
+    (pair (observe (scanForward members (tokens 1 0)))
+      (pair (observe (scanForward members (tokens 1 2)))
+        (observe (scanForward members (tokens 2 2))))))
+  (pair (pair (ix 8 3) flagNo)
+    (pair (pair (ix 8 3) flagYes)
+      (pair (pair (ix 8 7) flagNo) (pair (ix 8 5) flagYes)))) := refl

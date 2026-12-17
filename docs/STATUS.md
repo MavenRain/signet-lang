@@ -1,5 +1,10 @@
 # signet-lang status
 
+S11 adds [four worked examples](../SKILL.md), an [MCP stdio checker](MCP.md)
+and an [offline token comparison](TOKENS.md). The checker accepts
+inline public source. A client must handle a refused check even when
+the protocol request succeeds.
+
 S10 adds [canonical text and structured checks](CHECK-JSON.md).
 `build/langc fmt FILE` prints without comments. `fmt --check` compares
 without editing. `check --json` reports checked interfaces or the
@@ -18,6 +23,11 @@ prototype ([PROOFS.md](PROOFS.md)). Start with the
 also describe work for later slices.
 
 ## What works
+
+- Run `make check-s11` for examples, stdio checks and comparison laws.
+  [Validation](VALIDATION.md#s11-gate) covers byte comparisons and the
+  separate token replay. The successful examples use 700 Signet,
+  241 Python and 486 Rust tokens across three fixed tasks.
 
 - Run `make check-s10` and `make check-s10-sanitize` for [round trips,
   diagnostics and byte comparisons](VALIDATION.md#s10-gate).
@@ -139,8 +149,8 @@ No live chain or deployment has approval here.
 
 ## Next step
 
-S11 still needs an Agent Skill with graded examples, a local TinyCC
-MCP server and a reproducible token comparison. S12 covers local
-discovery and funding drafts. See the [slices](PLAN.md#11-slices) and
+S12 covers local discovery and funding drafts. Keep those drafts
+separate from the checker. Obtain separate approval for any later
+external action. See the [slices](PLAN.md#11-slices) and
 [open items](../SPEC.md#9-open-items). Keep O1 to O7 open until their
 acceptance checks pass.

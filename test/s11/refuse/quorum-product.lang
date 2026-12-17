@@ -1,0 +1,7 @@
+def answers : Prod Flag (Prod Flag (Prod Flag (Prod Flag (Prod Flag Flag)))) :=
+  pair (hasQuorum 3 2 (bytes 1 (octets 0))) (pair (hasQuorum 3 2 (bytes 1 (octets 1)))
+    (pair (hasQuorum 3 2 (bytes 1 (octets 3))) (pair (hasQuorum 3 2 (bytes 1 (octets 5)))
+      (pair (hasQuorum 3 2 (bytes 1 (octets 7))) (hasQuorum 3 2 (bytes 1 (octets 13)))))))
+
+def vectors : Path (Prod Flag (Prod Flag (Prod Flag (Prod Flag (Prod Flag Flag)))))
+  answers (pair flagNo (pair flagNo (pair flagYes (pair flagYes (pair flagYes flagNo))))) := refl

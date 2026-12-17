@@ -31,6 +31,9 @@ live chain.
 
 | Task | What to use today |
 |---|---|
+| Learn by repairing a refused proof | Follow [four graded examples](SKILL.md) from evaluation through target selection. |
+| Check public text from a local client | Use [`build/langc mcp`](docs/MCP.md) over stdio. Its only tool takes inline source up to 32,768 UTF-8 bytes. |
+| Compare checked example sizes | See the [Signet, Python and Rust measurements](docs/TOKENS.md) with fixed inputs, retries and exact token counts. |
 | Format a program or check its layout | `build/langc fmt FILE` prints [canonical source](docs/CHECK-JSON.md#formatter) without comments. `build/langc fmt --check FILE` checks the bytes without editing. |
 | Get a fix hint and count completed laws | `build/langc check --json FILE` returns one [versioned JSON line](docs/CHECK-JSON.md#json-line-format), even on refusal. |
 | Compare an evaluator with compiled Wasm | Run the sample below. |
@@ -55,6 +58,12 @@ and `make check-s9` for the local Cancun EVM STARK/FRI verifier
 Run `make check-s10` for source round trips and diagnostics.
 `make check-s10-sanitize` compares the TinyCC outputs with Clang
 under ASan and UBSan.
+
+Run `make check-s11` for the Skill, stdio exchange and comparison
+laws. `make check-s11-sanitize` compares complete replies under
+ASan and UBSan. The [separate token replay](docs/VALIDATION.md#s11-gate)
+uses existing offline tools. A successful check grants no build,
+signing or deployment authority.
 
 ## Try the sample
 

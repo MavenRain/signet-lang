@@ -1,0 +1,7 @@
+def admit : Bytes 1 -> Flag := fun mask => hasQuorum 3 2 mask
+
+def vectors : Path (Prod Flag (Prod Flag (Prod Flag (Prod Flag (Prod Flag Flag)))))
+  (pair (admit (bytes 1 (octets 0))) (pair (admit (bytes 1 (octets 1)))
+    (pair (admit (bytes 1 (octets 3))) (pair (admit (bytes 1 (octets 5)))
+      (pair (admit (bytes 1 (octets 7))) (admit (bytes 1 (octets 13))))))))
+  (pair flagNo (pair flagNo (pair flagYes (pair flagYes (pair flagYes flagNo))))) := refl

@@ -1,0 +1,4 @@
+For each pair of canonical residues modulo 18446744069414584321, check the
+sum and product, reduced in that order. The input pairs are (0, 7),
+(18446744069414584320, 18446744069414584320) and (4294967296, 4294967296).
+Expect (7, 0), (18446744069414584319, 1) and (8589934592, 4294967295).

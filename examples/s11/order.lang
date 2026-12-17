@@ -1,0 +1,18 @@
+def signers : History := signerHistory 3 6
+
+def Trail : Type 0 := Hist signers
+
+def a : Trail := hLetter signers 0
+
+def b : Trail := hLetter signers 1
+
+def windows : Prod Trail Trail := pair (hProduct a b) (hProduct b a)
+
+def seen : Index 16 := ix 16 1
+
+def windowLaw : Path (Prod (Prod Trail Trail) (Prod Flag Flag))
+  (pair windows (pair (hDuplicate (first windows) seen) (hDuplicate (second windows) seen)))
+  (pair (pair (scanForward signers (tokens 0 1)) (scanRight signers (tokens 1 0)))
+    (pair flagNo flagYes)) := refl
+
+def repeated : Flag := hDuplicate (second windows) seen

@@ -1,0 +1,24 @@
+def group : History := signerHistory 3 2
+
+def Answer : Type 0 := Prod (Index 8) Flag
+
+def seen : Index 16 := ix 16 1
+
+def a : Hist group := scanForward group (tokens 0 1)
+
+def b : Hist group := scanForward group (tokens 1 0)
+
+def c : Hist group := scanForward group (tokens 1 2)
+
+def d : Hist group := scanForward group (tokens 2 2)
+
+def answers : Prod Answer (Prod Answer (Prod Answer Answer)) :=
+  pair (pair (hSigners a seen) (hDuplicate a seen))
+  (pair (pair (hSigners b seen) (hDuplicate b seen))
+    (pair (pair (hSigners c seen) (hDuplicate c seen))
+      (pair (hSigners d seen) (hDuplicate d seen))))
+
+def vectors : Path (Prod Answer (Prod Answer (Prod Answer Answer))) answers
+  (pair (pair (ix 8 3) flagNo)
+    (pair (pair (ix 8 3) flagYes) (pair (pair (ix 8 7) flagNo) (pair (ix 8 5) flagYes)))) :=
+  refl

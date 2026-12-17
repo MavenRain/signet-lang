@@ -1,0 +1,15 @@
+def large : Goldilocks := field 18446744069414584320
+
+def wide : Goldilocks := field 4294967296
+
+def answers : Prod (Prod Goldilocks Goldilocks)
+  (Prod (Prod Goldilocks Goldilocks) (Prod Goldilocks Goldilocks)) :=
+  pair (pair (fAdd (field 0) (field 7)) (fMul (field 0) (field 7)))
+  (pair (pair (fAdd large large) (fMul large large)) (pair (fAdd wide wide) (fMul wide wide)))
+
+def vectors : Path
+  (Prod (Prod Goldilocks Goldilocks)
+    (Prod (Prod Goldilocks Goldilocks) (Prod Goldilocks Goldilocks))) answers
+  (pair (pair (field 7) (field 0))
+    (pair (pair (field 18446744069414584319) (field 1))
+      (pair (field 8589934592) (field 4294967295)))) := refl

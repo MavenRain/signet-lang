@@ -19,6 +19,17 @@ failure. No such event can certify a program or a reply. Resource
 bounds below are in units of the abstract machine. They do not bound
 the compiler process or the native stack of a particular Wasm engine.
 
+The [stdio checker](MCP.md) applies the same checks to inline public
+text in a new arena per call. It accepts one tool with no path,
+command or target parameter. The input limits are 32 KiB per source,
+64 KiB per line and 16 MiB or 4,096 lines per session, whichever
+comes first. The report is bounded before JSON-RPC wrapping. A
+caller should also limit process time and memory. A transport error,
+a missing reply or a refused check supplies no admission evidence.
+Keep private data out of requests, diagnostics and transcripts.
+Neither this process nor the separate kit can authorize a real
+signature, payment, listing or deployment.
+
 The local executable has no signature authority, external call,
 transaction or persistent write. Static Step values describe candidate
 effects on a copy of the state. A result claim in this profile is checked by

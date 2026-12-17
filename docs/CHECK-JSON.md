@@ -14,6 +14,12 @@ definitions and five laws. The last command exits 1. Its four parsed
 definitions include two that checked, with one law discharged. The
 second path fails at `swapped` on line 3, column 1.
 
+The [Skill](../SKILL.md) walks through a repair. The [MCP checker](MCP.md)
+returns this same JSON line in a text item, using a fixed diagnostic
+label and a 32 KiB inline limit. Match the request ID, check
+`isError` and read `ok` before using any entry. A protocol error
+supplies no check result.
+
 ## Formatter
 
 `fmt FILE` writes the canonical source to stdout. `fmt --check FILE`
