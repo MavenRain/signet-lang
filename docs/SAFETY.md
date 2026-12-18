@@ -40,13 +40,15 @@ zero `memory.grow`, zero `call_indirect`, acyclic call graph,
 pre-narrowing host checks and `H_RUN`/`H_ACTUAL` evidence digests.
 Target T2 ([T2 guide](T2.md)) compiles checked `targetT2` chain
 manifests and public policies into deterministic Cancun EVM creation
-and runtime bytecode audited before emission for EIP-170/EIP-3860 caps,
-fixed linear memory (`20,480` bytes for the isolated S7 fixture profile
-`--t2`, `65,664` bytes `<< 131,072` bytes for the S9-v2 on-chain
-STARK/FRI profile `--t2 --s9`), zero `REVERT`/`INVALID`/`SELFDESTRUCT`/
-external calls/dynamic jumps/cycles, zero secrets on chain, typed
-refusals on every reachable invalid input and proved worst-case gas
-bounds across the full 16-member boundary without reliance on refunds.
+and runtime bytecode. The pre-emission audit checks EIP-170/EIP-3860
+caps, stack use, jump destinations and the opcode subset. It excludes
+`REVERT`, `INVALID`, `SELFDESTRUCT` and external calls.
+The EVM auditor rejects recursive calls. Bounded loops remain.
+The emitted memory layouts use `20,480` bytes for the S7 fixture
+(`--t2`) and `65,664` for S9-v2 (`--t2 --s9`). Check the public input
+boundary, typed refusals and worst-case gas separately under the
+[local Cancun assumptions](T2.md), including the 16-member case
+without refunds.
 Target T1 and the isolated S7 `--t2` profile retain clearly marked
 fixture proof tags (`s6_fixture_pending_s8`, `s7_fixture_pending_s8_s9`);
 `--t2 --s9` refuses fixture verifier IDs (`MANIFEST_VERIFIER`), verifies
@@ -476,14 +478,18 @@ no decoder for arbitrary byte streams. Use the request driver to
 test the source decoder.
 
 The [S8 and S9-v2 host verifiers](PROOFS.md) require independently
-checked public inputs, refusal of fixture verifier IDs for real state
-changes, independent host facts and exact canonical proof lengths.
+checked public inputs and exact canonical proof lengths. Use the
+checked mode and require a non-fixture verifier for state changes.
+The [S8 observed check](PROOFS.md) still lacks comparisons to an
+observed code identity and calldata digest. A gas limit supplied to
+the S9 actual-call verifier cannot authenticate consumption.
 The S9-v2 Cancun EVM verifier streams queries directly from calldata
 within static linear memory (`0x0000..0x10080`, `65,664` bytes),
 decompresses read-only AIR Micro-VM tables via bounded non-overlapping
-LZ77 using Cancun `MCOPY`, forbids recursion and external calls, checks
-`PROPOSE` (`StaleState` before `BadProof`) strictly before every storage
-write or event log, and preserves state on every refusal. Keep prover
+LZ77 using Cancun `MCOPY` and forbids recursion and external calls.
+Runtime writes and logs require a valid `PROPOSE`.
+After the header length check, a stale root takes precedence over
+proof failure. Refusals preserve application state. Keep prover
 workspace and random tapes outside the guest, contract and editor. No
 production entropy source, secure erasure, full opcode execution
 completeness or side-channel guarantee is provided. Use synthetic

@@ -6,9 +6,8 @@ sign without learning the release contents? Can a contract check the
 two approvals without holding a signing key? These questions give us
 one example to use from the checker through both targets.
 
-**S5 checks bounded signature relations and the eight commands.**
-See [status](STATUS.md) and
-[validation](VALIDATION.md). The [design](../design/DESIGN.md) contains
+The [S14 review](STATUS.md#s14-review) maps the offline checks to
+the requirements and lists what remains open. The [design](../design/DESIGN.md) contains
 the original request and the answers of 2026-12-13. It controls the
 choice of core types and operations. The [specification](../SPEC.md)
 maps R1 to R9 to decisions, limits and [local probes](../probe/RESULTS.md).
@@ -384,7 +383,7 @@ until the user requests a commit. Sign off each approved commit.
 | S11 | Skill, MCP server and token comparison | [Replay](VALIDATION.md#s11-gate) the examples, tool results and measurements. |
 | S12 | Discovery and funding drafts | [Validate offline](VALIDATION.md#s12-gate) with example requests, replies and local checker comparisons. |
 | S13 | Deploy tools, test networks first | [Dry runs and failure fixtures](DEPLOYMENT.md) are offline. Obtain and verify a real receipt for each separately approved deployment. |
-| S14 | Close the plan | Replay all gates from a clean checkout and list remaining limits. |
+| S14 | Close the plan | [Replay the offline gates](VALIDATION.md#s14-gate) from clean exports of one verified tree. [List the remaining limits](STATUS.md#s14-review), including each separate live gate. |
 
 S5 defines the signature laws before the proof system exists. Use
 fixtures for unfinished proof interfaces through S7. Mark them as

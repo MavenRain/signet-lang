@@ -1,5 +1,84 @@
 # Validation
 
+## S14 gate
+
+Run the [S13 gate](#s13-gate) and all earlier checks on public
+synthetic inputs. The [status review](STATUS.md#s14-review) describes
+what each result covers. In the historical test names and tables,
+"live" Geth or Node means a running local executable. No public chain
+or remote endpoint participates. The fixture label `3-of-2` denotes
+three members and a threshold of two.
+
+### Clean replay
+
+1. Check the index and the [design bytes](#s0-gate-and-s1-baseline).
+   Record the tree from `git write-tree`. Use local `git archive` on
+   that tree. Extract a new copy per row below, with its own empty
+   build location. Keep the same relative layout. If the tree changes,
+   retain both results and repeat the entire gate on the new tree.
+2. Check [PIN](../PIN), the [SQLite inputs](../test/s3/inputs.sha256)
+   and the [tokenizer inputs](TOKENS.md#reproduce-offline). Use SQLite
+   3.54.1 with the five [Makefile](../Makefile) flags. Match the two
+   vendor files and then the domain in the listed order. Never replace
+   an expected digest with a newly measured one.
+3. In each export run
+   `python3 -P probe/guard.py --rss-mb 3600 --timeout 14400 -- make`
+   followed by the arguments in the row and
+   `SQLITE_DIR=/path/to/sqlite`. For the token replay also supply
+   `RUSTC=/path/to/pinned/rustc`, `PYTHON_CONFIG=python3.14-config`
+   and `RANKS=/path/to/cl100k_base.tiktoken`. Use local tools and data.
+   Only the existing MCP test uses the checker's stdio transport.
+
+| Group | Arguments after `make` |
+|---|---|
+| Ordinary, including the isolated kit | `-B check` |
+| Editor through T2, together in this order | `check-editor-sanitize check-base-sanitize check-protocol-sanitize check-t1-sanitize check-t2-sanitize` |
+| Off-chain proofs | `check-s8-sanitize` |
+| Local EVM verifier | `check-s9-sanitize` |
+| Formatter and JSON | `check-s10-sanitize` |
+| Skill, MCP and comparison | `check-s11-sanitize` |
+| Token counts | `check-s11-tokens-sanitize` |
+| Inactive drafts | `check-s12-sanitize` |
+| Synthetic planner | `check-s13-sanitize` |
+
+Keep strict C99, `check-clang`, `make dashes` and all regression
+checks. Inspect both streams. Require complete commands, guard verdict
+`exit`, child and command exit 0, and no sanitizer finding. Verify the
+expected status, streams and absence of effects for each intentional
+refusal. Timeouts, signals, truncated evidence and resource failures
+cannot stand in for a refusal.
+
+### Independent comparisons
+
+- In another export run `base-evm` under the same guard with a
+  1,800-second timeout. Require all 66 exact replies, gas checks and
+  child exits. Run the [frozen S1 build and driver](#s1-local-checks)
+  separately with 3,600 seconds per outer guard. Keep the original
+  inner limits, 813 differential cases, 74 checked and canonically
+  formatted driver declarations, 179 passes, 179 child exits and 179
+  exit verdicts. The old kit intentionally includes matching traps.
+- Retain both interval coordinates, both sides of the twisted monoid
+  and both history readings. Check all four editor formats separately.
+  Compare T1 modules, S7 fixture images and S9-v2 verifier images only
+  with their matching profiles. Keep the S8 proof comparisons separate
+  from the [observed execution limits](PROOFS.md).
+- Check S10 through S13 against their individual gates below. Compare
+  complete bytes across ordinary, TinyCC and sanitized builds where
+  applicable. Preserve usage errors, refusal progress, canonical text,
+  artifacts and the implicit T1 digest comparison with the earlier
+  compiler. Check each of the three S11 transcripts, the exact token
+  table and its negative controls. Keep S12 resource failures out of
+  source refusals.
+- For S13 compare all 19 files per pair of builds. They comprise the
+  report stream, a bundle and three dumps per target, and two controls.
+  Compare the two zero-value dumps directly for each target. Keep the
+  nonzero empty-code control separate. No simulated outcome authorizes
+  a retry or counts as a receipt from a network.
+
+Compare files directly before verifying any saved hashes. Keep the
+source tree, test outputs and earlier comparison inputs distinct.
+No local pass closes a different [open item](../SPEC.md#9-open-items).
+
 ## S13 gate
 
 Keep the [S12 gate](#s12-gate) and its prerequisites. Use the

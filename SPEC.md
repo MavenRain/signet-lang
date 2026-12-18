@@ -1,6 +1,6 @@
 # signet-lang specification
 
-S13 (offline deployment planning), 2026-12-17 Pacific.
+S14 (offline replay and remaining limits), 2026-12-17 Pacific.
 This specification sets acceptance conditions.
 The [status](docs/STATUS.md) lists the features that work today.
 
@@ -279,8 +279,9 @@ The [S2 profile](docs/SAFETY.md) checks the source and scalar
 intermediate form. It also supplies local requests and a Wasm
 comparison module. A program needs a checked scalar entry to produce
 this module. The old kit gate uses a separate test adapter. S6 and
-S7 must implement the final targets. Require the full conditions below
-before accepting a build for either target.
+S7 provide local target profiles. S9 adds a separate Cancun verifier.
+Require the full conditions below before accepting either target for
+production.
 
 The contract for each entry must give input, output, witness and trace
 byte caps, step and recursion limits, stack and memory bounds, storage
@@ -323,19 +324,19 @@ found during the local checks.
 | Item | Decision and evidence | Still required |
 |---|---|---|
 | O1 | Q10, Q11. S2 checks [computation](docs/COMPUTATION.md), [F1 to F15](docs/ADMISSION.md) and [histories](docs/HISTORY.md) in a bounded fragment. S4 adds [fixed base values](docs/COMPUTATION.md#base-values). | Repeat admission and prove the observation and substitution laws for each new sort and observer. Refuse unsupported families and unbounded data. |
-| O2 | Q7, Q8. S2 checks [source safety, erasure and local lowering bounds](docs/SAFETY.md). S6 delivers [target T1](docs/T1.md) (`NAME.mjs` for Node/Deno and separate WASI) with fixed 2-page zero-trap Wasm audit and `H_RUN`/`H_ACTUAL` evidence. S7 delivers isolated [target T2](docs/T2.md) fixture controls (`--t2`, `signet-t2-v1`). S8 delivers an experimental off-chain C proof prototype ([PROOFS.md](docs/PROOFS.md)). S9 delivers the local Cancun EVM STARK/FRI verifier (`--t2 --s9`, `signet-t2-v2`, `s9-v2-hybrid-p2-keccak`) with EIP-170/EIP-3860 audit, zero-revert refusals, verified 16-of-16 worst-case Cancun gas bounds and differential C99/T1/`H_ACTUAL` parity. | Replace the T1 guest fixture verifier interface, extend execution traces beyond bounded S5 steps to full target opcode semantics, and re-verify final T1 and T2 proof gas, size and equivalence under the selected final proof suite. |
+| O2 | Q7, Q8. S2 checks [source safety, erasure and local lowering bounds](docs/SAFETY.md). S6 delivers [target T1](docs/T1.md) (`NAME.mjs` for Node/Deno and separate WASI) with a scoped binary audit of fixed two-page Wasm and `H_RUN`/`H_ACTUAL` evidence. S7 delivers isolated [target T2](docs/T2.md) fixture controls (`--t2`, `signet-t2-v1`). S8 delivers an experimental off-chain C proof prototype ([PROOFS.md](docs/PROOFS.md)). S9 delivers the local Cancun EVM STARK/FRI verifier (`--t2 --s9`, `signet-t2-v2`, `s9-v2-hybrid-p2-keccak`) with EIP-170/EIP-3860 audit, zero-revert refusals, verified 16-of-16 worst-case Cancun gas bounds and differential C99/T1/`H_ACTUAL` parity. | Replace the T1 guest fixture verifier interface, extend execution traces beyond bounded S5 steps to full target opcode semantics, and establish final gas, size, safety and equivalence bounds for both targets under the chosen suite. Check T2 readiness beyond the local Cancun profile. |
 | O3 | Q1, Q9. The [editor](docs/EDITOR.md) implements the [transaction rules](docs/DATABASE.md). Formats 1 to 4 check isolated profiles on one system. | Test power loss and transfer to a second system. Check any profile migration. Require separate tests for libSQL or Turso. |
-| O4 | Q2, Q3. S4 fixes [local encodings, constants and vectors](docs/BASE.md) and compares three hashes. S8 measures Poseidon2-only off-chain proofs (`17,508..20,214` permutations, exceeding 700M Cancun gas). S9 measures a single-hash Suite 3 vertical Poseidon2-only Cancun blocker (~95M gas at `q = 56`) and versions the provisional hybrid hash-only profile `s9-v2-hybrid-p2-keccak` (Suite 3 Poseidon2 vertical AIR + Suite 1 Keccak-256 Merkle/Channel; no elliptic curves, pairings or lattices). | Resolve the single-hash vs hybrid suite choice with full classical and quantum security analysis and measured proof costs across candidates. Recheck all bindings and vectors before final selection. No final suite is approved. |
+| O4 | Q2, Q3. S4 fixes [local encodings, constants and vectors](docs/BASE.md) and compares three hashes. S8 measures Poseidon2-only off-chain proofs (`17,508..20,214` permutations, exceeding 700M Cancun gas). S9 projects a single-hash Suite 3 vertical Poseidon2-only cost above the Cancun cap (~95M gas at `q = 56`) and versions the provisional hybrid hash-only profile `s9-v2-hybrid-p2-keccak` (Suite 3 Poseidon2 vertical AIR + Suite 1 Keccak-256 Merkle/Channel; no elliptic curves, pairings or lattices). | Resolve the single-hash vs hybrid suite choice with full classical and quantum security analysis and measured proof costs across candidates. Benchmark Suite 2 RPO on the same proof workload. Recheck all bindings and vectors before final selection. No final suite is approved. |
 | O5 | Q4 to Q6. S5 checks [bounded relations](docs/RELATIONS.md), stateless use examples, the public record and the private presentation relation. S9 adds zero-batch private chain `PRESENT` proofs in `s9-v2-hybrid-p2-keccak` against on-chain `H_CHECKPOINT`. Isolated one-time recovery can permit reuse. | Establish the [security obligations](docs/SECURITY.md) for repeated use, fresh randomness, registration, availability, blindness, unlinkability under stated leakage, threshold and one-more forgery bounds. |
-| O6 | Q12. Check proposals before writing and produce separate actual-call proofs. S8 delivers an experimental off-chain C STARK/FRI prototype. S9 resolves S8 prerequisite gaps (independent manifest/host-fact checks, fixture refusal, `StaleState`-before-`BadProof`, `COMBINE` issue auth) and delivers local Cancun EVM STARK/FRI verification (`--t2 --s9`) for `ISSUE`, `SHARE`, `PROPOSE` and zero-batch private chain `PRESENT`, plus off-chain `ACTUAL` proofs including refusals (`build/t1-verify --s9-actual`). S6/S7 fixture tags remain isolated test controls. | Complete full target opcode trace coverage, FRI proximity/list-decoding proof, QROM transcript reduction, full-view ZK simulator, adaptive/one-more knowledge extractor and aggregate classical and quantum error budget. |
-| O7 | Q13, Q14. Test networks first. S10 and S11 provide [local tools](docs/VALIDATION.md#s11-gate). S12 checks [inactive drafts](drafts/README.md). S13 checks [offline dry runs and failure fixtures](docs/VALIDATION.md#s13-gate). | Live deployment and a real verified receipt for each approved deployment remain open, as does final replay. Obtain separate approval for each external action, including retries. |
+| O6 | Q12. Require a checked proposal before a write and separate proofs of actual calls. [S8 and S9](docs/PROOFS.md) check bounded S5 transitions. The checks cover expected manifests and supplied host facts, stale proposal roots and original issue authorization at combine. The local S9-v2 profile refuses fixture verifier IDs and verifies `ISSUE`, `SHARE`, `PROPOSE` and zero-batch chain `PRESENT`. The off-chain `build/t1-verify --s9-actual` checks supplied inputs and `ACTUAL` proofs including refusals. S6/S7 fixtures stay isolated. | Bind observed code identity and calldata digest, authenticate host facts and metering, and prove full Wasm and EVM execution equivalence including reads and refusals. Complete FRI proximity and list decoding, the QROM reduction, a full-view simulator, adaptive and one-more extraction, and the aggregate classical and quantum error bounds. |
+| O7 | Q13, Q14. Test networks first. S10 and S11 provide [local tools](docs/VALIDATION.md#s11-gate). S12 checks [inactive drafts](drafts/README.md). S13 checks [synthetic plans](docs/VALIDATION.md#s13-gate). S14 [replays the offline gates](docs/VALIDATION.md#s14-gate). | Each external action requires separate approval, including each lookup and retry. Release, listing, activation, funding, live tests, deployment and independent verification of real receipts remain open. |
 
 ## 10. Milestones
 
 | Requirement | Scope and decision | Evidence and limit | Slices |
 |---|---|---|---|
 | R1 | No run-time error, Q7 | [Local evidence](docs/SAFETY.md), [T1 binary audit](docs/T1.md), [T2 bytecode audit](docs/T2.md) (including S9-v2 EIP-170/EIP-3860 and 16-of-16 Cancun gas bounds) and [seed traps](probe/CAPABILITY.md#4-naturals). | S2, S6, S7, S9 |
-| R2 | TinyCC, D18 | [Gate](docs/VALIDATION.md) checks S2 to S13 and the kit. Future slices need the same host checks. | S0 to S14 |
+| R2 | TinyCC, D18 | The [S14 gate](docs/VALIDATION.md#s14-gate) retains the strict C99, TinyCC, Clang and isolated kit checks. Apply them to each future slice. | S0 to S14 |
 | R3 | Cubical kernel, Q10 and Q11 | [Kernel rules](docs/KERNEL.md) and [admission limits](docs/ADMISSION.md#limits-of-the-judgment). Apply O1 at each extension. | S2 |
 | R4 | Minimum hash-based base, Q2 and Q3 | [Local profile](docs/BASE.md), [S4 gate](docs/VALIDATION.md#s4-gate) and [S9-v2 feasibility](docs/PROOFS.md#cancun-feasibility-and-single-hash-blocker). O4 remains. | S4, S8, S9 |
 | R5 | Blind threshold signatures, Q4 to Q6 | [Protocol laws](docs/VALIDATION.md#s5-gate), [S9-v2 private chain PRESENT](docs/PROOFS.md#s9-v2-on-chain-hybrid-profile) and [S1 model](probe/RESULTS.md#signature-state-machine). O5 remains. | S5, S8, S9 |
@@ -349,4 +350,4 @@ specification and local evidence. S2 implements the bounded kernel
 and the source checks in section 8. S3 adds the codebase database.
 S4 checks Goldilocks, a framed hash, Merkle paths and commitments.
 S5 checks the signature relations and local transitions on test data.
-Use [the slice table](docs/PLAN.md#11-slices) for later gates.
+See the [slice table](docs/PLAN.md#11-slices) and the [S14 review](docs/STATUS.md#s14-review) for the evidence and limits of each gate.

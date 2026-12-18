@@ -1,5 +1,34 @@
 # signet-lang status
 
+## S14 review
+
+The [clean offline replay](VALIDATION.md#s14-gate) passed on public
+synthetic inputs. It covered the TinyCC builds, Clang checks, isolated
+kit, local target comparisons and expected refusals through S13.
+The compiler, fixtures and drafts are unchanged. The replay used no
+network, real account, live signature, payment or deployment.
+
+| Requirement | What the local checks establish | Remaining limit |
+|---|---|---|
+| R1. No run-time errors | [Source and lowering checks](SAFETY.md) bound admitted operations. Local comparisons distinguish typed refusals from execution failure. | The argument assumes correct code, framing, host and resources. A trap, revert or exhausted gas is a failure. Full target safety and correspondence remain open. |
+| R2. TinyCC host | The pinned C99 toolchain built the compiler and replayed the tests. Clang checked warnings and the sanitized comparisons. | These results cover the [pinned environment](../PIN). Other toolchains and platforms need their own checks. |
+| R3. Finite cubical kernel | [Admission](ADMISSION.md) and [history tests](HISTORY.md) exercise finite cells and their duals, Glue, paths, local quotients, the twisted interval and twisted monoid. Forward append and backward prepend agree. | Each sort still needs its own admission and observation laws. No arbitrary families or unbounded observations. |
+| R4. Minimum base | [Field, hash and commitment checks](BASE.md) cover the fixed Goldilocks profile and local vectors. | The S9 hybrid remains provisional. The Suite 3 single-hash estimate exceeds the Cancun cap. Suite 2 RPO lacks a comparable proof benchmark. Minimality and final selection remain open. |
+| R5. Blind threshold signing | [Bounded relations](RELATIONS.md) check the signing order, threshold, public record and private presentation on examples. The bitmap and commitment are public. | Repeated use, blindness under the specified leakage, unlinkability and one-more security still need proofs. Production entropy, erasure and side-channel defenses remain open. |
+| R6. Executables and contracts | [T1](T1.md) runs in Node, Deno and separate WASI tests. [T2](T2.md) separates the S7 fixture from the S9-v2 verifier under local Cancun rules. | T1 uses a guest fixture. No end-to-end production signing or live T2 readiness follows. The contract checks public evidence without holding signing keys. |
+| R7. Execution proofs | [S8 and S9](PROOFS.md) check bounded steps. Runtime writes require a valid proposal. Separate actual-call tests include refusals. | S8 lacks observed code identity and calldata digest comparisons. Full Wasm and EVM traces, authenticated host inputs and metering, and the security arguments below remain open. |
+| R8. Checked definitions | The [editor](EDITOR.md) stores Signet definitions under Q1. Tests cover four SQLite formats, one-row rename, checked edits, rollback and closed-file transfer on one host. | Reuse is selective. A fixed row count gives no wall-time guarantee. Power loss, transfer to another system, migration and a second backend such as libSQL or Turso remain untested. |
+| R9. Agent tools | The formatter, JSON checks, Skill, stdio MCP and token comparison run locally. S12 replays inactive examples. | No published listing, active service, campaign, funding or release. Adoption, traffic and payments remain unknown. |
+
+The [security review](SECURITY.md) still needs a full-view ZK simulator,
+an algebraic one-more extractor, FRI proximity and list decoding, a
+Fiat-Shamir reduction in the quantum random oracle model and a 128-bit
+aggregate bound. A passing proof example cannot supply these arguments.
+All seven [SPEC open items](../SPEC.md#9-open-items) retain their own
+acceptance conditions.
+
+## Earlier slices
+
 S13 adds an [offline deployment planner](DEPLOYMENT.md). It checks
 synthetic Adiri and Sepolia plans before Telcoin and Ethereum. It
 binds a pinned S9-v2 build to its site, audited code and initial
@@ -52,16 +81,19 @@ also describe work for later slices.
 - Emit and verify the local Cancun EVM on-chain STARK/FRI contract
   (`--t2 --s9`, `signet-t2-v2`, `s9-v2-hybrid-p2-keccak`; `make check-s9`,
   `make check-s9-sanitize`, `build/t1-verify --s9-issue`, `--s9-share`,
-  `--s9-present`, `--s9-actual`). Resolves S8 prerequisite gaps
-  (independent manifest and host-fact checks, fixture verifier refusal,
-  `StaleState`-before-`BadProof`, `COMBINE` issue auth, exact observed
-  `raw_reply` check and zero-batch private chain `PRESENT`). Audits
-  within EIP-170 (`23,861` B 3-of-2, `24,276` B 16-of-16 `<= 24,576` B),
-  EIP-3860 (`24,371` B `<= 49,152` B), static linear memory (`65,664` B
-  `<< 131,072` B), zero reverts/external calls/dynamic jumps/cycles, and
-  verified 16-of-16 Cancun worst-case gas (`combine` `23,793,108` tx
-  gas, `share` max `24,548,405` tx gas vs `25,343,368` bound `<= 30M`).
-  Produces byte-identical proofs and bundles across TinyCC and Clang.
+  `--s9-present`, `--s9-actual`). Tests cover the supplied manifest
+  and host facts, fixture verifier refusal, `COMBINE` authorization,
+  exact observed `raw_reply` bytes and zero-batch chain `PRESENT`.
+  The proposal check compares roots after the length check and before
+  proof verification.
+  The runtime fits EIP-170 (`23,861` B for three members with threshold
+  two and `24,276` B for 16-of-16, limit `24,576` B). Creation fits
+  EIP-3860 (`24,371` B, limit `49,152` B). Static linear memory uses
+  `65,664` B of `131,072` B. The audit excludes reverts, external
+  calls, unchecked jumps and recursive calls. The 16-of-16 Cancun
+  measurements (`combine` `23,793,108` tx gas, `share` max `24,548,405`)
+  fit the `25,343,368` bound and 30M cap.
+  TinyCC and Clang produce byte-identical proofs and bundles.
   See [PROOFS.md](PROOFS.md), [T2](T2.md#s9-v2-on-chain-starkfri-verifier)
   and [S9 gate](VALIDATION.md#s9-gate).
 - Prove and verify experimental off-chain S8 STARK/FRI claims in C for
@@ -84,7 +116,7 @@ also describe work for later slices.
   on-chain entries (`issue`, `share`, `combine`, `abort`, `expire`,
   `read`, `verify`) in local Geth `evm 1.14.12-stable` with exact
   S5/T1 reply parity, zero secrets on chain, `PROPOSE` checks
-  (`StaleState` before `BadProof`) before writes or logs, verified
+  (length, root, then proof) before runtime writes or logs, verified
   worst-case 16-of-16 gas (`21,322,808` tx gas vs `25,981,872` bound)
   and off-chain `H_ACTUAL` checks via `build/t1-verify --t2-actual`.
   See the [T2 guide](T2.md) and [S7 gate](VALIDATION.md#s7-gate).
@@ -165,10 +197,9 @@ No live chain or deployment has approval here.
 
 ## Next step
 
-Keep the drafts local. Live checks, a real verified receipt for each
-separately approved deployment and final replay remain outstanding.
-Under Q14 specify the action, target, limits and effect and wait for
-separate approval before each external action, including any lookup
-or retry. See the [slices](PLAN.md#11-slices) and
-[open items](../SPEC.md#9-open-items). Keep O1 to O7 open until their
-acceptance checks pass.
+Keep the drafts inactive. For any live work, [Q13 and Q14](PLAN.md#12-s1-questions)
+require test networks first and separate approval for each action.
+Give the exact action, target, limits and effect, then wait for the
+answer. This includes each lookup, request, signature, submission and
+retry. A plan or a previous approval grants no authority. Each approved
+deployment still needs a real receipt and independent verification.

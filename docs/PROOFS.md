@@ -77,8 +77,11 @@ The execution profile uses public command and answer bytes, with
 sidecar proofs. It does not trace arbitrary Wasm instructions, private
 PRESENT calls, EVM opcodes, gas consumption or host memory. A private
 PRESENT is handled by its own proof. The profile cannot attest that a
-specific machine ran. The [target](T2.md) still needs a separate local
-S9 verifier and gas analysis. No fixture receipt substitutes for a proof.
+specific machine ran. The S8 observed check for ACTUAL compares the
+packed reply and checks the form of the supplied calldata. It has no
+observed code identity or calldata digest to compare with the expected
+values. The separate [S9-v2 verifier and gas checks](T2.md) run
+under local Cancun rules. A fixture receipt supplies no proof.
 
 ## Algebra and masks
 
@@ -213,30 +216,35 @@ verified by `s9-prereq`):
 1. **Separate step vs observed execution (`S8ExecKind`):** distinguishes
    bounded public S5 transition claims (`S8_EXEC_STEP_ONLY`) from
    target-observed T2 execution (`S8_EXEC_T2_OBSERVED`), which requires
-   nonzero `expected_code_identity`, raw calldata and exact byte-for-byte
-   `raw_reply` equality against `s5_pack_answer`. Limit: for
-   `expected_code_identity` and `raw_calldata` the function examines
-   presence and well-formedness only. It does not bind the calldata
-   digest or the code identity to an observed value, because
-   `S8HostFacts` has no observed calldata digest and no observed code
-   identity. A pass is not evidence that the observed calldata or the
-   deployed code is the expected one.
+   nonzero `expected_code_identity`, raw calldata and a bounded, nonempty
+   `raw_reply`. In this mode the answer path (`H_RUN` or `H_ACTUAL`)
+   compares `raw_reply` byte for byte with `s5_pack_answer`.
+   `H_PROPOSE` describes a candidate write and skips this packed answer
+   comparison. For `expected_code_identity` and `raw_calldata` the
+   function examines presence and well-formedness only. `S8HostFacts`
+   supplies neither an observed calldata digest nor an observed code
+   identity. Both comparisons remain open. A pass cannot establish
+   that the observed calldata or the deployed code matches the
+   expected value.
 2. **Independent manifest and fixture refusal (`S8ExpectedManifest`):**
-   verifies the full 212-byte manifest digest, target, site, policy,
-   root, `n`, `t`, caps and expected verifier ID independently, and
-   rejects all S6 and S7 fixture verifier digests
+   checks the digest of the 212-byte manifest, target, site, policy,
+   root, `n`, `t`, caps and expected verifier ID.
+   With `require_real_verifier` set, it rejects S6 and S7 fixture IDs
    (`s8_is_fixture_verifier`, covering `SIGNET-S6-FIXTURE-VERIFIER-NO-STARK`,
    `SIGNET-S7-FIXTURE-VERIFIER-NO-STARK` and short fixture tags).
 3. **Independent host facts (`S8HostFacts`):** checks caller,
-   `height <= UINT32_MAX`, `before_root`, `after_root`, and
-   `gas_used <= gas_limit <= step_cap` independently of untrusted
-   prover fields.
-4. **Refusal order and `COMBINE` issue auth:** enforces `StaleState`
-   strictly before `BadProof` in `H_ACTUAL` when `proposal_before_root`
-   is stale, and requires valid `auth->issue` verification on
-   `S5_COMBINE` as well as `S5_ISSUE` and `S5_SHARE`. No fixture tag,
-   unchecked batch or raw witness may authenticate a real state change.
-5. **Private chain presentation separation:** chain-mode `H_PRESENT`
+   height, before and after roots, steps, permutations and gas against
+   supplied facts. Heights are 32-bit values. Require
+   `gas_used <= gas_limit <= step_cap`. The caller must obtain and
+   authenticate the facts independently.
+4. **Refusal order and authorization:** For a candidate write in
+   `H_ACTUAL`, if `has_proposal_before` is set, a stale
+   `proposal_before_root` yields `StaleState` before proposal proof
+   verification. In the C replay, `S5_ISSUE` checks the issue proof,
+   `S5_SHARE` checks that member's share proof and `S5_COMBINE` checks
+   the original issue proof and each ordered share proof. No fixture
+   tag, unchecked batch or raw witness can authorize a real change.
+5. **Private chain presentation:** S9-v2 chain-mode `H_PRESENT`
    takes only `T1Manifest`, `S5Policy` and `S5View` (zero public batch
    or ledger), keeping offline batch verification explicitly separate
    under `H_OFFLINE_PRESENT`.
@@ -254,14 +262,15 @@ the S7 budget (`30,000,000` block gas cap, `24,576` B EIP-170 runtime,
   at the S7 engine cost, or `729M..842M` gas at the S9-v2 harness cost
   (`> 23x` the Cancun 30M gas cap, plus `7.56M..9.49M` calldata gas
   alone).
-- **Optimal single-hash Suite 3 vertical Poseidon2-only STARK (BLOCKER):**
-  even after switching to a narrow vertical Poseidon2 AIR (`16..41`
+- **Single-hash Suite 3 vertical Poseidon2-only STARK (BLOCKER).**
+  Even after switching to a narrow vertical Poseidon2 AIR (`16..41`
   columns), arity-4 FRI and depth-4 Merkle caps, a Poseidon2-only STARK
   at `q = 56` queries still needs roughly `2,300` Poseidon2 permutations
   (`~95M` gas at `41,661` gas/perm; even at a hypothetical `25k`/perm
-  floor, `~57.5M` gas), plus `16-of-16` protocol hashing. No safe
-  single-hash Suite 3 Poseidon2-only STARK/FRI verifier fits Cancun's
-  30M block gas cap without lowering security parameters.
+  floor, `~57.5M` gas), plus `16-of-16` protocol hashing. This exceeds
+  the 30M cap. This cost estimate applies to the stated profile.
+  No general lower bound or final suite choice follows. Suite 2
+  RPO still needs a comparable end-to-end proof benchmark.
 
 ## S9-v2 on-chain hybrid profile
 
@@ -291,10 +300,13 @@ explicitly versioned profile `s9-v2-hybrid-p2-keccak` (`version = 2`,
   authorized issuer, request ID, expiry, aborter, signer bitmap (zero
   spare bits, `popcount >= t`), ordered evidence digest, completion
   record `H_RECORD(...)`, private leaf position `< count` and checkpoint
-  Merkle path up to the on-chain `H_CHECKPOINT` root. Soundness relies
-  on on-chain `combine()` having verified `ISSUE` and `k >= t` `SHARE`
-  STARKs before inserting each leaf into `H_CHECKPOINT` (zero recursive
-  STARK verification inside `PRESENT`).
+  Merkle path up to the on-chain `H_CHECKPOINT` root. The EVM contract
+  verifies `ISSUE` when opening the slot and `SHARE` before storing
+  each receipt. `combine` checks the ordered shares against stored receipts
+  and the certificate, requires at least `t` distinct members and checks
+  `PROPOSE` before appending the leaf. `PRESENT` relies on that history
+  without recursively verifying those STARKs. The S8 C execution check
+  separately rechecks the issue and share proofs supplied for a combine.
 - **Wire encoding:** 5-byte header (`2, 3, 1, role, logN`), 32-byte
   initial context digest, depth-4 trace and quotient caps (`2 * 512` B),
   OOD evaluations at `z` (`total` `E`-words) and `g*z` (`W` `E`-words),

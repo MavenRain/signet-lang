@@ -21,10 +21,14 @@ public batch or ledger bytes. Private witness fields (opening coins,
 commitment C, request binding B, issuer, request ID, expiry, aborter,
 bitmap, ordered evidence digest, record digest, checkpoint leaf position
 and Merkle siblings) stay off chain and are constrained inside the AIR
-against the on-chain `H_CHECKPOINT` root. This design trusts chain
-finality and sound on-chain `combine()` verification of `ISSUE` and
-`k >= t` `SHARE` STARKs before inserting each record into `H_CHECKPOINT`,
-rather than recursively verifying `SHARE` STARKs inside `PRESENT`.
+against the on-chain `H_CHECKPOINT` root. This design assumes chain
+finality and correct enforcement of the whole authorization history.
+Opening the slot requires a verified `ISSUE` proof.
+Each accepted `share` must verify its own proof before recording a
+receipt. To append a record, `combine` must match the ordered batch
+to those receipts and the certificate, enforce the threshold and
+verify the proposal. `PRESENT` checks membership in that checkpoint
+without replaying the authorization proofs.
 Offline presentations have no chain checkpoint and keep a separate
 explicit batch boundary (`H_OFFLINE_PRESENT`). A singleton checkpoint
 batch (`count == 1`), rare policy, distinctive timing or reused network
